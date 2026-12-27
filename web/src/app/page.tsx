@@ -96,8 +96,9 @@ const modules = [
   {
     icon: BarChart3,
     name: "Analytics",
-    status: "Coming soon",
-    text: "See who viewed your page and which projects they opened. No vanity metrics.",
+    status: "Available now",
+    available: true,
+    text: "Views, unique visitors, and top referrers for your published page over 7, 30, or 90 days. No vanity metrics.",
   },
 ];
 
@@ -130,7 +131,7 @@ export default async function LandingPage() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {/* ---------------------------------------------------------- hero */}
         <section className="mx-auto max-w-6xl px-5 pb-20 pt-16 sm:pt-24">
           <p className="eyebrow">Shilp · Showcase is open</p>

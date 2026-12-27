@@ -8,7 +8,7 @@ export default function ShowcaseError({ reset }: { reset: () => void }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl px-5 py-24 text-center sm:py-32">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl px-5 py-24 text-center sm:py-32">
         <p className="eyebrow">Showcase</p>
         <h1 className="mt-4 font-serif text-5xl leading-tight tracking-tight sm:text-6xl">
           This page could not be <em className="italic text-accent">loaded.</em>

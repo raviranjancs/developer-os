@@ -48,6 +48,22 @@ public class DataSourceConfig {
     @Value("${SPRING_DATASOURCE_PASSWORD:}")
     private String defaultPassword;
 
+    // Pool sizing/timeouts from application.yml (spring.datasource.hikari.*);
+    // this config builds the pool manually, so the values are injected here
+    // rather than relying on Boot's DataSource auto-configuration.
+    @Value("${spring.datasource.hikari.maximum-pool-size:10}")
+    private int maximumPoolSize;
+    @Value("${spring.datasource.hikari.minimum-idle:1}")
+    private int minimumIdle;
+    @Value("${spring.datasource.hikari.connection-timeout:20000}")
+    private long connectionTimeoutMs;
+    @Value("${spring.datasource.hikari.validation-timeout:5000}")
+    private long validationTimeoutMs;
+    @Value("${spring.datasource.hikari.idle-timeout:300000}")
+    private long idleTimeoutMs;
+    @Value("${spring.datasource.hikari.max-lifetime:900000}")
+    private long maxLifetimeMs;
+
     @Bean
     @Primary
     public DataSource dataSource() {
@@ -138,11 +154,12 @@ public class DataSourceConfig {
             config.setPassword(password);
         }
         config.setDriverClassName("org.postgresql.Driver");
-        config.setMaximumPoolSize(10);
-        config.setMinimumIdle(1);
-        config.setConnectionTimeout(20000);
-        config.setIdleTimeout(300000);
-        config.setMaxLifetime(900000);
+        config.setMaximumPoolSize(maximumPoolSize);
+        config.setMinimumIdle(minimumIdle);
+        config.setConnectionTimeout(connectionTimeoutMs);
+        config.setValidationTimeout(validationTimeoutMs);
+        config.setIdleTimeout(idleTimeoutMs);
+        config.setMaxLifetime(maxLifetimeMs);
         config.setInitializationFailTimeout(-1);
         return new HikariDataSource(config);
     }

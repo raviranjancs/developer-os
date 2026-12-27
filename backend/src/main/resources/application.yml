@@ -1,8 +1,21 @@
 server:
   port: ${PORT:8080}
-  max-http-request-header-size: 65536
+  # Phase 8: bounded request sizes + graceful shutdown (in-flight requests
+  # get spring.lifecycle.timeout-per-shutdown-phase to finish).
+  max-http-request-header-size: 32768
+  shutdown: graceful
+  tomcat:
+    max-http-form-post-size: 1MB
+    max-swallow-size: 2MB
+    connection-timeout: 20000
+    threads:
+      max: ${TOMCAT_MAX_THREADS:200}
   servlet:
     context-path: /
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
 
 spring:
   application:
@@ -12,12 +25,27 @@ spring:
   threads:
     virtual:
       enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  servlet:
+    multipart:
+      # No upload endpoints exist today; these caps are defence in depth
+      # so a future upload cannot accept unbounded bodies by default.
+      max-file-size: 5MB
+      max-request-size: 6MB
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/raviranjan_os}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:20000}
+      validation-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 900000
 
   jpa:
     open-in-view: true
@@ -130,3 +158,27 @@ app:
       secret-key: ${STRIPE_SECRET_KEY:}
       webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
       price-id-pro: ${STRIPE_PRICE_ID_PRO:}
+
+# Phase 8 observability: only health/info exposed over HTTP; health
+# details/components never shown (probes are public). Other actuator
+# endpoints are not exposed, and SecurityConfig restricts /actuator/**
+# (except health/liveness/readiness) to SUPER_ADMIN regardless.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  info:
+    env:
+      enabled: false

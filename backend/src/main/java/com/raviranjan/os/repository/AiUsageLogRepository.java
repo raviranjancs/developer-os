@@ -16,4 +16,7 @@ public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, UUID> {
 
     /** Rate limiting: every attempt (platform or BYOK, success or error). */
     long countByUserIdAndCreatedAtGreaterThanEqual(UUID userId, Instant since);
+
+    /** Platform-wide AI calls in a window (super-admin overview). */
+    long countByCreatedAtGreaterThanEqual(Instant since);
 }

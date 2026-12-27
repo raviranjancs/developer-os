@@ -146,6 +146,47 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
+    /** Unknown route is a 404 with the standard error shape, not a 500. */
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResource(
+            org.springframework.web.servlet.resource.NoResourceFoundException ex,
+            HttpServletRequest request) {
+        return new ResponseEntity<>(new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(), "Not Found",
+                "The requested resource does not exist.", request.getRequestURI()),
+                HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotAllowed(
+            org.springframework.web.HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request) {
+        return new ResponseEntity<>(new ErrorResponse(
+                HttpStatus.METHOD_NOT_ALLOWED.value(), "Method Not Allowed",
+                "This method is not supported for the requested resource.",
+                request.getRequestURI()), HttpStatus.METHOD_NOT_ALLOWED);
+    }
+
+    /** Oversized body/upload: 413 with the standard error shape. */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUpload(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex,
+            HttpServletRequest request) {
+        return new ResponseEntity<>(new ErrorResponse(
+                HttpStatus.PAYLOAD_TOO_LARGE.value(), "Payload Too Large",
+                "Request body exceeds the configured size limit.", request.getRequestURI()),
+                HttpStatus.PAYLOAD_TOO_LARGE);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(
+            IllegalArgumentException ex, HttpServletRequest request) {
+        return new ResponseEntity<>(new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(), "Bad Request",
+                ex.getMessage() != null ? ex.getMessage() : "Invalid argument.",
+                request.getRequestURI()), HttpStatus.BAD_REQUEST);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneralException(Exception ex, HttpServletRequest request) {
         log.error("Unhandled internal server error on path: {}", request.getRequestURI(), ex);

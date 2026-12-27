@@ -116,7 +116,7 @@ export function MinimalDeveloperTemplate({
                   <h3 className="text-xl font-semibold tracking-tight">
                     {project.title}
                     {project.featured && (
-                      <Star size={13} aria-label="Featured project" className="ml-2 inline text-accent" />
+                      <span role="img" aria-label="Featured project" className="inline-flex shrink-0"><Star size={13} aria-hidden className="ml-2 inline text-accent" /></span>
                     )}
                   </h3>
                   {project.category && (
@@ -196,7 +196,7 @@ export function MinimalDeveloperTemplate({
                         <span className="text-sm font-medium">
                           {skill.name}
                           {skill.featured && (
-                            <Star size={11} aria-label="Featured skill" className="ml-1.5 inline text-accent" />
+                            <span role="img" aria-label="Featured skill" className="inline-flex shrink-0"><Star size={11} aria-hidden className="ml-1.5 inline text-accent" /></span>
                           )}
                         </span>
                         <span className="font-mono text-[11px] text-faint">

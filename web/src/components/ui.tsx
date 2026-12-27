@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Hammer, Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { ThemeToggle } from "./theme";
 import { useAuth } from "@/lib/auth";
 
@@ -120,11 +120,28 @@ export function Field({
   hint?: string;
   children: ReactNode;
 }) {
+  const hintId = hint ? `${htmlFor}-hint` : undefined;
+  // Point the control at its hint so screen readers announce both.
+  const control =
+    hintId && isValidElement(children)
+      ? cloneElement(children as ReactElement<{ "aria-describedby"?: string }>, {
+          "aria-describedby": [
+            (children.props as { "aria-describedby"?: string })["aria-describedby"],
+            hintId,
+          ]
+            .filter(Boolean)
+            .join(" "),
+        })
+      : children;
   return (
     <div>
       <label className="label" htmlFor={htmlFor}>{label}</label>
-      {children}
-      {hint && <p className="mt-1.5 text-xs leading-relaxed text-faint">{hint}</p>}
+      {control}
+      {hint && (
+        <p id={hintId} className="mt-1.5 text-xs leading-relaxed text-faint">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

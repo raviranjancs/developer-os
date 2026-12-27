@@ -19,11 +19,13 @@ import {
   PenLine,
   Radio,
   Settings,
+  ShieldCheck,
   Sparkles,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { isSuperAdmin } from "@/lib/api";
 import { Logo, Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 
@@ -45,6 +47,7 @@ const nav: NavItem[] = [
   { href: "/dashboard/skills", label: "Skills", icon: Wrench },
   { href: "/dashboard/achievements", label: "Achievements", icon: Award },
   { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
+  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
@@ -53,7 +56,6 @@ const comingSoon: { label: string; icon: LucideIcon }[] = [
   { label: "Writing", icon: PenLine },
   { label: "Lab", icon: FlaskConical },
   { label: "Signals", icon: Radio },
-  { label: "Analytics", icon: BarChart3 },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -67,7 +69,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   if (loading || !user) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-5">
+      <main id="main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center px-5">
         <Spinner label="Loading your dashboard…" />
       </main>
     );
@@ -75,6 +77,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+
+  // Only link to /super-admin when the session already says this user is
+  // a super-admin; the page itself still lets the server decide (403).
+  const navItems: NavItem[] = isSuperAdmin(user.roles)
+    ? [...nav, { href: "/super-admin", label: "Super admin", icon: ShieldCheck }]
+    : nav;
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
@@ -85,7 +93,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <span className="badge lg:hidden">Dashboard</span>
         </div>
         <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible lg:px-3">
-          {nav.map((item) => (
+          {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -132,7 +140,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <LogOut size={15} aria-hidden /> Log out
           </button>
         </header>
-        <main className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-8 sm:py-10">{children}</main>
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-8 sm:py-10">{children}</main>
       </div>
     </div>
   );

@@ -22,6 +22,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -66,10 +67,16 @@ class NotificationControllerTest {
     @Test
     @DisplayName("GET /api/admin/notifications/stream should return SSE emitter")
     void testSubscribeAdminStream() throws Exception {
-        when(adminSseRegistry.register()).thenReturn(new SseEmitter());
+        SseEmitter emitter = new SseEmitter();
+        emitter.complete();
+        when(adminSseRegistry.register()).thenReturn(emitter);
 
-        mockMvc.perform(get("/api/admin/notifications/stream"))
+        var result = mockMvc.perform(get("/api/admin/notifications/stream").accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.TEXT_EVENT_STREAM_VALUE));
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        mockMvc.perform(asyncDispatch(result))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM));
     }
 }

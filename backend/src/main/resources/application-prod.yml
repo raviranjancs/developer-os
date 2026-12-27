@@ -1,0 +1,19 @@
+# Production profile (Phase 8 hardening).
+# OpenAPI/Swagger are disabled entirely in prod; in other profiles they
+# are admin-only (SecurityConfig). Auth tokens are never logged in prod.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+app:
+  auth:
+    mail:
+      log-tokens: false
+
+logging:
+  level:
+    root: INFO
+    com.raviranjan.os: INFO
+    org.hibernate.SQL: WARN

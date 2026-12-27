@@ -165,7 +165,7 @@ export function TechnicalEngineerTemplate({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={safeUrl(project.featuredImageUrl) ?? undefined}
-                    alt=""
+                    alt={`Featured image for ${project.title}`}
                     loading="lazy"
                     className="aspect-video w-full border-b border-line object-cover"
                   />
@@ -204,7 +204,7 @@ export function TechnicalEngineerTemplate({
                     <h3 className="text-sm font-bold tracking-tight">
                       {skill.name}
                       {skill.featured && (
-                        <Star size={11} aria-label="Featured skill" className="ml-1.5 inline text-accent" />
+                        <span role="img" aria-label="Featured skill" className="inline-flex shrink-0"><Star size={11} aria-hidden className="ml-1.5 inline text-accent" /></span>
                       )}
                     </h3>
                     <span className="font-mono text-xs font-semibold text-accent">
