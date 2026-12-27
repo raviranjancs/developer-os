@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   BookOpen,
   Code2,
@@ -76,13 +77,24 @@ function sectionFromUrl(): SectionId {
 }
 
 export default function WorkspacePage() {
+  return (
+    <Suspense fallback={null}>
+      <WorkspaceInner />
+    </Suspense>
+  );
+}
+
+function WorkspaceInner() {
+  const searchParams = useSearchParams();
   const [section, setSection] = useState<SectionId>("overview");
   const [platformTab, setPlatformTab] = useState<PlatformTab>("analytics");
   const services = useWorkspaceServices();
 
+  // Sync with ?section= so Admin Panel / Extra Tools menubar links
+  // switch sections even when already on the Workspace page.
   useEffect(() => {
     setSection(sectionFromUrl());
-  }, []);
+  }, [searchParams]);
 
   function selectSection(next: SectionId) {
     setSection(next);
