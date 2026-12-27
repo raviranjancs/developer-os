@@ -9,6 +9,10 @@ import java.util.List;
 @Table(name = "skill_categories")
 public class SkillCategory extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false, unique = true, length = 100)
     private String name;
 
@@ -34,4 +38,6 @@ public class SkillCategory extends BaseEntity {
     public void setDisplayOrder(int displayOrder) { this.displayOrder = displayOrder; }
     public List<Skill> getSkills() { return skills; }
     public void setSkills(List<Skill> skills) { this.skills = skills; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

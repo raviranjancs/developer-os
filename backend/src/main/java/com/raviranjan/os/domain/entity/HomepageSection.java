@@ -7,6 +7,10 @@ import jakarta.persistence.*;
 @Table(name = "homepage_sections")
 public class HomepageSection extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(name = "section_key", nullable = false, unique = true, length = 50)
     private String sectionKey;
 
@@ -37,4 +41,6 @@ public class HomepageSection extends BaseEntity {
     public void setVisible(boolean visible) { this.visible = visible; }
     public String getMetadata() { return metadata; }
     public void setMetadata(String metadata) { this.metadata = metadata; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

@@ -81,3 +81,35 @@ lookup columns; soft deletion where recovery matters; transactions for
 publish/billing/entitlement changes; ownership always derived from the
 authenticated principal; designed so organization/team accounts can be
 added later without re-keying content.
+
+## Phase 2 schema (V9, 2026-12-27)
+
+`V9__multiuser_foundation.sql` (idempotent): `users` (case-insensitive
+unique username/email indexes, status, `email_verified_at`, soft delete),
+`user_roles` (reuses existing `roles`/`permissions`; seeds `ROLE_USER`,
+`ROLE_STAFF`, `ROLE_SUPER_ADMIN`), `refresh_tokens` (hashed, family,
+exactly one of `user_id`/`admin_user_id`), `password_reset_tokens`,
+`email_verification_tokens` (hashed, single-use, expiring), and nullable
+`owner_id` + index on 21 content tables (profiles, projects, experiences,
+education, skills, skill_categories, achievements, certifications,
+articles, research, lab_experiments, dsa_problems, dsa_notes,
+contribution_stories, contact_inquiries, integration_accounts,
+notifications, developer_activities, homepage_sections, analytics_events,
+audit_logs). Social links and project children inherit ownership via
+their parent profile/project. Partial unique indexes: one profile per
+owner; project slug unique per owner (and among legacy rows).
+
+**Backfill:** `owner_id IS NULL` = legacy platform-owner content; public
+site and admin CMS scope to it. When Raviranjan creates his Shilp user
+(Phase 3), a one-off reviewed `UPDATE ... SET owner_id = <his user id>`
+moves legacy rows under his account. Until then nothing changes for the
+live site. Note: on an existing DB the old global unique constraint on
+`projects.slug` (Hibernate-generated name) must be dropped manually
+before two users can reuse a slug.
+
+**Enabling Flyway (not done in Phase 2):** Flyway remains disabled and
+`ddl-auto=update` evolves the schema (new tables/columns appear
+automatically in dev). Before enabling against production: (1) verified
+backup, (2) decide baseline vs. confirming V1–V8 checksums (duplicate-V5
+history above; `flyway repair` if needed), (3) apply V9, (4) switch
+`ddl-auto` to `validate`, (5) retire the seeder's ad-hoc schema alignment.

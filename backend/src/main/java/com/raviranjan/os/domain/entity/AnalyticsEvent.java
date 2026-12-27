@@ -8,6 +8,9 @@ import java.util.UUID;
 @Table(name = "analytics_events")
 public class AnalyticsEvent {
 
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -59,4 +62,6 @@ public class AnalyticsEvent {
     public void setPayload(String payload) { this.payload = payload; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

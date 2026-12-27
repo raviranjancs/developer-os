@@ -98,7 +98,7 @@ class ProjectServiceTest {
     @Test
     @DisplayName("Should retrieve project by slug")
     void testGetProjectBySlug() {
-        when(projectRepository.findBySlugAndDeletedAtIsNull("raviranjan-os-core")).thenReturn(Optional.of(sampleProject));
+        when(projectRepository.findBySlugAndOwnerIdIsNullAndDeletedAtIsNull("raviranjan-os-core")).thenReturn(Optional.of(sampleProject));
         when(projectMapper.toResponse(sampleProject)).thenReturn(sampleResponse);
 
         ProjectResponse response = projectService.getProjectBySlug("raviranjan-os-core");
@@ -110,7 +110,7 @@ class ProjectServiceTest {
     @Test
     @DisplayName("Should throw ResourceNotFoundException for non-existent slug")
     void testGetProjectBySlugNotFound() {
-        when(projectRepository.findBySlugAndDeletedAtIsNull("unknown-slug")).thenReturn(Optional.empty());
+        when(projectRepository.findBySlugAndOwnerIdIsNullAndDeletedAtIsNull("unknown-slug")).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> projectService.getProjectBySlug("unknown-slug"));
     }

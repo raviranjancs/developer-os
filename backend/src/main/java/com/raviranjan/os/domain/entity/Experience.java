@@ -8,6 +8,10 @@ import java.time.LocalDate;
 @Table(name = "experiences")
 public class Experience extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false, length = 150)
     private String company;
 
@@ -78,4 +82,6 @@ public class Experience extends BaseEntity {
     public void setCertificateUrl(String certificateUrl) { this.certificateUrl = certificateUrl; }
     public int getDisplayOrder() { return displayOrder; }
     public void setDisplayOrder(int displayOrder) { this.displayOrder = displayOrder; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

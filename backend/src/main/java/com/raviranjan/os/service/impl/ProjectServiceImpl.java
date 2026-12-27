@@ -292,7 +292,9 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @Transactional(readOnly = true)
     public ProjectResponse getProjectBySlug(String slug) {
-        Project project = projectRepository.findBySlugAndDeletedAtIsNull(slug)
+        // Public site serves legacy platform-owner projects only; user
+        // projects publish via /u/{username} in Phase 4.
+        Project project = projectRepository.findBySlugAndOwnerIdIsNullAndDeletedAtIsNull(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Project", "slug", slug));
         return projectMapper.toResponse(project);
     }
@@ -353,7 +355,7 @@ public class ProjectServiceImpl implements ProjectService {
                 activityRepository.deleteAll(projActs);
             }
         } catch (Exception ignored) {}
-        List<Project> all = projectRepository.findAll();
+        List<Project> all = projectRepository.findByOwnerIdIsNull(); // never delete user projects
         for (Project p : all) {
             if (p.getTechnologies() != null) {
                 p.getTechnologies().clear();
@@ -388,7 +390,8 @@ public class ProjectServiceImpl implements ProjectService {
         if (hasSearch) {
             String q = search.trim().toLowerCase();
             page = projectRepository.findAll((root, query, cb) -> {
-                jakarta.persistence.criteria.Predicate notDeleted = cb.isNull(root.get("deletedAt"));
+                jakarta.persistence.criteria.Predicate notDeleted = cb.and(
+                        cb.isNull(root.get("deletedAt")), cb.isNull(root.get("ownerId")));
                 jakarta.persistence.criteria.Predicate searchPredicate = cb.or(
                         cb.like(cb.lower(root.get("title")), "%" + q + "%"),
                         cb.like(cb.lower(root.get("shortSummary")), "%" + q + "%")
@@ -404,13 +407,13 @@ public class ProjectServiceImpl implements ProjectService {
                 }
             }, pageable);
         } else if (status != null && featured != null) {
-            page = projectRepository.findByStatusAndFeaturedAndDeletedAtIsNull(status, featured, pageable);
+            page = projectRepository.findByStatusAndFeaturedAndOwnerIdIsNullAndDeletedAtIsNull(status, featured, pageable);
         } else if (status != null) {
-            page = projectRepository.findByStatusAndDeletedAtIsNull(status, pageable);
+            page = projectRepository.findByStatusAndOwnerIdIsNullAndDeletedAtIsNull(status, pageable);
         } else if (featured != null) {
-            page = projectRepository.findByFeaturedAndDeletedAtIsNull(featured, pageable);
+            page = projectRepository.findByFeaturedAndOwnerIdIsNullAndDeletedAtIsNull(featured, pageable);
         } else {
-            page = projectRepository.findAllByDeletedAtIsNull(pageable);
+            page = projectRepository.findByOwnerIdIsNullAndDeletedAtIsNull(pageable);
         }
 
         Page<ProjectSummaryResponse> mapped = page.map(projectMapper::toSummary);

@@ -37,7 +37,29 @@ Flyway V5 migrations. Product named **Shilp**, portfolio module **Showcase**.
 `JWT_SECRET` everywhere the original site is deployed; they were public.
 See `SECURITY_ARCHITECTURE.md`.
 
-## Phase 2 — Multi-user foundation (next)
+## Phase 2 — Multi-user foundation ✅ (2026-12-27, branch `feat/phase2-multiuser-foundation`)
+
+Backend slice complete: `users` + roles, registration (always `ROLE_USER`,
+reserved usernames), login for users + admin, opaque hashed rotating
+refresh tokens with family reuse revocation, logout, email verification
+and forgot/reset password (hashed single-use tokens; mail is dev log-only
+behind `AuthMailService` until Resend in Phase 3), change password
+revoking refresh tokens, auth rate limiting, `owner_id` on 21 content
+tables (null = legacy platform-owner content, backfill documented in
+`DATABASE_ARCHITECTURE.md`), owner-scoped `/api/v1/me/profile` +
+`/api/v1/me/projects` (cross-user = 404, user projects forced DRAFT until
+Phase 4), V9 migration (Flyway still disabled — enabling requires backup
++ baseline, see database doc). Critical fix included: the JWT filter's
+fallback to the primary admin was removed, and the `__tunnel` forwarder
+now enforces admin/me authorization.
+
+Tests: `mvn test` 66 run, 58 passed, 0 failures, 8 errors — the same 8
+pre-existing `@WebMvcTest` context-load errors as the Phase 1 baseline
+(53 run / 45 passed / 8 errors); 13 new Phase 2 tests all pass.
+
+Still open from the original Phase 2 list: enabling Flyway against prod
+(backup + baseline decision), account deletion UI/flow, session-management
+UI, replacing admin DB-OTP recovery, real email delivery.
 
 - `users` table: unique username + email, password hash (BCrypt/Argon2),
   status, `email_verified_at`, soft delete. Roles `USER` / `SUPER_ADMIN` /

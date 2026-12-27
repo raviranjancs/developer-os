@@ -85,3 +85,40 @@ original site still runs:
   large binaries in PostgreSQL), no executable content.
 - Audit logs for sensitive actions (publish, billing, admin operations),
   without secrets or OTPs.
+
+## Phase 2 auth design (2026-12-27)
+
+Decision: **two principal tables, one session system.** `admin_users`
+remains the platform-operator account (env bootstrap `SHILP_ADMIN_*`,
+unchanged); new `users` holds platform users. Both log in through
+`POST /api/v1/auth/login` (registration blocks username/email collisions
+with the admin record, so identity is unambiguous) and both receive the
+same session shape: 15-minute JWT access token (`principal_type` =
+`USER`|`ADMIN`, `token_use=access`, roles claim) + opaque refresh token.
+
+- Refresh tokens are random, stored only as SHA-256 hashes in
+  `refresh_tokens`, rotated on every use, family-scoped: presenting an
+  already-rotated/revoked token revokes the whole family. Logout revokes
+  the family; password change/reset revokes all of the account's tokens.
+  Legacy stateless JWT refresh tokens are rejected (log in once more).
+- The JWT filter loads the principal from the table named by
+  `principal_type`. **The pre-Phase-2 fallback to the primary admin was
+  removed** — it would have turned any valid user token into a
+  super-admin. A user principal also has admin authorities stripped even
+  if a role row is mis-assigned.
+- The `/api/__tunnel` internal forwarder now enforces authorization for
+  admin and `/api/v1/me/**` targets (it previously forwarded past the
+  authorization filter).
+- Registration always assigns `ROLE_USER`; client-supplied role fields are
+  ignored. Usernames: 3–30 chars `[a-z0-9_]`, reserved names blocked.
+  Login/forgot-password errors are generic (no enumeration); auth
+  endpoints are rate-limited per IP (in-memory; Redis before multi-instance).
+- Email verification / password reset tokens: opaque, hashed, expiring
+  (24h / 1h), single-use. Delivery is behind `AuthMailService`; the Phase 2
+  implementation is **dev log-only and sends no email**
+  (`SHILP_AUTH_MAIL_LOG_TOKENS=true` logs raw tokens for local testing —
+  never in production). Wire Resend in Phase 3 before opening signup.
+- `/api/v1/me/**` requires `ROLE_USER`; owner id comes only from the JWT;
+  cross-user access returns 404. User projects are forced `DRAFT` until
+  Phase 4 publishing, and public/admin legacy queries scope to
+  `owner_id IS NULL`, so user content cannot leak onto the public site.

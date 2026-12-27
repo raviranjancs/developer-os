@@ -5,16 +5,21 @@ Shilp is a multi-user portfolio SaaS being built from
 Raviranjan Kumar. The original single-user portfolio design becomes
 **Template #1**; the platform around it is new.
 
-> **Status (2026-12-27): Phase 1 — security baseline — complete on branch
-> `feat/shilp-multiuser-foundation`.** Multi-user accounts, dashboards and
-> public `/u/{username}` pages are Phase 2–4 and are **not built yet**. What
-> runs today is still the single-owner portfolio + admin CMS, hardened.
+> **Status (2026-12-27): Phase 2 — multi-user backend foundation — complete
+> on branch `feat/phase2-multiuser-foundation`** (Phase 1 security baseline
+> merged to `main`). Registration/login/refresh, email verification and
+> password reset APIs, per-user ownership, and an owner-scoped
+> `/api/v1/me/profile` + `/api/v1/me/projects` API exist. The dashboard UI
+> (Phase 3) and public `/u/{username}` pages (Phase 4) are **not built yet**;
+> the public site still serves the single-owner portfolio. Auth email is
+> dev log-only until a provider (Resend) is wired in Phase 3 — no email is
+> actually sent yet.
 
 ## Product shape
 
 ```
  /                  public landing page (login / sign up)          [Phase 3]
- /signup, /login    account creation + email verification          [Phase 2]
+ /signup, /login    account creation + email verification          [API done Phase 2; UI Phase 3]
  /dashboard         per-user dashboard, fill in details, no code   [Phase 3]
  /u/{username}      public page, published data only, per template [Phase 4]
  /super-admin       platform owner: users, templates, billing      [Phase 5+]

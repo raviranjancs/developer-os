@@ -12,6 +12,8 @@ import com.raviranjan.os.exception.UnauthorizedException;
 import com.raviranjan.os.repository.AdminCredentialOtpRepository;
 import com.raviranjan.os.repository.AdminUserRepository;
 import com.raviranjan.os.repository.AuditLogRepository;
+import com.raviranjan.os.repository.UserRepository;
+import com.raviranjan.os.service.SessionService;
 import com.raviranjan.os.security.JwtTokenProvider;
 import com.raviranjan.os.security.UserPrincipal;
 import com.raviranjan.os.service.AuthService;
@@ -47,6 +49,8 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider tokenProvider;
     private final AdminUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserRepository platformUserRepository;
+    private final SessionService sessionService;
 
     @Autowired(required = false)
     private AdminCredentialOtpRepository otpRepository;
@@ -60,12 +64,16 @@ public class AuthServiceImpl implements AuthService {
             AuthenticationManager authenticationManager,
             JwtTokenProvider tokenProvider,
             AdminUserRepository userRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            UserRepository platformUserRepository,
+            SessionService sessionService
     ) {
         this.authenticationManager = authenticationManager;
         this.tokenProvider = tokenProvider;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.platformUserRepository = platformUserRepository;
+        this.sessionService = sessionService;
     }
 
     // In-memory rate limiting to protect against brute-force attacks
@@ -206,91 +214,69 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponse login(LoginRequest request) {
         String inputUser = request.getUsername() != null ? request.getUsername().trim() : "";
-        String inputPass = request.getPassword() != null ? request.getPassword().trim() : "";
+        String inputPass = request.getPassword() != null ? request.getPassword() : "";
         checkLoginRateLimit(inputUser);
 
-        List<AdminUser> allAdmins = userRepository.findAll().stream()
-                .filter(u -> u.getDeletedAt() == null)
-                .collect(Collectors.toList());
+        // Platform users first, then the admin account. Registration blocks
+        // username/email collisions with the admin record, so identity is
+        // never ambiguous. Errors are generic (no user enumeration).
+        var platformUser = platformUserRepository.findByUsernameIgnoreCase(inputUser)
+                .or(() -> platformUserRepository.findByEmailIgnoreCase(inputUser));
+        if (platformUser.isPresent()) {
+            var user = platformUser.get();
+            if (!user.isActive() || !passwordMatches(inputPass, user.getPasswordHash())) {
+                recordFailedLogin(inputUser);
+                throw new org.springframework.security.authentication.BadCredentialsException("Invalid username or password");
+            }
+            recordSuccessfulLogin(inputUser);
+            user.setLastLoginAt(Instant.now());
+            platformUserRepository.save(user);
+            UserPrincipal principal = UserPrincipal.create(user);
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+            AuthResponse response = sessionService.issue(principal);
+            response.setEmailVerified(user.getEmailVerifiedAt() != null);
+            return response;
+        }
 
-        AdminUser user = allAdmins.stream()
+        AdminUser user = userRepository.findAll().stream()
+                .filter(u -> u.getDeletedAt() == null)
                 .filter(u -> inputUser.equalsIgnoreCase(u.getUsername())
                         || inputUser.equalsIgnoreCase(u.getEmail())
                         || (u.getRecoveryEmail() != null && inputUser.equalsIgnoreCase(u.getRecoveryEmail())))
                 .findFirst()
                 .orElse(null);
 
-        if (user == null || !user.isActive()) {
-            recordFailedLogin(inputUser);
-            throw new org.springframework.security.authentication.BadCredentialsException("Invalid username or password");
-        }
-
-        String storedHash = user.getPasswordHash();
-        boolean passwordValid = false;
-        if (storedHash != null && !storedHash.isBlank()) {
-            try {
-                passwordValid = passwordEncoder.matches(inputPass, storedHash);
-            } catch (Exception ignored) {}
-        }
-        if (!passwordValid) {
+        if (user == null || !user.isActive() || !passwordMatches(inputPass, user.getPasswordHash())) {
             recordFailedLogin(inputUser);
             throw new org.springframework.security.authentication.BadCredentialsException("Invalid username or password");
         }
 
         recordSuccessfulLogin(inputUser);
-
         user.setLastLoginAt(Instant.now());
         userRepository.save(user);
 
         UserPrincipal userPrincipal = UserPrincipal.create(user);
-        Authentication authentication = new UsernamePasswordAuthenticationToken(
-                userPrincipal, null, userPrincipal.getAuthorities()
-        );
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(userPrincipal, null, userPrincipal.getAuthorities()));
+        return sessionService.issue(userPrincipal);
+    }
 
-        String accessToken = tokenProvider.generateAccessToken(authentication);
-        String refreshToken = tokenProvider.generateRefreshToken(userPrincipal);
-
-        List<String> roles = userPrincipal.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.toList());
-
-        return new AuthResponse(
-                accessToken,
-                refreshToken,
-                userPrincipal.getUsername(),
-                userPrincipal.getEmail(),
-                roles
-        );
+    private boolean passwordMatches(String raw, String hash) {
+        if (hash == null || hash.isBlank()) return false;
+        try {
+            return passwordEncoder.matches(raw, hash);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     @Override
     public AuthResponse refreshToken(String refreshToken) {
-        if (!tokenProvider.validateToken(refreshToken)) {
-            throw new UnauthorizedException("Invalid or expired refresh token");
-        }
-
-        String userIdStr = tokenProvider.getUserIdFromJWT(refreshToken);
-        AdminUser user = userRepository.findById(UUID.fromString(userIdStr))
-                .orElseThrow(() -> new UnauthorizedException("User not found"));
-
-        UserPrincipal principal = UserPrincipal.create(user);
-        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
-
-        String newAccessToken = tokenProvider.generateAccessToken(auth);
-        String newRefreshToken = tokenProvider.generateRefreshToken(principal);
-
-        List<String> roles = principal.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.toList());
-
-        return new AuthResponse(
-                newAccessToken,
-                newRefreshToken,
-                user.getUsername(),
-                user.getEmail(),
-                roles
-        );
+        // Phase 2: refresh tokens are opaque, hashed and rotating
+        // (SessionService). Legacy stateless JWT refresh tokens are no
+        // longer accepted; clients log in again once.
+        return sessionService.refresh(refreshToken);
     }
 
     @Override
@@ -402,10 +388,11 @@ public class AuthServiceImpl implements AuthService {
             } catch (Exception ignored) {}
         }
 
+        sessionService.revokeAllForAdmin(user.getId());
         UserPrincipal principal = UserPrincipal.create(user);
-        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
-        String newAccessToken = tokenProvider.generateAccessToken(auth);
-        String newRefreshToken = tokenProvider.generateRefreshToken(principal);
+        AuthResponse session = sessionService.issue(principal);
+        String newAccessToken = session.getAccessToken();
+        String newRefreshToken = session.getRefreshToken();
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("username", user.getUsername());
@@ -458,5 +445,6 @@ public class AuthServiceImpl implements AuthService {
         user.setCredentialsUpdatedAt(Instant.now());
         user.setUpdatedAt(Instant.now());
         userRepository.save(user);
+        sessionService.revokeAllForAdmin(user.getId());
     }
 }

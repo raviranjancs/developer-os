@@ -9,6 +9,10 @@ import java.time.Instant;
 @Table(name = "developer_activities")
 public class DeveloperActivity extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "activity_type", nullable = false, length = 50)
     private ActivityType activityType;
@@ -50,4 +54,6 @@ public class DeveloperActivity extends BaseEntity {
     public void setMetadata(String metadata) { this.metadata = metadata; }
     public Instant getOccurredAt() { return occurredAt; }
     public void setOccurredAt(Instant occurredAt) { this.occurredAt = occurredAt; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

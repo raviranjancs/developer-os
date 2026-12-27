@@ -360,7 +360,7 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     private void seedProfile() {
         try {
-            if (profileRepository.count() == 0) {
+            if (!profileRepository.existsByOwnerIdIsNull()) {
                 Profile p = new Profile();
                 p.setFullName("Raviranjan Kumar");
                 p.setHeadline("BCA Student · Software Developer");
@@ -441,7 +441,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                     .map(s -> "true".equalsIgnoreCase(s.getSettingValue()))
                     .orElse(false);
 
-            if (projectRepository.count() == 0 && !managedByAdmin) {
+            if (!projectRepository.existsByOwnerIdIsNull() && !managedByAdmin) {
                 createProject(
                         "rakshagrid",
                         "RakshaGrid: Resilient Grid Protection Architecture",

@@ -14,8 +14,12 @@ import java.util.Set;
 @Table(name = "projects")
 public class Project extends BaseEntity {
 
-    @Column(nullable = false, unique = true, length = 150)
-    private String slug;
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
+    @Column(nullable = false, length = 150)
+    private String slug; // unique per owner (V9 index); legacy rows have owner_id null
 
     @Column(nullable = false, length = 200)
     private String title;
@@ -159,4 +163,6 @@ public class Project extends BaseEntity {
     public void setChangelogs(List<ProjectChangelog> changelogs) { this.changelogs = changelogs; }
     public List<ProjectDecision> getDecisions() { return decisions; }
     public void setDecisions(List<ProjectDecision> decisions) { this.decisions = decisions; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

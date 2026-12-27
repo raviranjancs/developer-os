@@ -9,6 +9,10 @@ import java.time.Instant;
 @Table(name = "contact_inquiries")
 public class ContactInquiry extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false, length = 150)
     private String name;
 
@@ -160,4 +164,6 @@ public class ContactInquiry extends BaseEntity {
     public void setModerationStatus(String moderationStatus) { this.moderationStatus = moderationStatus; }
     public Instant getDeletedAt() { return deletedAt; }
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

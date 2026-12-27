@@ -10,6 +10,10 @@ import java.time.Instant;
 @Table(name = "integration_accounts")
 public class IntegrationAccount extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, unique = true, length = 50)
     private ProviderType provider;
@@ -52,4 +56,6 @@ public class IntegrationAccount extends BaseEntity {
     public void setLastSyncAt(Instant lastSyncAt) { this.lastSyncAt = lastSyncAt; }
     public ProviderHealth getHealthStatus() { return healthStatus; }
     public void setHealthStatus(ProviderHealth healthStatus) { this.healthStatus = healthStatus; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }
