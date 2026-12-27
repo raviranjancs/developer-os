@@ -174,11 +174,52 @@ it; see the file header):
   ONE_TIME ₹499), `technical-engineer` (Technical, SUBSCRIPTION ₹199),
   `sort_order` 1–5, `preview_image_url` null, plus a v1
   `template_versions` row each.
-- No entitlements/billing tables yet (Phase 6). Until then
-  `TemplateEntitlementService`'s default implementation entitles FREE
-  templates for everyone and premium templates for nobody: premium
-  templates are catalogue-visible and previewable with the owner's own
-  draft, but selection and publish return 403
+- Entitlements/billing tables arrive in Phase 6 (V13, below); until
+  then premium templates are catalogue-visible and previewable with
+  the owner's own draft, but selection and publish return 403
   `TEMPLATE_ENTITLEMENT_REQUIRED`. Publish snapshots now include
   `themeOptions {accent, mode}`; pre-Phase-5 snapshots without it
   normalize to `{}` on public read.
+
+## Phase 6 schema (V13, 2026-12-27)
+
+`V13__billing_core.sql` (idempotent, Flyway still disabled — apply
+manually once against an existing database after a backup, or let
+Hibernate `ddl-auto=update` create it in dev and `BillingPlanSeeder`
+seed the plan; see `docs/BILLING.md`):
+
+- `subscription_plans` — `plan_key` unique, `name`,
+  `amount_minor BIGINT` (minor units: paise/cents), `currency`,
+  `interval` (`MONTH`), `active`, timestamps. Seeded `pro-monthly`
+  "Pro Monthly" 19900 INR (`ON CONFLICT (plan_key) DO NOTHING`).
+- `transactions` — one checkout/payment attempt: `user_id` FK
+  (cascade delete), `provider` (`sandbox|razorpay|stripe`),
+  `provider_order_id` / `provider_payment_id` /
+  `provider_subscription_id`, `amount_minor`, `currency`, `status`
+  `CREATED|PAID|FAILED|REFUNDED`, `purpose`
+  `TEMPLATE_PURCHASE|SUBSCRIPTION`, `template_key`, `plan_key`,
+  `coupon_code`, `idempotency_key` unique, `webhook_ref` (event id
+  that last transitioned it), timestamps. Indexes on
+  `(user_id, created_at DESC)` and each provider id pair. Amounts are
+  server-computed minor units; template prices stay major units in
+  `templates.price_amount` (499.00 INR → 49900 at checkout).
+- `entitlements` — `user_id` FK, `template_key` (null = plan-level
+  subscription row; subscription templates are entitled via the
+  active-subscription check), `source`
+  `ONE_TIME_PURCHASE|SUBSCRIPTION|ADMIN_GRANT`, `status`
+  `ACTIVE|REVOKED|EXPIRED`, `granted_at`, `expires_at` (null =
+  permanent), `transaction_id` FK (`ON DELETE SET NULL`),
+  timestamps. Granted only from signature-verified webhooks or
+  audited super-admin grants.
+- `subscriptions` — `user_id` FK, `plan_key`, `provider`,
+  `provider_subscription_id`, `status`
+  `ACTIVE|PAST_DUE|CANCELLED|EXPIRED`, `current_period_start/end`,
+  `cancel_at_period_end`, timestamps.
+- `coupons` — `code` unique (upper-case), exactly one of
+  `percent_off` (1–100) / `amount_off_minor` (> 0) enforced by CHECK,
+  `currency`, `max_redemptions`, `redeemed_count` (increments only on
+  the PAID webhook), `expires_at`, `active`, timestamps.
+- `webhook_events` — `provider`, `event_id`, `event_type`, `status`
+  `PROCESSED|IGNORED|FAILED`, `processed_at`, timestamps, unique
+  `(provider, event_id)` as the replay guard. Raw payloads are not
+  stored.

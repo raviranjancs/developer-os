@@ -126,6 +126,10 @@ public class SecurityConfig {
                 // Phase 5 public template catalogue: published templates only
                 // (enforced in TemplateService); read-only, GET only.
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/templates", "/api/v1/templates/*").permitAll();
+                // Phase 6 payment webhooks: providers cannot send a JWT;
+                // authenticity is the provider signature over the raw body,
+                // verified in BillingService before anything is granted.
+                auth.requestMatchers(HttpMethod.POST, "/api/v1/billing/webhooks/*").permitAll();
                 // Phase 5 super-admin API: SUPER_ADMIN only (a regular USER
                 // principal can never carry that role; see UserPrincipal).
                 auth.requestMatchers("/api/v1/super-admin/**").hasRole("SUPER_ADMIN");

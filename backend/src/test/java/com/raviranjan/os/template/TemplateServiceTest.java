@@ -230,7 +230,9 @@ class TemplateServiceTest {
 
         templateService = new TemplateService(templateRepository, templateVersionRepository,
                 preferenceRepository, portfolioRepository, auditLogRepository,
-                new DefaultTemplateEntitlementService());
+                new DefaultTemplateEntitlementService(
+                                org.mockito.Mockito.mock(com.raviranjan.os.repository.EntitlementRepository.class),
+                                org.mockito.Mockito.mock(com.raviranjan.os.repository.SubscriptionRepository.class)));
         PortfolioSnapshotBuilder builder = new PortfolioSnapshotBuilder(
                 projectRepository, experienceRepository, educationRepository, skillRepository,
                 achievementRepository, certificationRepository, socialLinkRepository);

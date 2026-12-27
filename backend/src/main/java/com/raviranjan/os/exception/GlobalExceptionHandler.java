@@ -108,6 +108,19 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
     }
 
+    /** Billing failure with a stable code (PAYMENTS_NOT_CONFIGURED, ALREADY_ENTITLED, ...). */
+    @ExceptionHandler(BillingException.class)
+    public ResponseEntity<ErrorResponse> handleBilling(BillingException ex, HttpServletRequest request) {
+        ErrorResponse error = new ErrorResponse(
+                ex.getStatus().value(),
+                ex.getStatus().getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI(),
+                ex.getCode()
+        );
+        return new ResponseEntity<>(error, ex.getStatus());
+    }
+
     /** Malformed JSON / unknown enum value in the body is a client error, not a 500. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {

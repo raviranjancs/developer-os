@@ -509,6 +509,114 @@ export const inboxApi = {
     apiFetch<InboxItem>(`/api/v1/me/inbox/${encodeURIComponent(id)}`, json("PATCH", body)),
 };
 
+/* ----------------------------------------------------- Phase 6: billing */
+
+/**
+ * Plan key for the Pro subscription (₹199/mo, unlocks subscription
+ * templates such as Technical Engineer). Matches the backend seed
+ * (SubscriptionPlan.PRO_MONTHLY). Checkout takes exactly one of
+ * templateKey / planKey.
+ */
+export const PRO_PLAN_KEY = "pro-monthly";
+
+export interface Entitlement {
+  id: number | string;
+  templateKey: string;
+  /** e.g. ONE_TIME_PURCHASE | SUBSCRIPTION | ADMIN_GRANT (free-form). */
+  source: string;
+  status: string;
+  grantedAt?: string | null;
+  /** Absent/null = permanent (one-time purchase). */
+  expiresAt?: string | null;
+}
+
+export interface Subscription {
+  planKey: string;
+  status: string;
+  currentPeriodEnd?: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface BillingTransaction {
+  id: number | string;
+  purpose: string;
+  templateKey?: string | null;
+  planKey?: string | null;
+  /** Minor units (paise for INR): 49900 = ₹499. Server-computed. */
+  amountMinor: number;
+  currency: string;
+  status: string;
+  provider?: string | null;
+  createdAt: string;
+}
+
+export interface BillingOverview {
+  providerConfigured: boolean;
+  provider?: string | null;
+  sandbox: boolean;
+  entitlements: Entitlement[];
+  /** Absent (NON_NULL) when the user has never subscribed. */
+  subscription?: Subscription | null;
+  transactions: BillingTransaction[];
+}
+
+export interface CheckoutRequest {
+  templateKey?: string;
+  planKey?: string;
+  couponCode?: string;
+}
+
+export interface CheckoutResult {
+  transactionId: number | string;
+  provider?: string | null;
+  sandbox: boolean;
+  /** Final server-computed amount (after any coupon), minor units. */
+  amountMinor: number;
+  currency: string;
+  status: string;
+  checkout: {
+    providerOrderId?: string | null;
+    /** Razorpay-style publishable key id, when that provider is used. */
+    keyId?: string | null;
+    /** Hosted-checkout redirect (e.g. Stripe), when available. */
+    checkoutUrl?: string | null;
+    simulateUrl?: string | null;
+  } | null;
+}
+
+/** Sandbox simulate returns the refreshed billing overview. */
+export type SimulateResult = BillingOverview;
+
+export const billingApi = {
+  get: () => apiFetch<BillingOverview>("/api/v1/me/billing"),
+  /**
+   * Create a checkout. Errors: 503 code PAYMENTS_NOT_CONFIGURED,
+   * 409 code ALREADY_ENTITLED, 400 for an invalid coupon/template/plan.
+   * The returned amountMinor is authoritative — never price client-side.
+   */
+  checkout: (body: CheckoutRequest) =>
+    apiFetch<CheckoutResult>("/api/v1/me/billing/checkout", {
+      ...json("POST", body),
+      // Backend honours Idempotency-Key: a retried submit cannot
+      // create a duplicate transaction.
+      headers: {
+        "Idempotency-Key":
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      },
+    }),
+  /** Sandbox only: run the transaction through the webhook pipeline. */
+  simulate: (transactionId: number | string) =>
+    apiFetch<SimulateResult>(
+      "/api/v1/me/billing/sandbox/simulate",
+      json("POST", { transactionId }),
+    ),
+  /** Cancel at period end; returns the updated subscription. */
+  cancelSubscription: () =>
+    apiFetch<Subscription>("/api/v1/me/billing/subscription/cancel", json("POST")),
+};
+
 /** Drop empty strings/nulls so forms only send fields the user filled in. */
 export function compact(body: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(

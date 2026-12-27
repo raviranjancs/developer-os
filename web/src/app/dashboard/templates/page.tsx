@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Eye, Loader2, Lock, RefreshCw } from "lucide-react";
+import { Check, CreditCard, Eye, Loader2, Lock, RefreshCw } from "lucide-react";
 import {
   ApiError,
+  billingApi,
   getMyTemplate,
   getTemplates,
   portfolioApi,
   selectTemplate,
+  type BillingOverview,
   type TemplateDto,
 } from "@/lib/api";
+import { entitlementActive } from "@/lib/billing";
 import {
   FALLBACK_TEMPLATES,
   isPremium,
@@ -21,14 +24,21 @@ import {
 } from "@/lib/templates";
 import { Alert, PageHeading, Spinner } from "@/components/ui";
 import { ThemePicker } from "@/components/templates/theme-picker";
+import { CheckoutDialog } from "@/components/billing/checkout-dialog";
+import {
+  PaymentsNotConfiguredNotice,
+  SandboxBanner,
+} from "@/components/billing/notices";
 
 /**
- * Template gallery (Phase 5). Lists published templates, previews any of
- * them with the owner's own draft data, and applies free/entitled ones
- * with the chosen accent + mode. Premium templates without entitlement
- * are honestly locked — purchasing arrives in Phase 6, so there is no
- * checkout button to fake. If the API is unreachable the seeded
- * catalogue is shown with a clear notice and a retry.
+ * Template gallery (Phases 5–6). Lists published templates, previews any
+ * of them with the owner's own draft data, and applies free/entitled
+ * ones with the chosen accent + mode. Premium templates without an
+ * entitlement offer Buy (one-time) / Subscribe via the billing checkout;
+ * when no payment provider is configured — or billing state cannot be
+ * loaded — those buttons are disabled with the reason stated, never
+ * faked. If the templates API is unreachable the seeded catalogue is
+ * shown with a clear notice and a retry.
  */
 
 /** Small abstract specimen per template, drawn with divs (no images). */
@@ -122,14 +132,26 @@ export default function TemplatesPage() {
   const [applyingKey, setApplyingKey] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [billing, setBilling] = useState<BillingOverview | null>(null);
+  const [billingLoaded, setBillingLoaded] = useState(false);
+  const [checkoutTemplate, setCheckoutTemplate] = useState<TemplateDto | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<BillingOverview | null> => {
     setLoadError(null);
-    const [listResult, mineResult, statusResult] = await Promise.allSettled([
-      getTemplates(),
-      getMyTemplate(),
-      portfolioApi.status(),
-    ]);
+    const [listResult, mineResult, statusResult, billingResult] =
+      await Promise.allSettled([
+        getTemplates(),
+        getMyTemplate(),
+        portfolioApi.status(),
+        billingApi.get(),
+      ]);
+
+    let freshBilling: BillingOverview | null = null;
+    if (billingResult.status === "fulfilled") {
+      freshBilling = billingResult.value;
+      setBilling(freshBilling);
+    }
+    setBillingLoaded(true);
 
     let mineKey: string | null = null;
     if (mineResult.status === "fulfilled") {
@@ -165,6 +187,7 @@ export default function TemplatesPage() {
     if (statusResult.status === "fulfilled") {
       setPublished(statusResult.value.status === "PUBLISHED");
     }
+    return freshBilling;
   }, []);
 
   useEffect(() => {
@@ -199,8 +222,9 @@ export default function TemplatesPage() {
         (err.code === "TEMPLATE_ENTITLEMENT_REQUIRED" || err.status === 403)
       ) {
         setActionError(
-          `${template.name} is a premium template and your account does not have it yet. Purchasing arrives in Phase 6 — you can still preview it with your own data.`,
+          `${template.name} is a premium template and your account does not have it yet. Buy or subscribe from its card below, or preview it with your own data first.`,
         );
+        void load();
       } else {
         setActionError(
           err instanceof Error ? err.message : "Could not apply that template. Please retry.",
@@ -216,8 +240,25 @@ export default function TemplatesPage() {
       <PageHeading
         eyebrow="Templates"
         title="Choose your design"
-        description="Same content, five designs. Preview any template with your own draft data, then apply a free one — accent and mode travel with your selection."
+        description="Same content, five designs. Preview any template with your own draft data, apply a free one, or buy/subscribe to a premium design — accent and mode travel with your selection."
       />
+
+      {billing?.sandbox && <SandboxBanner />}
+      {billingLoaded && billing && !billing.providerConfigured && (
+        <PaymentsNotConfiguredNotice />
+      )}
+      {billingLoaded && !billing && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-line bg-surface px-4 py-3 text-sm text-muted">
+          <span>
+            Billing status could not be loaded, so buying and subscribing are
+            paused until it can be checked. Previewing and applying free
+            templates still work.
+          </span>
+          <button type="button" onClick={() => void load()} className="btn-ghost px-3.5 py-2">
+            <RefreshCw size={15} aria-hidden /> Retry
+          </button>
+        </div>
+      )}
 
       {loadError && (
         <div className="space-y-3">
@@ -314,8 +355,16 @@ export default function TemplatesPage() {
                     <p className="mt-4 flex items-start gap-2 rounded border border-line bg-bg px-3.5 py-3 text-sm leading-relaxed text-muted">
                       <Lock size={15} aria-hidden className="mt-0.5 shrink-0 text-accent" />
                       <span>
-                        Premium — purchasing arrives in Phase 6. Preview it with your
-                        own data in the meantime.
+                        {template.pricingType === "SUBSCRIPTION"
+                          ? "Premium — unlocked while your Pro subscription is active. Preview it with your own data before subscribing."
+                          : "Premium — a one-time purchase, yours permanently. Preview it with your own data before buying."}
+                        {billing && !billing.providerConfigured
+                          ? " Payments are not configured yet, so checkout is disabled."
+                          : !billing
+                            ? " Checkout is paused until billing status loads."
+                            : billing.sandbox
+                              ? " Sandbox mode: checkout is simulated, no real money."
+                              : ""}
                       </span>
                     </p>
                   )}
@@ -330,11 +379,26 @@ export default function TemplatesPage() {
                     {locked ? (
                       <button
                         type="button"
-                        disabled
-                        aria-disabled="true"
-                        className="btn-ghost cursor-not-allowed px-4 py-2.5 opacity-60"
+                        disabled={!billing?.providerConfigured}
+                        aria-disabled={!billing?.providerConfigured}
+                        title={
+                          billing?.providerConfigured
+                            ? undefined
+                            : billing
+                              ? "Payments are not configured yet"
+                              : "Billing status unavailable"
+                        }
+                        onClick={() => setCheckoutTemplate(template)}
+                        className="btn-primary px-4 py-2.5"
                       >
-                        <Lock size={15} aria-hidden /> Premium
+                        {billing?.providerConfigured ? (
+                          <CreditCard size={15} aria-hidden />
+                        ) : (
+                          <Lock size={15} aria-hidden />
+                        )}
+                        {template.pricingType === "SUBSCRIPTION"
+                          ? `Subscribe — ${pricingLabel(template)}`
+                          : `Buy — ${pricingLabel(template)}`}
                       </button>
                     ) : selected && !themeChanged ? (
                       <button type="button" disabled className="btn-primary px-4 py-2.5">
@@ -365,6 +429,24 @@ export default function TemplatesPage() {
             );
           })}
         </ul>
+      )}
+
+      {checkoutTemplate && billing && (
+        <CheckoutDialog
+          template={checkoutTemplate}
+          sandbox={billing.sandbox}
+          provider={billing.provider ?? null}
+          onClose={() => setCheckoutTemplate(null)}
+          onPurchased={async () => {
+            const refreshed = await load();
+            return (
+              refreshed?.entitlements.some(
+                (e) => e.templateKey === checkoutTemplate.key && entitlementActive(e),
+              ) ?? false
+            );
+          }}
+          onApply={() => void apply(checkoutTemplate)}
+        />
       )}
     </div>
   );
