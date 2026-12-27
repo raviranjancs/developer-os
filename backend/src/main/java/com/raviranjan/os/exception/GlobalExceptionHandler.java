@@ -108,6 +108,14 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
     }
 
+    /** Portfolio plan limit: 403 + stable code (PREMIUM_REQUIRED / PORTFOLIO_LIMIT_REACHED). */
+    @ExceptionHandler(PortfolioLimitException.class)
+    public ResponseEntity<ErrorResponse> handlePortfolioLimit(PortfolioLimitException ex, HttpServletRequest request) {
+        return new ResponseEntity<>(new ErrorResponse(
+                HttpStatus.FORBIDDEN.value(), "Forbidden", ex.getMessage(),
+                request.getRequestURI(), ex.getCode()), HttpStatus.FORBIDDEN);
+    }
+
     /** Billing failure with a stable code (PAYMENTS_NOT_CONFIGURED, ALREADY_ENTITLED, ...). */
     @ExceptionHandler(BillingException.class)
     public ResponseEntity<ErrorResponse> handleBilling(BillingException ex, HttpServletRequest request) {

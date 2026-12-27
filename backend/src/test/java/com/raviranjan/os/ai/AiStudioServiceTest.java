@@ -261,7 +261,7 @@ class AiStudioServiceTest {
         when(educationRepository.countByOwnerId(owner)).thenReturn(0L);
         Portfolio portfolio = new Portfolio();
         portfolio.setStatus(PortfolioStatus.DRAFT);
-        when(portfolioRepository.findByOwnerId(owner)).thenReturn(Optional.of(portfolio));
+        when(portfolioRepository.findFirstByOwnerIdOrderByIsDefaultDescCreatedAtAsc(owner)).thenReturn(Optional.of(portfolio));
 
         GenerateResponse withAi = service.generate(owner, "portfolio-review", null);
         assertEquals(65, withAi.review().score());

@@ -96,6 +96,18 @@ public class PortfolioSnapshotBuilder {
     }
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey,
+                                    Map<String, String> themeOptions, Instant publishedAt,
+                                    String portfolioSlug, String portfolioName) {
+        PublicPortfolioDto base = build(user, profile, templateKey, themeOptions, publishedAt);
+        return new PublicPortfolioDto(base.username(), base.templateKey(), base.themeOptions(),
+                base.publishedAt(), base.profile(), base.projects(), base.experiences(),
+                base.education(), base.skills(), base.achievements(), base.certifications(),
+                base.socialLinks(), base.articles(), base.labExperiments(), base.research(),
+                base.dsaProblems(), base.stories(), base.integrations(),
+                portfolioSlug, portfolioName);
+    }
+
+    public PublicPortfolioDto build(User user, Profile profile, String templateKey,
                                     Map<String, String> themeOptions, Instant publishedAt) {
         UUID ownerId = user.getId();
         return new PublicPortfolioDto(

@@ -49,8 +49,25 @@ public record PublicPortfolioDto(
         List<Research> research,
         List<DsaProblem> dsaProblems,
         List<ContributionStory> stories,
-        List<Integration> integrations
+        List<Integration> integrations,
+        String portfolioSlug,
+        String portfolioName
 ) {
+    /** Pre-Phase-11 constructor (default portfolio). */
+    public PublicPortfolioDto(String username, String templateKey,
+            Map<String, String> themeOptions, Instant publishedAt, Profile profile,
+            List<Project> projects, List<Experience> experiences, List<Education> education,
+            List<Skill> skills, List<Achievement> achievements,
+            List<Certification> certifications, List<SocialLink> socialLinks,
+            List<Article> articles, List<LabExperiment> labExperiments,
+            List<Research> research, List<DsaProblem> dsaProblems,
+            List<ContributionStory> stories, List<Integration> integrations) {
+        this(username, templateKey, themeOptions, publishedAt, profile, projects,
+                experiences, education, skills, achievements, certifications,
+                socialLinks, articles, labExperiments, research, dsaProblems,
+                stories, integrations, null, null);
+    }
+
     public PublicPortfolioDto {
         // Pre-Phase-5 snapshots have no themeOptions field (null here);
         // normalize to an empty map so the field is always present.

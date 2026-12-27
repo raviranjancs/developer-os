@@ -18,6 +18,7 @@ import {
 import { meApi, type Me } from "@/lib/api";
 import { Alert, PageHeading, Spinner } from "@/components/ui";
 import { PublishControls } from "@/components/publish-controls";
+import { PortfolioProjects } from "@/components/portfolio-projects";
 
 const sections: { href: string; label: string; icon: LucideIcon; countKey: keyof Me["counts"]; blurb: string }[] = [
   { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase, countKey: "projects", blurb: "Profile and projects — the heart of your page." },
@@ -30,6 +31,9 @@ const sections: { href: string; label: string; icon: LucideIcon; countKey: keyof
 export default function DashboardOverview() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Remount the default PublishControls after portfolio-card actions so
+  // its status never disagrees with the Projects cards above.
+  const [publishKey, setPublishKey] = useState(0);
 
   useEffect(() => {
     meApi
@@ -52,6 +56,11 @@ export default function DashboardOverview() {
         eyebrow="Overview"
         title={`Welcome, ${name}.`}
         description="This is your workshop. Everything you enter here is saved to your account; publish it under your username when it is ready for the world."
+      />
+
+      <PortfolioProjects
+        username={me.username}
+        onPortfoliosChanged={() => setPublishKey((k) => k + 1)}
       />
 
       {!me.emailVerified && (
@@ -107,7 +116,7 @@ export default function DashboardOverview() {
         </dl>
       </section>
 
-      <PublishControls />
+      <PublishControls key={publishKey} />
 
       <section aria-label="Modules">
         <p className="eyebrow">Your modules</p>

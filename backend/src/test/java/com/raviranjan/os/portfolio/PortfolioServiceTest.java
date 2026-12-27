@@ -143,7 +143,7 @@ class PortfolioServiceTest {
         });
         when(profileRepository.findByOwnerId(any())).thenAnswer(inv ->
                 Optional.ofNullable(profiles.get(inv.getArgument(0))));
-        when(portfolioRepository.findByOwnerId(any())).thenAnswer(inv ->
+        when(portfolioRepository.findFirstByOwnerIdOrderByIsDefaultDescCreatedAtAsc(any())).thenAnswer(inv ->
                 Optional.ofNullable(portfolios.get(inv.getArgument(0))));
         when(portfolioRepository.save(any(Portfolio.class))).thenAnswer(inv -> {
             Portfolio p = inv.getArgument(0);

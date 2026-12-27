@@ -575,7 +575,7 @@ class BillingServiceTest {
         UserRepository users = mock(UserRepository.class);
         when(users.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(alice));
         PortfolioRepository portfolios = mock(PortfolioRepository.class);
-        when(portfolios.findByOwnerId(userId)).thenReturn(Optional.of(portfolio));
+        when(portfolios.findFirstByOwnerIdOrderByIsDefaultDescCreatedAtAsc(userId)).thenReturn(Optional.of(portfolio));
         PortfolioPublicationRepository publications =
                 mock(PortfolioPublicationRepository.class);
         when(publications.findFirstByPortfolioIdOrderByPublishedAtDesc(portfolio.getId()))

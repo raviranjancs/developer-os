@@ -12,9 +12,12 @@ import { Alert, Field } from "@/components/ui";
 export function ContactForm({
   username,
   ownerName,
+  portfolioSlug,
 }: {
   username: string;
   ownerName: string;
+  /** Phase 11: set on /u/{username}/{slug} pages for attribution. */
+  portfolioSlug?: string | null;
 }) {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [sending, setSending] = useState(false);
@@ -36,7 +39,7 @@ export function ContactForm({
         email: form.email.trim(),
         ...(form.subject.trim() ? { subject: form.subject.trim() } : {}),
         message: form.message.trim(),
-      });
+      }, portfolioSlug);
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });
     } catch (err) {

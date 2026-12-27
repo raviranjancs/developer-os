@@ -157,12 +157,17 @@ public class TemplateService {
         preference.setMode(theme.get("mode"));
         preferenceRepository.save(preference);
 
-        Portfolio portfolio = portfolioRepository.findByOwnerId(ownerId).orElseGet(() -> {
+        Portfolio portfolio = portfolioRepository.findFirstByOwnerIdOrderByIsDefaultDescCreatedAtAsc(ownerId).orElseGet(() -> {
             Portfolio created = new Portfolio();
             created.setOwnerId(ownerId);
+            created.setDefault(true);
+            created.setSlug("main");
+            created.setName("Main portfolio");
             return created;
         });
         portfolio.setTemplateKey(template.getKey());
+        portfolio.setThemeAccent(theme.get("accent"));
+        portfolio.setThemeMode(theme.get("mode"));
         portfolioRepository.save(portfolio);
 
         return new MeTemplateDto(toDto(template, true, true), theme);
@@ -179,7 +184,7 @@ public class TemplateService {
                 && !preference.getTemplateKey().isBlank()) {
             return preference.getTemplateKey();
         }
-        return portfolioRepository.findByOwnerId(ownerId)
+        return portfolioRepository.findFirstByOwnerIdOrderByIsDefaultDescCreatedAtAsc(ownerId)
                 .map(Portfolio::getTemplateKey)
                 .filter(k -> k != null && !k.isBlank())
                 .orElse(Portfolio.DEFAULT_TEMPLATE_KEY);
@@ -203,6 +208,62 @@ public class TemplateService {
     public String resolveKeyForPublish(UUID ownerId) {
         String key = currentSelectionKey(ownerId);
         Template template = templateRepository.findByKey(key).orElse(null);
+        if (template == null || template.getStatus() != TemplateStatus.PUBLISHED) {
+            return Portfolio.DEFAULT_TEMPLATE_KEY;
+        }
+        if (!entitlementService.isEntitled(ownerId, template)) {
+            throw new EntitlementRequiredException(template.getKey());
+        }
+        return template.getKey();
+    }
+
+    // ---------------------------------------------------------------
+    // Phase 11 per-portfolio template/theme helpers
+    // ---------------------------------------------------------------
+
+    @Transactional(readOnly = true)
+    public boolean isPremium(UUID ownerId) {
+        return entitlementService.isPremium(ownerId);
+    }
+
+    /** Published template + entitlement gate for one portfolio. */
+    @Transactional(readOnly = true)
+    public Template requireEntitledTemplate(UUID ownerId, String key) {
+        Template template = requirePublished(key);
+        if (!entitlementService.isEntitled(ownerId, template)) {
+            throw new EntitlementRequiredException(template.getKey());
+        }
+        return template;
+    }
+
+    /** Validate/normalize accent+mode, falling back to given current values. */
+    public Map<String, String> validateTheme(Map<String, String> requested,
+                                             String currentAccent, String currentMode) {
+        Map<String, String> out = new LinkedHashMap<>();
+        String accent = requested != null && requested.get("accent") != null
+                ? requested.get("accent").trim().toLowerCase(java.util.Locale.ROOT)
+                : (currentAccent != null ? currentAccent : DEFAULT_ACCENT);
+        String mode = requested != null && requested.get("mode") != null
+                ? requested.get("mode").trim().toLowerCase(java.util.Locale.ROOT)
+                : (currentMode != null ? currentMode : DEFAULT_MODE);
+        if (!ALLOWED_ACCENTS.contains(accent)) {
+            throw new BadRequestException("accent must be one of " + ALLOWED_ACCENTS + ".");
+        }
+        if (!ALLOWED_MODES.contains(mode)) {
+            throw new BadRequestException("mode must be one of " + ALLOWED_MODES + ".");
+        }
+        out.put("accent", accent);
+        out.put("mode", mode);
+        return out;
+    }
+
+    /** Publish gate for a specific portfolio's template key. */
+    @Transactional(readOnly = true)
+    public String resolveKeyForPortfolioPublish(UUID ownerId, String portfolioTemplateKey) {
+        if (portfolioTemplateKey == null || portfolioTemplateKey.isBlank()) {
+            return resolveKeyForPublish(ownerId);
+        }
+        Template template = templateRepository.findByKey(portfolioTemplateKey.trim()).orElse(null);
         if (template == null || template.getStatus() != TemplateStatus.PUBLISHED) {
             return Portfolio.DEFAULT_TEMPLATE_KEY;
         }
