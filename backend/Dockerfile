@@ -6,11 +6,13 @@
 
 FROM maven:3.9.6-eclipse-temurin-21-alpine AS builder
 WORKDIR /workspace
-COPY pom.xml .
-# Warm the dependency cache before copying sources.
-RUN mvn -B -q dependency:go-offline || true
+COPY pom.xml settings.xml ./
+# Warm the dependency cache before copying sources. settings.xml routes
+# Central through Google's mirror (repo.maven.apache.org 429s build IPs).
+RUN mvn -B -q -s settings.xml dependency:go-offline || true
 COPY src ./src
-RUN mvn -B clean package -DskipTests
+RUN mvn -B -s settings.xml clean package -DskipTests || \
+    (sleep 20 && mvn -B -s settings.xml package -DskipTests)
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
