@@ -82,8 +82,9 @@ const modules = [
   {
     icon: Sparkles,
     name: "AI Studio",
-    status: "Coming soon",
-    text: "Help tightening a headline, a project summary, or a bio — in your voice, under your edit.",
+    status: "Available now",
+    available: true,
+    text: "AI-generated suggestions for your bio, headline, project descriptions, skills, and SEO — plus a scored portfolio review. Suggestions only: nothing changes until you apply it, and you can bring your own provider key.",
   },
   {
     icon: LayoutTemplate,
@@ -220,9 +221,9 @@ export default async function LandingPage() {
             One account, a workshop of modules.
           </h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-muted">
-            Showcase is available now. The rest are on the roadmap — listed
-            plainly, not as dead links, so you know exactly what you are
-            signing up for today.
+            Showcase, Inbox, Templates, and AI Studio are available now. The
+            rest are on the roadmap — listed plainly, not as dead links, so
+            you know exactly what you are signing up for today.
           </p>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {modules.map((m) => (
@@ -348,6 +349,7 @@ export default async function LandingPage() {
                   "Your reserved username and public page at /u/your-username",
                   "Three free templates — Showcase Default, Minimal Developer, Modern Professional",
                   "Contact inbox with spam flagging",
+                  "AI Studio suggestions within the Free plan allowance — or bring your own provider key",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5">
                     <Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />

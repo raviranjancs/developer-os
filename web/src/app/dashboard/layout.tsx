@@ -38,6 +38,7 @@ const nav: NavItem[] = [
   { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase },
   { href: "/dashboard/preview", label: "Preview", icon: Eye },
   { href: "/dashboard/templates", label: "Templates", icon: LayoutTemplate },
+  { href: "/dashboard/ai-studio", label: "AI Studio", icon: Sparkles },
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
   { href: "/dashboard/experience", label: "Experience", icon: FileText },
   { href: "/dashboard/education", label: "Education", icon: GraduationCap },
@@ -52,7 +53,6 @@ const comingSoon: { label: string; icon: LucideIcon }[] = [
   { label: "Writing", icon: PenLine },
   { label: "Lab", icon: FlaskConical },
   { label: "Signals", icon: Radio },
-  { label: "AI Studio", icon: Sparkles },
   { label: "Analytics", icon: BarChart3 },
 ];
 

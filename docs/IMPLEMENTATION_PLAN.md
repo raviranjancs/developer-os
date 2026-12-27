@@ -219,12 +219,22 @@ expiry with published snapshot staying live, refund revocation,
 coupon math/expiry/max-redemptions, client amount ignored,
 unconfigured 503, already-entitled 409, super-admin USER 403).
 
-## Phase 7 — AI Studio
+## Phase 7 — AI Studio (✅ 2026-12-27, branch `feat/phase7-ai-studio`)
 
-Suggestions only (bio, headline, project descriptions, resume, SEO,
-quality score), user approves before anything is saved. Provider
-abstraction, platform credits and/or user API keys, usage limits/logs,
-cost tracking.
+Suggestions only, user approves before anything is saved (apply
+allowlist: bio/headline; project/skills applied via existing CRUD).
+Gemini provider abstraction (`GEMINI_API_KEY`/`GEMINI_MODEL`, 503
+`AI_NOT_CONFIGURED` without a key — never fake output), encrypted
+bring-your-own-key (AES-GCM, masked, bypasses platform quotas),
+free/pro daily+monthly quotas + rate limiting (429), usage logs with
+no prompt/response content. Features: bio writer, headline generator,
+project description (owner-scoped), skill suggestions, SEO suggestions,
+portfolio review (deterministic 0–100 score from real checks + AI
+narrative; review works unconfigured). Dashboard at
+`/dashboard/ai-studio` with usage meter + BYOK settings. V14 migration
+(manual apply while Flyway disabled). Tests 148 run/140 passed/8
+pre-existing WebMvcTest errors (baseline 134/126/8); web build passed.
+See `docs/AI_STUDIO.md`.
 
 ## Phase 8 — Production readiness
 
