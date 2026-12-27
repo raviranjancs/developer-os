@@ -3,7 +3,11 @@ package com.raviranjan.os.controller;
 import com.raviranjan.os.common.ApiResponse;
 import com.raviranjan.os.common.PageResponse;
 import com.raviranjan.os.domain.enums.InquiryStatus;
+import com.raviranjan.os.dto.showcase.PortfolioDtos.CreatePortfolioRequest;
 import com.raviranjan.os.dto.showcase.PortfolioDtos.InboxItemDto;
+import com.raviranjan.os.dto.showcase.PortfolioDtos.PortfolioDto;
+import com.raviranjan.os.dto.showcase.PortfolioDtos.PortfolioListDto;
+import com.raviranjan.os.dto.showcase.PortfolioDtos.UpdatePortfolioRequest;
 import com.raviranjan.os.dto.showcase.PortfolioDtos.InboxStatusUpdateRequest;
 import com.raviranjan.os.dto.showcase.PortfolioDtos.PortfolioStatusDto;
 import com.raviranjan.os.dto.showcase.PublicPortfolioDto;
@@ -15,7 +19,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -69,6 +75,70 @@ public class MePortfolioController {
             @RequestParam(required = false) String template, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
                 portfolioService.preview(ownerId(authentication), template)));
+    }
+
+    // Phase 11: multiple portfolios (premium up to 5, free 1)
+    @GetMapping("/portfolios")
+    @Operation(summary = "List own portfolios with plan limit")
+    public ResponseEntity<ApiResponse<PortfolioListDto>> listPortfolios(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(portfolioService.listPortfolios(ownerId(authentication))));
+    }
+
+    @PostMapping("/portfolios")
+    @Operation(summary = "Create portfolio (premium; free = 403 PREMIUM_REQUIRED)")
+    public ResponseEntity<ApiResponse<PortfolioDto>> createPortfolio(
+            @Valid @RequestBody(required = false) CreatePortfolioRequest request,
+            Authentication authentication) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(ApiResponse.success("Portfolio created",
+                        portfolioService.createPortfolio(ownerId(authentication), request)));
+    }
+
+    @GetMapping("/portfolios/{id}")
+    public ResponseEntity<ApiResponse<PortfolioDto>> getPortfolio(
+            @PathVariable UUID id, Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                portfolioService.getPortfolio(ownerId(authentication), id)));
+    }
+
+    @PutMapping("/portfolios/{id}")
+    @Operation(summary = "Update name/slug/template/theme or make default")
+    public ResponseEntity<ApiResponse<PortfolioDto>> updatePortfolio(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdatePortfolioRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                portfolioService.updatePortfolio(ownerId(authentication), id, request)));
+    }
+
+    @DeleteMapping("/portfolios/{id}")
+    @Operation(summary = "Delete a non-default portfolio")
+    public ResponseEntity<ApiResponse<Void>> deletePortfolio(
+            @PathVariable UUID id, Authentication authentication) {
+        portfolioService.deletePortfolio(ownerId(authentication), id);
+        return ResponseEntity.ok(ApiResponse.success("Portfolio deleted", null));
+    }
+
+    @PostMapping("/portfolios/{id}/duplicate")
+    public ResponseEntity<ApiResponse<PortfolioDto>> duplicatePortfolio(
+            @PathVariable UUID id, Authentication authentication) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(ApiResponse.success("Portfolio duplicated",
+                        portfolioService.duplicatePortfolio(ownerId(authentication), id)));
+    }
+
+    @PostMapping("/portfolios/{id}/publish")
+    public ResponseEntity<ApiResponse<PortfolioStatusDto>> publishPortfolio(
+            @PathVariable UUID id, Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success("Portfolio published",
+                portfolioService.publishPortfolio(ownerId(authentication), id)));
+    }
+
+    @PostMapping("/portfolios/{id}/unpublish")
+    public ResponseEntity<ApiResponse<PortfolioStatusDto>> unpublishPortfolio(
+            @PathVariable UUID id, Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success("Portfolio unpublished",
+                portfolioService.unpublishPortfolio(ownerId(authentication), id)));
     }
 
     @GetMapping("/inbox")

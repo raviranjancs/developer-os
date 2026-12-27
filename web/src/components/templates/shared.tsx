@@ -408,7 +408,7 @@ export function ContactSection({
             </p>
           </div>
         ) : (
-          <ContactForm username={data.username} ownerName={name} />
+          <ContactForm username={data.username} ownerName={name} portfolioSlug={data.portfolioSlug} />
         )}
       </div>
     </section>

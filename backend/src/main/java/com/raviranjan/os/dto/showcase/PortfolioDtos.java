@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Owner/public DTOs for the Phase 4 portfolio engine besides the payload itself. */
@@ -27,8 +29,38 @@ public final class PortfolioDtos {
             String publicUrl
     ) {}
 
+    /** One portfolio (Phase 11 multi-portfolio). */
+    public record PortfolioDto(
+            UUID id, String name, String slug, boolean isDefault,
+            String status, String templateKey, Map<String, String> themeOptions,
+            Instant publishedAt, String publicUrl,
+            Instant createdAt, Instant updatedAt
+    ) {}
+
+    /** Portfolio list + plan limits for the dashboard Projects overview. */
+    public record PortfolioListDto(
+            List<PortfolioDto> portfolios, boolean premium, int limit, int count
+    ) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record CreatePortfolioRequest(
+            @Size(max = 120) String name,
+            @Size(max = 60) String slug,
+            @Size(max = 100) String templateKey,
+            Map<String, String> themeOptions
+    ) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record UpdatePortfolioRequest(
+            @Size(max = 120) String name,
+            @Size(max = 60) String slug,
+            @Size(max = 100) String templateKey,
+            Map<String, String> themeOptions,
+            Boolean makeDefault
+    ) {}
+
     /** One published, active user for sitemap generation. */
-    public record SitemapUsernameDto(String username, Instant updatedAt) {}
+    public record SitemapUsernameDto(String username, String slug, Instant updatedAt) {}
 
     /** Public contact submission for a published portfolio. */
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -614,6 +614,10 @@ export interface PublicIntegration {
 export interface PublicPortfolio {
   username: string;
   templateKey: string;
+  /** Phase 11: which portfolio this snapshot belongs to. Absent on
+      snapshots published before Phase 11 (the default portfolio). */
+  portfolioSlug?: string | null;
+  portfolioName?: string | null;
   /** Phase 5 theme choices captured with the snapshot; null = defaults. */
   themeOptions: ThemeOptions | null;
   publishedAt: string | null;
@@ -641,13 +645,95 @@ export const portfolioApi = {
   preview: () => apiFetch<PublicPortfolio>("/api/v1/me/portfolio/preview"),
 };
 
-/** Public contact submission (no auth needed; rate-limited server-side). */
+/**
+ * Public contact submission (no auth needed; rate-limited server-side).
+ * Pass the portfolio slug on /u/{username}/{slug} pages so the inquiry is
+ * attributed to that portfolio; omitting it targets the default portfolio.
+ * Either way it lands in the same owner inbox.
+ */
 export const contactApi = {
-  send: (username: string, body: { name: string; email: string; subject?: string; message: string }) =>
+  send: (
+    username: string,
+    body: { name: string; email: string; subject?: string; message: string },
+    slug?: string | null,
+  ) =>
     apiFetch<{ id: string; status: string; createdAt: string }>(
-      `/api/v1/public/u/${encodeURIComponent(username)}/contact`,
+      slug
+        ? `/api/v1/public/u/${encodeURIComponent(username)}/${encodeURIComponent(slug)}/contact`
+        : `/api/v1/public/u/${encodeURIComponent(username)}/contact`,
       json("POST", body),
     ),
+};
+
+/* ------------------------------------ Phase 11: multiple portfolios */
+
+/**
+ * One portfolio owned by the user. Free accounts have exactly one (the
+ * default, public at /u/{username}); premium accounts may have up to five,
+ * additional ones public at /u/{username}/{slug}. All portfolios render
+ * the same owner content — each carries its own name, slug, template,
+ * theme, and publish state.
+ */
+export interface Portfolio {
+  id: string;
+  name: string;
+  slug: string;
+  isDefault: boolean;
+  status: "DRAFT" | "PUBLISHED" | string;
+  templateKey: string;
+  themeOptions: ThemeOptions;
+  publishedAt: string | null;
+  /** Reserved public path; live only while status is PUBLISHED. */
+  publicUrl: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PortfolioList {
+  portfolios: Portfolio[];
+  /** Premium = active Pro subscription (server-decided). */
+  premium: boolean;
+  /** Max portfolios for this account: 1 free, 5 premium. */
+  limit: number;
+  count: number;
+}
+
+export interface CreatePortfolioRequest {
+  name: string;
+  slug: string;
+  templateKey?: string;
+  themeOptions?: ThemeOptions;
+}
+
+export interface UpdatePortfolioRequest {
+  name?: string;
+  slug?: string;
+  templateKey?: string;
+  themeOptions?: ThemeOptions;
+  makeDefault?: boolean;
+}
+
+export const portfoliosApi = {
+  list: () => apiFetch<PortfolioList>("/api/v1/me/portfolios"),
+  /**
+   * Create an additional portfolio. Errors: 403 code PREMIUM_REQUIRED
+   * (free account), 403 code PORTFOLIO_LIMIT_REACHED (premium at limit).
+   */
+  create: (body: CreatePortfolioRequest) =>
+    apiFetch<Portfolio>("/api/v1/me/portfolios", json("POST", body)),
+  get: (id: string) =>
+    apiFetch<Portfolio>(`/api/v1/me/portfolios/${encodeURIComponent(id)}`),
+  update: (id: string, body: UpdatePortfolioRequest) =>
+    apiFetch<Portfolio>(`/api/v1/me/portfolios/${encodeURIComponent(id)}`, json("PUT", body)),
+  /** The default portfolio cannot be deleted (make another default first). */
+  remove: (id: string) =>
+    apiFetch<unknown>(`/api/v1/me/portfolios/${encodeURIComponent(id)}`, json("DELETE")),
+  duplicate: (id: string) =>
+    apiFetch<Portfolio>(`/api/v1/me/portfolios/${encodeURIComponent(id)}/duplicate`, json("POST")),
+  publish: (id: string) =>
+    apiFetch<Portfolio>(`/api/v1/me/portfolios/${encodeURIComponent(id)}/publish`, json("POST")),
+  unpublish: (id: string) =>
+    apiFetch<Portfolio>(`/api/v1/me/portfolios/${encodeURIComponent(id)}/unpublish`, json("POST")),
 };
 
 

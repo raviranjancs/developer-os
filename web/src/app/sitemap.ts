@@ -27,10 +27,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const showcaseRoutes: MetadataRoute.Sitemap = usernames.map((entry) => ({
-    url: `${SITE_URL}/u/${encodeURIComponent(entry.username)}`,
+    // Phase 11: entries with a slug are additional portfolios.
+    url: entry.slug
+      ? `${SITE_URL}/u/${encodeURIComponent(entry.username)}/${encodeURIComponent(entry.slug)}`
+      : `${SITE_URL}/u/${encodeURIComponent(entry.username)}`,
     ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
-    changeFrequency: "weekly",
-    priority: 0.8,
+    changeFrequency: "weekly" as const,
+    priority: entry.slug ? 0.7 : 0.8,
   }));
 
   return [...staticRoutes, ...showcaseRoutes];

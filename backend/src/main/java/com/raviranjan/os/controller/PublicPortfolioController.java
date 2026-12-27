@@ -49,6 +49,32 @@ public class PublicPortfolioController {
                 request.getHeader("Referer"))));
     }
 
+    @GetMapping("/u/{username}/{slug}")
+    @Operation(summary = "Published additional portfolio snapshot /u/{username}/{slug}")
+    public ResponseEntity<ApiResponse<PublicPortfolioDto>> getPublicPortfolioBySlug(
+            @PathVariable String username, @PathVariable String slug,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(portfolioService.getPublic(
+                username, slug,
+                clientIpResolver.resolveClientIp(request),
+                request.getHeader("Referer"))));
+    }
+
+    @PostMapping("/u/{username}/{slug}/contact")
+    @Operation(summary = "Contact via an additional portfolio page")
+    public ResponseEntity<ApiResponse<PublicContactResponse>> contactBySlug(
+            @PathVariable String username, @PathVariable String slug,
+            @RequestBody(required = false) PublicContactRequest body,
+            HttpServletRequest request) {
+        PublicContactResponse response = portfolioService.submitContact(
+                username, slug, body,
+                clientIpResolver.resolveClientIp(request),
+                request.getHeader("User-Agent"),
+                request.getHeader("Referer"));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Thank you for reaching out. Your message has been received.", response));
+    }
+
     @PostMapping("/u/{username}/contact")
     @Operation(summary = "Send a contact message to a published portfolio (rate-limited, moderated)")
     public ResponseEntity<ApiResponse<PublicContactResponse>> contact(

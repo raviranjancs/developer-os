@@ -63,4 +63,14 @@ public class DefaultTemplateEntitlementService implements TemplateEntitlementSer
         }
         return false;
     }
+
+    /** Premium = subscription granting access now (pro plan). */
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isPremium(UUID userId) {
+        if (userId == null) return false;
+        Instant now = Instant.now();
+        return subscriptionRepository.findByUserIdOrderByCreatedAtDesc(userId)
+                .stream().anyMatch(s -> s.grantsAccess(now));
+    }
 }

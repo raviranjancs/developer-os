@@ -15,4 +15,7 @@ import java.util.UUID;
 public interface TemplateEntitlementService {
 
     boolean isEntitled(UUID userId, Template template);
+
+    /** Premium plan active (Phase 11 multi-portfolio gate). */
+    default boolean isPremium(UUID userId) { return false; }
 }

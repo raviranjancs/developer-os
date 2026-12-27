@@ -29,9 +29,13 @@ interface Envelope<T> {
  */
 export async function fetchPublicPortfolio(
   username: string,
+  /** Phase 11: additional-portfolio slug; omit for the default portfolio. */
+  slug?: string,
 ): Promise<PublicPortfolio | null> {
   const res = await fetch(
-    `${API_BASE}/api/v1/public/u/${encodeURIComponent(username)}`,
+    slug
+      ? `${API_BASE}/api/v1/public/u/${encodeURIComponent(username)}/${encodeURIComponent(slug)}`
+      : `${API_BASE}/api/v1/public/u/${encodeURIComponent(username)}`,
     {
       headers: { Accept: "application/json" },
       // Published snapshots change only on re-publish; 60s ISR matches the
@@ -63,6 +67,8 @@ export async function fetchPublicPortfolio(
 
 export interface SitemapUsername {
   username: string;
+  /** Phase 11: additional-portfolio slug; null/absent = default portfolio. */
+  slug?: string | null;
   updatedAt: string | null;
 }
 

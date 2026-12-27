@@ -308,7 +308,7 @@ public class AiStudioService {
         long skills = skillRepository.countByOwnerId(ownerId);
         long experience = experienceRepository.countByOwnerId(ownerId);
         long education = educationRepository.countByOwnerId(ownerId);
-        boolean published = portfolioRepository.findByOwnerId(ownerId)
+        boolean published = portfolioRepository.findFirstByOwnerIdOrderByIsDefaultDescCreatedAtAsc(ownerId)
                 .map(p -> p.getStatus() == PortfolioStatus.PUBLISHED).orElse(false);
 
         String headline = profile != null && profile.getHeadline() != null

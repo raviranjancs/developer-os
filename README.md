@@ -18,6 +18,11 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 > production secrets/credential rotation, Neon/Upstash/Resend setup,
 > payment keys, and Flyway enablement on the real database — see the
 > checklist in `docs/DEPLOYMENT_GUIDE.md`.
+> Phases 9–10 (design system, all legacy modules + Workspace) merged
+> after that status. **Phase 11** (Render-style dashboard top bar +
+> ⌘K palette, premium multiple portfolios — free 1 / Pro 5) is on
+> branch `feat/phase11-render-dashboard-multi-portfolio`; see
+> `docs/PHASE11.md`, including the manual V17 migration note.
 
 ## Product shape
 
@@ -26,6 +31,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
  /signup, /login    account creation + email verification          [web/, Phase 3]
  /dashboard         per-user dashboard, fill in details, no code   [web/, Phase 3]
  /u/{username}      public page, published data only, per template [web/, Phase 4]
+ /u/{username}/{slug} additional portfolio page (premium, Phase 11)
  /super-admin       platform owner: overview, templates, billing  [Phases 5-8]
 ```
 

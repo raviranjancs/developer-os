@@ -11,7 +11,13 @@ import java.util.UUID;
 
 @Repository
 public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
-    Optional<Portfolio> findByOwnerId(UUID ownerId);
+    /** Default portfolio first (Phase 11: a user may have several). */
+    Optional<Portfolio> findFirstByOwnerIdOrderByIsDefaultDescCreatedAtAsc(UUID ownerId);
+    List<Portfolio> findByOwnerIdOrderByIsDefaultDescCreatedAtAsc(UUID ownerId);
+    Optional<Portfolio> findByIdAndOwnerId(UUID id, UUID ownerId);
+    Optional<Portfolio> findByOwnerIdAndSlugIgnoreCase(UUID ownerId, String slug);
+    boolean existsByOwnerIdAndSlugIgnoreCase(UUID ownerId, String slug);
+    long countByOwnerId(UUID ownerId);
     List<Portfolio> findByStatusOrderByPublishedAtDesc(PortfolioStatus status);
     long countByStatus(PortfolioStatus status);
 }
