@@ -26,15 +26,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const showcaseRoutes: MetadataRoute.Sitemap = usernames.map((entry) => ({
-    // Phase 11: entries with a slug are additional portfolios.
-    url: entry.slug
-      ? `${SITE_URL}/u/${encodeURIComponent(entry.username)}/${encodeURIComponent(entry.slug)}`
-      : `${SITE_URL}/u/${encodeURIComponent(entry.username)}`,
-    ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
-    changeFrequency: "weekly" as const,
-    priority: entry.slug ? 0.7 : 0.8,
-  }));
+  // Phase 12: one public page per user; dedupe any slug entries the
+  // backend still reports for dormant additional portfolios.
+  const byUsername = new Map<string, (typeof usernames)[number]>();
+  for (const entry of usernames) {
+    if (!byUsername.has(entry.username)) byUsername.set(entry.username, entry);
+  }
+  const showcaseRoutes: MetadataRoute.Sitemap = [...byUsername.values()].map(
+    (entry) => ({
+      url: `${SITE_URL}/u/${encodeURIComponent(entry.username)}`,
+      ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    }),
+  );
 
   return [...staticRoutes, ...showcaseRoutes];
 }

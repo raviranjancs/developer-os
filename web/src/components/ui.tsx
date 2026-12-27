@@ -23,12 +23,6 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
-        <nav className="hidden items-center gap-7 text-sm text-muted md:flex" aria-label="Primary">
-          <a href="/#how" className="transition hover:text-ink">How it works</a>
-          <a href="/#modules" className="transition hover:text-ink">Modules</a>
-          <a href="/#templates" className="transition hover:text-ink">Templates</a>
-          <a href="/#pricing" className="transition hover:text-ink">Pricing</a>
-        </nav>
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
           {!loading &&
@@ -55,17 +49,11 @@ export function SiteFooter() {
         <div>
           <Logo />
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
-            Shilp — from the Sanskrit for craft. Build your proof of work once,
-            publish it under your own name.
+            Fill in your admin panel, publish your public page under your
+            own username.
           </p>
         </div>
         <div className="flex gap-10 text-sm">
-          <div className="space-y-2">
-            <p className="eyebrow">Product</p>
-            <a href="/#modules" className="block text-muted hover:text-ink">Modules</a>
-            <a href="/#templates" className="block text-muted hover:text-ink">Templates</a>
-            <a href="/#pricing" className="block text-muted hover:text-ink">Pricing</a>
-          </div>
           <div className="space-y-2">
             <p className="eyebrow">Account</p>
             <Link href="/login" className="block text-muted hover:text-ink">Log in</Link>
@@ -76,7 +64,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-5 py-4 font-mono text-[11px] uppercase tracking-wider text-faint">
-          Shilp · Showcase — publish your proof of work
+          Shilp — your portfolio at /u/username
         </p>
       </div>
     </footer>

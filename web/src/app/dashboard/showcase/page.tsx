@@ -156,11 +156,12 @@ export default function ShowcasePage() {
   return (
     <div className="space-y-14">
       <PageHeading
-        eyebrow="Showcase"
-        title="Your portfolio, kept current."
+        eyebrow="Admin Panel"
+        title="Profile & Bio"
         description="Profile, projects, and social links. Everything here feeds your public page at your username — preview the draft, then publish when it is ready."
       />
       <PublishControls />
+      <div id="projects" className="scroll-mt-24" />
       <ProfileForm />
       <CrudSection
         segment="projects"

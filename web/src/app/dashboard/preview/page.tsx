@@ -8,8 +8,7 @@ import { Alert, Spinner } from "@/components/ui";
 import { TemplateRenderer } from "@/components/templates";
 
 /**
- * Draft preview: renders the owner's selected template (Phase 5
- * dispatcher) with the unpublished preview payload, so what you see is
+ * Draft preview: renders the one clone public-panel design with the unpublished preview payload, so what you see is
  * what publishes.
  */
 export default function DashboardPreviewPage() {
@@ -39,7 +38,7 @@ export default function DashboardPreviewPage() {
           </div>
         </div>
         <Link href="/dashboard/showcase" className="btn-ghost shrink-0 px-3.5 py-2">
-          <ArrowLeft size={15} aria-hidden /> Back to Showcase
+          <ArrowLeft size={15} aria-hidden /> Back to Profile & Bio
         </Link>
       </div>
 

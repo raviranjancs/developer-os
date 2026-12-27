@@ -12,7 +12,7 @@ import type {
 import { formatMonthYear, safeUrl } from "./shared";
 
 /**
- * Phase 10 public module sections — Writing/Engineering Notes,
+ * Public module sections (legacy clone order) — Writing/Engineering Notes,
  * Engineering Lab, Research Hub, DSA, Contribution Stories, and
  * connected-profile links — shared by the OneAIOS and Showcase Default
  * templates in two visual variants.
@@ -89,7 +89,7 @@ function stylesFor(variant: ModuleVariant): Styles {
     return {
       sectionHead: (index, eyebrow, title) => (
         <>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400">
             {index ? `${index} · ` : ""}
             {eyebrow}
           </p>
@@ -98,15 +98,15 @@ function stylesFor(variant: ModuleVariant): Styles {
           </h2>
         </>
       ),
-      card: "rounded-[10px] border border-[#232938] bg-[#161924] p-5",
+      card: "rounded-[10px] border border-[#232938] bg-[#141421] p-5",
       title: "font-heading text-lg font-semibold text-slate-50",
       meta: "font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400",
       body: "text-sm leading-relaxed text-slate-400",
       label: "font-semibold text-slate-200",
       chip: "rounded border border-[#232938] bg-[#1f2430] px-2 py-1 font-mono text-[11px] text-slate-200",
-      link: "inline-flex items-center gap-1 font-mono text-xs text-sky-400 hover:text-sky-300",
-      code: "overflow-x-auto rounded-md border border-[#232938] bg-[#10121a] p-4 font-mono text-[13px] leading-relaxed text-slate-200",
-      details: "cursor-pointer font-mono text-xs text-sky-400 hover:text-sky-300",
+      link: "inline-flex items-center gap-1 font-mono text-xs text-indigo-400 hover:text-indigo-300",
+      code: "overflow-x-auto rounded-md border border-[#232938] bg-[#0a0a12] p-4 font-mono text-[13px] leading-relaxed text-slate-200",
+      details: "cursor-pointer font-mono text-xs text-indigo-400 hover:text-indigo-300",
     };
   }
   return {
@@ -452,18 +452,21 @@ export function ModuleSections({
     variant === "oneaios" ? String(++n).padStart(2, "0") : null;
 
   const sections: { id: string; eyebrow: string; title: string; body: ReactNode }[] = [];
-  if (articles.length > 0)
-    sections.push({ id: "writing", eyebrow: "Writing", title: "Engineering Notes", body: <Writing items={articles} styles={styles} /> });
-  if (lab.length > 0)
-    sections.push({ id: "lab", eyebrow: "Lab", title: "Engineering Lab", body: <Lab items={lab} styles={styles} /> });
-  if (research.length > 0)
-    sections.push({ id: "research", eyebrow: "Research", title: "Research Hub", body: <Research items={research} styles={styles} /> });
-  if (dsa.length > 0)
-    sections.push({ id: "dsa", eyebrow: "DSA", title: "DSA Practice", body: <Dsa items={dsa} styles={styles} /> });
+  // Legacy public-panel order (frontend/public/index.html):
+  // Contribution Stories, Coding Journey & DSA, Research Hub,
+  // Engineering Lab, Engineering Notes & Writing, connected profiles.
   if (stories.length > 0)
-    sections.push({ id: "stories", eyebrow: "Open Source", title: "Contribution Stories", body: <Stories items={stories} styles={styles} /> });
+    sections.push({ id: "contributions", eyebrow: "Why I Contributed", title: "Contribution Stories", body: <Stories items={stories} styles={styles} /> });
+  if (dsa.length > 0)
+    sections.push({ id: "coding", eyebrow: "Algorithmic Mastery", title: "Coding Journey & DSA Notes", body: <Dsa items={dsa} styles={styles} /> });
+  if (research.length > 0)
+    sections.push({ id: "research", eyebrow: "Investigations & Papers", title: "Research Hub", body: <Research items={research} styles={styles} /> });
+  if (lab.length > 0)
+    sections.push({ id: "lab", eyebrow: "Experimental Builds", title: "Engineering Lab", body: <Lab items={lab} styles={styles} /> });
+  if (articles.length > 0)
+    sections.push({ id: "writing", eyebrow: "Technical Essays", title: "Engineering Notes & Writing", body: <Writing items={articles} styles={styles} /> });
   if (integrations.length > 0)
-    sections.push({ id: "profiles", eyebrow: "Profiles", title: "Connected Profiles", body: <Integrations items={integrations} styles={styles} /> });
+    sections.push({ id: "profiles", eyebrow: "Connected Platforms", title: "Connected Profiles", body: <Integrations items={integrations} styles={styles} /> });
 
   if (sections.length === 0) return null;
 

@@ -1,9 +1,12 @@
-import { redirect } from "next/navigation";
+import { PageHeading } from "@/components/ui";
+import { LabPanel } from "@/components/module-panels";
 
-/**
- * Phase 10: this module lives inside the single Workspace tab.
- * Keep the old route working by redirecting to its Workspace section.
- */
+/** Legacy admin-panel tab: Engineering Lab (per-user, owner-scoped /me APIs). */
 export default function Page() {
-  redirect("/dashboard/workspace?section=lab");
+  return (
+    <div className="space-y-8">
+      <PageHeading eyebrow="Admin Panel" title="Engineering Lab" description="Experimental builds & prototypes for your public page." />
+      <LabPanel />
+    </div>
+  );
 }

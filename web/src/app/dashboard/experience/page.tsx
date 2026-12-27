@@ -7,8 +7,8 @@ export default function ExperiencePage() {
   return (
     <div className="space-y-10">
       <PageHeading
-        eyebrow="Showcase"
-        title="Experience"
+        eyebrow="Admin Panel"
+        title="Internships & Career"
         description="Roles you have held, in the order you want them read. Leave the end date blank for your current role."
       />
       <CrudSection

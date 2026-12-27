@@ -7,7 +7,7 @@ export default function EducationPage() {
   return (
     <div className="space-y-10">
       <PageHeading
-        eyebrow="Showcase"
+        eyebrow="Admin Panel"
         title="Education"
         description="Institutions and qualifications, most recent first."
       />

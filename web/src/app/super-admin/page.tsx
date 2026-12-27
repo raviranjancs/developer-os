@@ -4,15 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Bot,
-  CreditCard,
   Eye,
-  KeyRound,
   LogOut,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   UserCheck,
   Users,
   type LucideIcon,
@@ -23,7 +19,7 @@ import { Alert, Logo, Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 
 /**
- * Phase 8 super-admin overview: platform totals from
+ * Minimal super-admin overview (Phase 12): platform totals from
  * GET /api/v1/super-admin/overview. Access is decided by the server —
  * a 403 renders an honest "no access" state. The dashboard only links
  * here when the session roles already include SUPER_ADMIN, but this
@@ -42,11 +38,7 @@ interface StatDef {
 const STATS: StatDef[] = [
   { key: "totalUsers", label: "Total users", hint: "Registered accounts", icon: Users },
   { key: "activeUsers", label: "Active users", hint: "Active accounts, per the server", icon: UserCheck },
-  { key: "publishedPortfolios", label: "Published portfolios", hint: "Showcase pages currently live", icon: Eye },
-  { key: "totalTransactions", label: "Transactions", hint: "All billing transactions", icon: CreditCard },
-  { key: "paidTransactions", label: "Paid transactions", hint: "Transactions settled as paid", icon: CreditCard },
-  { key: "totalEntitlements", label: "Entitlements", hint: "Template access grants", icon: KeyRound },
-  { key: "aiCallsLast30Days", label: "AI calls · 30 days", hint: "AI Studio generations, last 30 days", icon: Bot },
+  { key: "publishedPortfolios", label: "Published portfolios", hint: "Public pages currently live", icon: Eye },
 ];
 
 type LoadState =
@@ -168,15 +160,6 @@ export default function SuperAdminPage() {
                     <dd className="mt-1.5 text-xs leading-relaxed text-muted">{stat.hint}</dd>
                   </div>
                 ))}
-                <div className="rounded-xl border border-dashed border-line p-5">
-                  <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-faint">
-                    <Sparkles size={14} aria-hidden /> More admin tools
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">
-                    This overview is read-only for now. User, template, and
-                    billing management will join it as those admin APIs ship.
-                  </p>
-                </div>
               </dl>
               <button
                 type="button"

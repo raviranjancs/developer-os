@@ -1,54 +1,37 @@
-# Shilp — Craft your proof of work
+# Shilp — clone admin panel + clone public panel, multiuser
 
-Shilp is a multi-user portfolio SaaS being built from
-[raviranjan-os](https://github.com/raviranjankrmaurya/raviranjan-os) by
-Raviranjan Kumar. The original single-user portfolio design becomes
-**Template #1**; the platform around it is new.
+Shilp is [raviranjan-os](https://github.com/raviranjankrmaurya/raviranjan-os)
+made multiuser, and nothing else (Phase 12 simplification, user
+direction 2026-12-27): the **admin panel is the clone** of the legacy
+admin panel, the **public panel is the clone** of the legacy public
+page, and the only addition is multiuser — sign up, fill in your own
+admin panel, publish at `/u/{username}`.
 
-> **Status (2026-12-27): Phase 8 — production readiness — complete on
-> branch `feat/phase8-production-readiness`** (Phases 1–7 merged to
-> `main`). All eight master-spec phases are built: multi-user auth,
-> dashboard, public `/u/{username}` publishing, 6 templates, billing/
-> entitlements (sandbox + Razorpay/Stripe adapters, keys pending),
-> AI Studio (Gemini + BYOK, key pending), and production hardening —
-> **full backend suite green (160/160)**, CI workflow prepared (owner to add the file — GitHub App lacks workflows permission),
-> security headers, locked-down actuator/Swagger, per-user analytics,
-> super-admin overview, Docker/compose stack, E2E smoke script, and a
-> deployment runbook. What remains is owner-only go-live: domain,
-> production secrets/credential rotation, Neon/Upstash/Resend setup,
-> payment keys, and Flyway enablement on the real database — see the
-> checklist in `docs/DEPLOYMENT_GUIDE.md`.
-> Phases 9–10 (design system, all legacy modules + Workspace) merged
-> after that status. **Phase 11** (Render-style dashboard top bar +
-> ⌘K palette, premium multiple portfolios — free 1 / Pro 5) is on
-> branch `feat/phase11-render-dashboard-multi-portfolio`; see
-> `docs/PHASE11.md`, including the manual V17 migration note.
+> **Status: Phase 12 — simplification** on branch
+> `feat/phase12-clone-multiuser-only`. Extra features built in
+> Phases 5–11 (templates marketplace, billing UI, AI Studio UI,
+> Workspace/Extra Tools, Resume Builder, Render-style dashboard,
+> premium multiple portfolios) are **removed from the product
+> surface** (routes redirect to `/dashboard`); their backend code and
+> all user data remain dormant for safety — see `docs/PHASE12.md`.
 
 ## Product shape
 
 ```
- /                  public landing page (login / sign up)          [web/, Phase 3]
- /signup, /login    account creation + email verification          [web/, Phase 3]
- /dashboard         per-user dashboard, fill in details, no code   [web/, Phase 3]
- /u/{username}      public page, published data only, per template [web/, Phase 4]
- /u/{username}/{slug} additional portfolio page (premium, Phase 11)
- /super-admin       platform owner: overview, templates, billing  [Phases 5-8]
+ /                  simple landing (sign up / log in)              [web/]
+ /signup, /login    account creation + email verification          [web/]
+ /dashboard         clone admin panel, per-user tabs               [web/]
+ /u/{username}      clone public panel, published snapshot only    [web/]
+ /u/{username}/{slug} redirects to /u/{username} (single portfolio)
+ /super-admin       platform owner: minimal totals
 ```
 
-### Modules (one account, one dataset)
-
-| Module | What it is | Status |
-|---|---|---|
-| **Showcase** | Public portfolio at `/u/{username}`, templates, publish/unpublish | Live (Phase 4): Template #1 multi-user, publish/preview/inbox |
-| Billing | Template purchases, subscription, coupons, entitlements | Backend live (Phase 6): sandbox/Razorpay/Stripe providers, verified webhooks; real keys pending |
-| Resume Studio | Resume builder/PDF from the same profile data | Planned |
-| Writing | Articles/blog on the public page | Backend exists (articles), per-user later |
-| Lab | Experiments, DSA/coding notes, research | Backend exists, per-user later |
-| Signals | GitHub / LeetCode / GFG integrations + activity | Exists (single-user), per-user later |
-| Inbox | Contact inquiries from the public page | Live (Phase 4): per-user dashboard inbox with status triage |
-| AI Studio | Bio/headline/project/skill/SEO suggestions + portfolio review, user-approved only | Live (Phase 7): Gemini + BYOK, quotas; platform key pending |
-| Templates | Free + one-time purchase + subscription templates | Backend live (Phases 5–6): registry, catalogue, selection/theme, premium preview, super-admin CRUD, purchases/subscriptions/entitlements/coupons (sandbox + Razorpay/Stripe, keys pending) |
-| Analytics | Real views/referrers per user | Live (Phase 8): dashboard analytics from recorded page views |
+Dashboard tabs (legacy admin menubar): Dashboard, Profile & Bio,
+Homepage Builder (preview + publish), Site Settings, Projects,
+Project Editor, Engineering Lab, Skills Matrix, Internships &
+Career, Achievements & Certs, DSA Notes Repo, Technical Writing,
+Research Papers, Contribution Stories, GeeksforGeeks / LeetCode /
+GitHub, Activity Stream, Integration Hub, Contact & CRM.
 
 ## Stack (verified from code)
 
@@ -58,7 +41,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 - **Frontend:** `web/` is the Shilp app (Next.js App Router + TypeScript +
   Tailwind + Lucide): landing, auth, dashboard, public `/u/{username}`
   pages with SEO/sitemap/robots. `frontend/public/` remains
-  the static Template #1 site served by a small Node server with Vercel API
+  the legacy static site (clone source for the admin/public panels) served by a small Node server with Vercel API
   proxy/cache functions.
 
 ## Run locally

@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 
 /**
- * Phase 10: this module lives inside the single Workspace tab.
- * Keep the old route working by redirecting to its Workspace section.
+ * Phase 12 simplification: this extra feature was removed from the
+ * product surface (clone admin panel + public panel, multiuser only).
+ * Backend code/data stay dormant for safety; the route redirects to
+ * the dashboard.
  */
 export default function Page() {
-  redirect("/dashboard/workspace?section=platform");
+  redirect("/dashboard");
 }
