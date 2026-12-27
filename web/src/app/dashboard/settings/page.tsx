@@ -85,7 +85,7 @@ export default function SettingsPage() {
           </div>
           <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-3.5">
             <dt className="text-muted">Public page</dt>
-            <dd className="font-mono">/u/{me.username} <span className="text-faint">(Phase 4)</span></dd>
+            <dd className="font-mono">/u/{me.username}</dd>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
             <dt className="text-muted">Email</dt>

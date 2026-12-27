@@ -5,16 +5,18 @@ Shilp is a multi-user portfolio SaaS being built from
 Raviranjan Kumar. The original single-user portfolio design becomes
 **Template #1**; the platform around it is new.
 
-> **Status (2026-12-27): Phase 3 — landing, auth UI, and user dashboard —
-> complete on branch `feat/phase3-dashboard`** (Phases 1–2 merged to
-> `main`). The new Next.js app in `web/` provides the landing page,
-> signup/login/forgot/reset/verify flows, and a dashboard (overview with
-> real profile-completion + counts, Showcase profile/projects/social
-> links, experience, education, skills, achievements/certifications,
-> settings) wired to owner-scoped `/api/v1/me/**` APIs. Auth email sends
-> via Resend when `RESEND_API_KEY` + `SHILP_MAIL_FROM` are set, otherwise
-> it stays dev log-only and says so. Public `/u/{username}` pages are
-> Phase 4 — **not built yet**; user projects remain DRAFT until then.
+> **Status (2026-12-27): Phase 4 — public portfolio engine — complete on
+> branch `feat/phase4-public-engine`** (Phases 1–3 merged to `main`).
+> Publishing is live end to end: owners preview their draft, publish /
+> re-publish / unpublish from the dashboard, and get a public Showcase at
+> `/u/{username}` (server-rendered from the published snapshot, SEO +
+> OpenGraph + JSON-LD Person, contact form into the owner Inbox,
+> `sitemap.xml` / `robots.txt`). The Next.js app in `web/` also provides
+> the landing page, signup/login/forgot/reset/verify flows, and the
+> dashboard (overview, Showcase editor, experience, education, skills,
+> achievements/certifications, Inbox, settings) wired to owner-scoped
+> `/api/v1/me/**` APIs. Auth email sends via Resend when `RESEND_API_KEY`
+> + `SHILP_MAIL_FROM` are set, otherwise it stays dev log-only.
 
 ## Product shape
 
@@ -22,7 +24,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
  /                  public landing page (login / sign up)          [web/, Phase 3]
  /signup, /login    account creation + email verification          [web/, Phase 3]
  /dashboard         per-user dashboard, fill in details, no code   [web/, Phase 3]
- /u/{username}      public page, published data only, per template [Phase 4]
+ /u/{username}      public page, published data only, per template [web/, Phase 4]
  /super-admin       platform owner: users, templates, billing      [Phase 5+]
 ```
 
@@ -30,12 +32,12 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 
 | Module | What it is | Status |
 |---|---|---|
-| **Showcase** | Public portfolio at `/u/{username}`, templates, publish/unpublish | Template #1 exists (single-user); multi-user in Phase 2–4 |
+| **Showcase** | Public portfolio at `/u/{username}`, templates, publish/unpublish | Live (Phase 4): Template #1 multi-user, publish/preview/inbox |
 | Resume Studio | Resume builder/PDF from the same profile data | Planned |
 | Writing | Articles/blog on the public page | Backend exists (articles), per-user later |
 | Lab | Experiments, DSA/coding notes, research | Backend exists, per-user later |
 | Signals | GitHub / LeetCode / GFG integrations + activity | Exists (single-user), per-user later |
-| Inbox | Contact inquiries from the public page | Exists (single-user), per-user later |
+| Inbox | Contact inquiries from the public page | Live (Phase 4): per-user dashboard inbox with status triage |
 | AI Studio | Bio/project/resume suggestions, user-approved only | AI assistant exists; studio later |
 | Templates | Free + one-time purchase + subscription templates | Planned (Phase 5–6) |
 | Analytics | Real views/referrers per user | Events exist; per-user later |
@@ -46,7 +48,8 @@ Raviranjan Kumar. The original single-user portfolio design becomes
   JPA, PostgreSQL, Redis, Flyway (present, currently disabled — see
   `docs/DATABASE_ARCHITECTURE.md`), Actuator, springdoc/OpenAPI.
 - **Frontend:** `web/` is the Shilp app (Next.js App Router + TypeScript +
-  Tailwind + Lucide): landing, auth, dashboard. `frontend/public/` remains
+  Tailwind + Lucide): landing, auth, dashboard, public `/u/{username}`
+  pages with SEO/sitemap/robots. `frontend/public/` remains
   the static Template #1 site served by a small Node server with Vercel API
   proxy/cache functions.
 

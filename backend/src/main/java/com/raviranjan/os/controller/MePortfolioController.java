@@ -1,0 +1,101 @@
+package com.raviranjan.os.controller;
+
+import com.raviranjan.os.common.ApiResponse;
+import com.raviranjan.os.common.PageResponse;
+import com.raviranjan.os.domain.enums.InquiryStatus;
+import com.raviranjan.os.dto.showcase.PortfolioDtos.InboxItemDto;
+import com.raviranjan.os.dto.showcase.PortfolioDtos.InboxStatusUpdateRequest;
+import com.raviranjan.os.dto.showcase.PortfolioDtos.PortfolioStatusDto;
+import com.raviranjan.os.dto.showcase.PublicPortfolioDto;
+import com.raviranjan.os.security.UserPrincipal;
+import com.raviranjan.os.service.PortfolioService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+/**
+ * Owner publication controls + inbox (Phase 4), sharing the /api/v1/me
+ * base path. Owner is derived from the JWT principal only; ROLE_USER is
+ * enforced in SecurityConfig. Cross-user ids return 404.
+ */
+@RestController
+@RequestMapping("/api/v1/me")
+@Tag(name = "My Portfolio", description = "Publish/unpublish/preview and contact inbox")
+public class MePortfolioController {
+
+    private final PortfolioService portfolioService;
+
+    public MePortfolioController(PortfolioService portfolioService) {
+        this.portfolioService = portfolioService;
+    }
+
+    @GetMapping("/portfolio")
+    @Operation(summary = "Own portfolio publication status, template and public URL")
+    public ResponseEntity<ApiResponse<PortfolioStatusDto>> getPortfolio(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(portfolioService.getStatus(ownerId(authentication))));
+    }
+
+    @PostMapping("/portfolio/publish")
+    @Operation(summary = "Publish a snapshot of the current draft to /u/{username}")
+    public ResponseEntity<ApiResponse<PortfolioStatusDto>> publish(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success("Portfolio published",
+                portfolioService.publish(ownerId(authentication))));
+    }
+
+    @PostMapping("/portfolio/unpublish")
+    @Operation(summary = "Unpublish: public page returns 404 until re-published")
+    public ResponseEntity<ApiResponse<PortfolioStatusDto>> unpublish(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success("Portfolio unpublished",
+                portfolioService.unpublish(ownerId(authentication))));
+    }
+
+    @GetMapping("/portfolio/preview")
+    @Operation(summary = "Owner-only preview of the current draft (public payload shape)")
+    public ResponseEntity<ApiResponse<PublicPortfolioDto>> preview(Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(portfolioService.preview(ownerId(authentication))));
+    }
+
+    @GetMapping("/inbox")
+    @Operation(summary = "Own contact inbox, newest first (optional status filter)")
+    public ResponseEntity<ApiResponse<PageResponse<InboxItemDto>>> inbox(
+            @RequestParam(required = false) InquiryStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                portfolioService.listInbox(ownerId(authentication), status, page, size)));
+    }
+
+    @PatchMapping("/inbox/{id}")
+    @Operation(summary = "Update an inbox message status/notes (cross-user id = 404)")
+    public ResponseEntity<ApiResponse<InboxItemDto>> updateInboxItem(
+            @PathVariable UUID id,
+            @Valid @RequestBody InboxStatusUpdateRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                portfolioService.updateInboxItem(ownerId(authentication), id, request)));
+    }
+
+    private UUID ownerId(Authentication authentication) {
+        if (authentication != null
+                && authentication.getPrincipal() instanceof UserPrincipal principal
+                && !principal.isAdmin()) {
+            return principal.getId();
+        }
+        // SecurityConfig already requires ROLE_USER; this is defence in depth.
+        throw new AccessDeniedException("User access required");
+    }
+}

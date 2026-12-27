@@ -21,4 +21,10 @@ public interface ContactInquiryRepository extends JpaRepository<ContactInquiry, 
     long countByMessageHashAndDeletedAtIsNull(String messageHash);
     long countByIpAddressAndAbusiveTrueAndDeletedAtIsNull(String ipAddress);
     List<ContactInquiry> findByCreatedAtBeforeAndIpAddressIsNotNull(Instant cutoff);
+
+    // Owner inbox (Phase 4): scoped by owner, newest first via Pageable sort.
+    Page<ContactInquiry> findByOwnerIdAndDeletedAtIsNull(UUID ownerId, Pageable pageable);
+    Page<ContactInquiry> findByOwnerIdAndStatusAndDeletedAtIsNull(UUID ownerId, InquiryStatus status, Pageable pageable);
+    Optional<ContactInquiry> findByIdAndOwnerIdAndDeletedAtIsNull(UUID id, UUID ownerId);
+    long countByOwnerIdAndMessageHashAndDeletedAtIsNull(UUID ownerId, String messageHash);
 }

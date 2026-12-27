@@ -1,6 +1,7 @@
 package com.raviranjan.os.dto.me;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
@@ -15,6 +16,9 @@ public class MeProfileDto {
     @Size(max = 5000) private String bio;
     @Size(max = 500) private String avatarUrl;
     @Size(max = 150) private String location;
+    /** Public contact email shown only when emailPublic is true; blank clears it. */
+    @Email @Size(max = 150) private String email;
+    private Boolean emailPublic;
     private Boolean availableForHire;
     @Size(max = 2000) private String currentFocus;
     @Size(max = 500) private String resumeUrl;
@@ -33,6 +37,10 @@ public class MeProfileDto {
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public Boolean getEmailPublic() { return emailPublic; }
+    public void setEmailPublic(Boolean emailPublic) { this.emailPublic = emailPublic; }
     public Boolean getAvailableForHire() { return availableForHire; }
     public void setAvailableForHire(Boolean availableForHire) { this.availableForHire = availableForHire; }
     public String getCurrentFocus() { return currentFocus; }

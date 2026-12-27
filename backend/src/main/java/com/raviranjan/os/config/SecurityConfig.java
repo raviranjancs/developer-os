@@ -15,6 +15,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -118,6 +119,10 @@ public class SecurityConfig {
                     "/api/ai/**",
                     "/api/integrations/webhook/**"
                 ).permitAll();
+                // Phase 4 public portfolio engine: published snapshots,
+                // sitemap usernames and per-user contact intake only.
+                auth.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll();
+                auth.requestMatchers(HttpMethod.POST, "/api/v1/public/u/*/contact").permitAll();
                 // Admin API: a valid admin JWT is always required. There is no
                 // kill-switch; debug login problems with logs, not by opening the API.
                 auth.requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN");

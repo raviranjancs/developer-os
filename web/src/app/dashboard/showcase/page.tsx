@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { compact, meApi, type Profile } from "@/lib/api";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
 import { CrudSection } from "@/components/crud";
+import { PublishControls } from "@/components/publish-controls";
 
 const emptyProfile = {
   fullName: "",
@@ -11,9 +12,11 @@ const emptyProfile = {
   bio: "",
   avatarUrl: "",
   location: "",
+  email: "",
   currentFocus: "",
   resumeUrl: "",
   availableForHire: false,
+  emailPublic: false,
 };
 
 function ProfileForm() {
@@ -33,9 +36,11 @@ function ProfileForm() {
           bio: p.bio ?? "",
           avatarUrl: p.avatarUrl ?? "",
           location: p.location ?? "",
+          email: p.email ?? "",
           currentFocus: p.currentFocus ?? "",
           resumeUrl: p.resumeUrl ?? "",
           availableForHire: Boolean(p.availableForHire),
+          emailPublic: Boolean(p.emailPublic),
         }),
       )
       .catch((e: unknown) =>
@@ -58,10 +63,14 @@ function ProfileForm() {
     setError(null);
     setNotice(null);
     try {
-      const { availableForHire, ...rest } = form;
+      const { availableForHire, emailPublic, email, ...rest } = form;
       await meApi.putProfile({
         ...compact(Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.trim()]))),
+        // Email is sent even when blank so clearing the field clears it
+        // server-side; it is only shown publicly when emailPublic is on.
+        email: email.trim(),
         availableForHire,
+        emailPublic,
       });
       setNotice("Profile saved.");
     } catch (err) {
@@ -108,6 +117,23 @@ function ProfileForm() {
             <input id="resumeUrl" type="url" value={form.resumeUrl} onChange={set("resumeUrl")} className="input" placeholder="https://…" />
           </Field>
         </div>
+        <Field
+          label="Public contact email"
+          htmlFor="email"
+          hint="Shown on your public page only if you turn on the toggle below. Visitors can always reach you through the contact form instead."
+        >
+          <input id="email" type="email" value={form.email} onChange={set("email")} className="input" placeholder="you@example.com" autoComplete="email" />
+        </Field>
+        <label htmlFor="emailPublic" className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+          <input
+            id="emailPublic"
+            type="checkbox"
+            checked={form.emailPublic}
+            onChange={set("emailPublic")}
+            className="h-4 w-4 accent-[rgb(var(--accent))]"
+          />
+          Show this email on my public page
+        </label>
         <label htmlFor="availableForHire" className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
           <input
             id="availableForHire"
@@ -132,8 +158,9 @@ export default function ShowcasePage() {
       <PageHeading
         eyebrow="Showcase"
         title="Your portfolio, kept current."
-        description="Profile, projects, and social links. Everything here feeds your public page when publishing arrives in Phase 4."
+        description="Profile, projects, and social links. Everything here feeds your public page at your username — preview the draft, then publish when it is ready."
       />
+      <PublishControls />
       <ProfileForm />
       <CrudSection
         segment="projects"

@@ -56,6 +56,9 @@ export interface Profile {
   bio?: string;
   avatarUrl?: string;
   location?: string;
+  /** Public contact email; only exposed publicly when emailPublic is true. */
+  email?: string | null;
+  emailPublic?: boolean;
   availableForHire?: boolean;
   currentFocus?: string;
   resumeUrl?: string;
@@ -253,6 +256,192 @@ export const skillsApi = collectionApi<Entity>("skills");
 export const achievementsApi = collectionApi<Entity>("achievements");
 export const certificationsApi = collectionApi<Entity>("certifications");
 export const socialLinksApi = collectionApi<Entity>("social-links");
+
+/* ------------------------------------------- Phase 4: public portfolio */
+
+/** Owner publication state from GET /api/v1/me/portfolio. */
+export interface PortfolioStatus {
+  username: string;
+  status: "DRAFT" | "PUBLISHED" | string;
+  templateKey: string;
+  publishedAt: string | null;
+  publicUrl: string;
+}
+
+export interface PublicProfile {
+  fullName: string | null;
+  headline: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  location: string | null;
+  /** Non-null only when the owner opted in (emailPublic). */
+  email: string | null;
+  availableForHire: boolean;
+  resumeUrl: string | null;
+}
+
+export interface PublicProject {
+  slug: string | null;
+  title: string;
+  shortSummary: string | null;
+  fullDescription: string | null;
+  category: string | null;
+  featuredImageUrl: string | null;
+  liveDemoUrl: string | null;
+  githubRepoUrl: string | null;
+  featured: boolean;
+  displayOrder: number;
+}
+
+export interface PublicExperience {
+  company: string;
+  role: string;
+  employmentType: string | null;
+  location: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  current: boolean;
+  description: string | null;
+  responsibilities: string | null;
+  technologies: string | null;
+  achievements: string | null;
+  displayOrder: number;
+}
+
+export interface PublicEducation {
+  institution: string;
+  degree: string | null;
+  field: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  grade: string | null;
+  description: string | null;
+  displayOrder: number;
+}
+
+export interface PublicSkill {
+  name: string;
+  category: string | null;
+  description: string | null;
+  icon: string | null;
+  /** 0–100. */
+  proficiency: number;
+  featured: boolean;
+  displayOrder: number;
+  yearsExperience: number | null;
+}
+
+export interface PublicAchievement {
+  title: string;
+  category: string | null;
+  organization: string | null;
+  date: string | null;
+  description: string | null;
+  proofUrl: string | null;
+  certificate: string | null;
+  featured: boolean;
+  displayOrder: number;
+}
+
+export interface PublicCertification {
+  title: string;
+  issuer: string | null;
+  issueDate: string | null;
+  expiryDate: string | null;
+  credentialUrl: string | null;
+  featured: boolean;
+  displayOrder: number;
+}
+
+export interface PublicSocialLink {
+  platform: string;
+  url: string;
+  handle: string | null;
+  iconKey: string | null;
+  displayOrder: number;
+}
+
+/**
+ * Public Showcase payload. Returned by GET /api/v1/public/u/{username}
+ * (published snapshot) and GET /api/v1/me/portfolio/preview (current
+ * draft, publishedAt null).
+ */
+export interface PublicPortfolio {
+  username: string;
+  templateKey: string;
+  publishedAt: string | null;
+  profile: PublicProfile;
+  projects: PublicProject[];
+  experiences: PublicExperience[];
+  education: PublicEducation[];
+  skills: PublicSkill[];
+  achievements: PublicAchievement[];
+  certifications: PublicCertification[];
+  socialLinks: PublicSocialLink[];
+}
+
+export const portfolioApi = {
+  status: () => apiFetch<PortfolioStatus>("/api/v1/me/portfolio"),
+  publish: () => apiFetch<PortfolioStatus>("/api/v1/me/portfolio/publish", json("POST")),
+  unpublish: () => apiFetch<PortfolioStatus>("/api/v1/me/portfolio/unpublish", json("POST")),
+  preview: () => apiFetch<PublicPortfolio>("/api/v1/me/portfolio/preview"),
+};
+
+/** Public contact submission (no auth needed; rate-limited server-side). */
+export const contactApi = {
+  send: (username: string, body: { name: string; email: string; subject?: string; message: string }) =>
+    apiFetch<{ id: string; status: string; createdAt: string }>(
+      `/api/v1/public/u/${encodeURIComponent(username)}/contact`,
+      json("POST", body),
+    ),
+};
+
+/* ------------------------------------------------------- Phase 4: inbox */
+
+export const INBOX_STATUSES = [
+  "NEW",
+  "CONTACTED",
+  "INTERVIEW",
+  "NEGOTIATION",
+  "COMPLETED",
+  "REJECTED",
+] as const;
+export type InboxStatus = (typeof INBOX_STATUSES)[number];
+
+export interface InboxItem {
+  id: string;
+  name: string;
+  email: string;
+  company: string | null;
+  subject: string | null;
+  message: string;
+  status: string;
+  notes: string | null;
+  spam: boolean;
+  moderationStatus: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Page<T> {
+  content: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  last?: boolean;
+  isLast?: boolean;
+}
+
+export const inboxApi = {
+  list: (page = 0, size = 20, status?: string) => {
+    const params = new URLSearchParams({ page: String(page), size: String(size) });
+    if (status) params.set("status", status);
+    return apiFetch<Page<InboxItem>>(`/api/v1/me/inbox?${params.toString()}`);
+  },
+  update: (id: string, body: { status?: string; notes?: string }) =>
+    apiFetch<InboxItem>(`/api/v1/me/inbox/${encodeURIComponent(id)}`, json("PATCH", body)),
+};
 
 /** Drop empty strings/nulls so forms only send fields the user filled in. */
 export function compact(body: Record<string, unknown>): Record<string, unknown> {

@@ -21,7 +21,7 @@ const modules = [
     name: "Showcase",
     status: "Available now",
     available: true,
-    text: "Your portfolio: profile, projects, experience, education, skills, and achievements — entered once, kept current in one dashboard.",
+    text: "Your portfolio: profile, projects, experience, education, skills, and achievements — entered once, published at /u/your-username.",
   },
   {
     icon: FileText,
@@ -50,8 +50,9 @@ const modules = [
   {
     icon: Inbox,
     name: "Inbox",
-    status: "Coming soon",
-    text: "Let visitors reach you through your page, with spam controls you set.",
+    status: "Available now",
+    available: true,
+    text: "Visitors message you from your public page; inquiries land in your dashboard inbox with spam flagging built in.",
   },
   {
     icon: Sparkles,
@@ -87,7 +88,7 @@ const steps = [
   {
     n: "03",
     title: "Publish at /u/username",
-    text: "Your page goes public at your own address. Honestly: the public publishing engine arrives in Phase 4 — until then, everything you enter is saved and ready.",
+    text: "Preview your draft exactly as visitors will see it, then publish. Your page goes live at /u/your-username, and edits stay private until you re-publish.",
   },
 ];
 
@@ -117,7 +118,7 @@ export default function LandingPage() {
             </Link>
           </div>
           <p className="mt-5 font-mono text-[11px] uppercase tracking-wider text-faint">
-            Free to start · Public pages arrive in Phase 4
+            Free to start · Publish at /u/your-username
           </p>
 
           {/* Editorial specimen of a public page (illustrative, not live data) */}
@@ -283,7 +284,7 @@ export default function LandingPage() {
                 {[
                   "Showcase dashboard: profile, projects, experience, and more",
                   "Your reserved username",
-                  "Template #1 when public pages launch in Phase 4",
+                  "Public page at /u/your-username with Template #1 and a contact inbox",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5">
                     <Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
@@ -306,7 +307,7 @@ export default function LandingPage() {
               <ul className="mt-6 space-y-2.5 text-sm text-muted">
                 {[
                   "Premium templates and custom domains",
-                  "AI Studio, Analytics, and Inbox modules",
+                  "AI Studio and Analytics modules",
                   "Priority support",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5">

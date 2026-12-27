@@ -40,6 +40,12 @@ See `config.env.example` for the full template. Never commit a real `.env`.
 ## Deploy steps (Render + Vercel)
 
 1. Back up the production database before any schema-affecting deploy.
+   Flyway is still disabled: apply new migrations manually once, in
+   order, e.g. Phase 4: `psql "$DATABASE_URL" -f
+   backend/src/main/resources/db/migration/V11__public_portfolio_engine.sql`
+   (idempotent; adds `portfolios`, `portfolio_publications`,
+   `profiles.email_public`). Hibernate `ddl-auto=update` also creates
+   them, but the manual apply is the reviewed path for production.
 2. Set/rotate env vars above on Render. First deploy after Phase 1
    **will fail to start** if `JWT_SECRET` is missing or still the old
    published default — that is intentional.

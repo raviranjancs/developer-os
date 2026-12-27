@@ -49,6 +49,8 @@ public class MeService {
         if (dto.getBio() != null) profile.setBio(dto.getBio());
         if (dto.getAvatarUrl() != null) profile.setAvatarUrl(blankToNull(dto.getAvatarUrl()));
         if (dto.getLocation() != null) profile.setLocation(blankToNull(dto.getLocation()));
+        if (dto.getEmail() != null) profile.setEmail(blankToNull(dto.getEmail()));
+        if (dto.getEmailPublic() != null) profile.setEmailPublic(dto.getEmailPublic());
         if (dto.getAvailableForHire() != null) profile.setAvailableForHire(dto.getAvailableForHire());
         if (dto.getCurrentFocus() != null) profile.setCurrentFocus(blankToNull(dto.getCurrentFocus()));
         if (dto.getResumeUrl() != null) profile.setResumeUrl(blankToNull(dto.getResumeUrl()));
@@ -147,6 +149,8 @@ public class MeService {
         dto.setBio(profile.getBio());
         dto.setAvatarUrl(profile.getAvatarUrl());
         dto.setLocation(profile.getLocation());
+        dto.setEmail(profile.getEmail());
+        dto.setEmailPublic(profile.isEmailPublic());
         dto.setAvailableForHire(profile.isAvailableForHire());
         dto.setCurrentFocus(profile.getCurrentFocus());
         dto.setResumeUrl(profile.getResumeUrl());

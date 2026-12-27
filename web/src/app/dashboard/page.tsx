@@ -8,6 +8,7 @@ import {
   Briefcase,
   FileText,
   GraduationCap,
+  Inbox,
   MailWarning,
   Sparkles,
   Wrench,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { meApi, type Me } from "@/lib/api";
 import { Alert, PageHeading, Spinner } from "@/components/ui";
+import { PublishControls } from "@/components/publish-controls";
 
 const sections: { href: string; label: string; icon: LucideIcon; countKey: keyof Me["counts"]; blurb: string }[] = [
   { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase, countKey: "projects", blurb: "Profile and projects — the heart of your page." },
@@ -48,7 +50,7 @@ export default function DashboardOverview() {
       <PageHeading
         eyebrow="Overview"
         title={`Welcome, ${name}.`}
-        description="This is your workshop. Everything you enter here is saved to your account and ready for your public page when publishing arrives in Phase 4."
+        description="This is your workshop. Everything you enter here is saved to your account; publish it under your username when it is ready for the world."
       />
 
       {!me.emailVerified && (
@@ -58,7 +60,7 @@ export default function DashboardOverview() {
             <p className="font-semibold">Verify your email</p>
             <p className="mt-0.5 text-muted">
               We sent a verification link to {me.email}. Verifying keeps your
-              account recoverable and unlocks publishing later.
+              account recoverable.
             </p>
           </div>
         </div>
@@ -99,10 +101,12 @@ export default function DashboardOverview() {
           <div>
             <dt className="font-mono text-[11px] uppercase tracking-wider text-faint">Public page</dt>
             <dd className="mt-1 font-mono text-sm text-muted">/u/{me.username}</dd>
-            <dd className="mt-0.5 text-xs text-faint">Publishes in Phase 4</dd>
+            <dd className="mt-0.5 text-xs text-faint">Manage below</dd>
           </div>
         </dl>
       </section>
+
+      <PublishControls />
 
       <section aria-label="Modules">
         <p className="eyebrow">Your modules</p>
@@ -126,6 +130,20 @@ export default function DashboardOverview() {
               </span>
             </Link>
           ))}
+          <Link href="/dashboard/inbox" className="card group p-6 transition hover:border-accent/50">
+            <div className="flex items-start justify-between">
+              <Inbox size={22} className="text-accent" aria-hidden />
+              <span className="badge">Live</span>
+            </div>
+            <h3 className="mt-4 font-serif text-2xl tracking-tight">Inbox</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              Messages visitors send through your published page, ready to triage.
+            </p>
+            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+              Open Inbox
+              <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
           <div className="rounded-xl border border-dashed border-line p-6" aria-disabled="true">
             <div className="flex items-start justify-between">
               <Sparkles size={22} className="text-faint" aria-hidden />
@@ -133,7 +151,7 @@ export default function DashboardOverview() {
             </div>
             <h3 className="mt-4 font-serif text-2xl tracking-tight text-muted">More modules</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Resume Studio, Writing, Lab, Signals, Inbox, AI Studio,
+              Resume Studio, Writing, Lab, Signals, AI Studio,
               Templates, and Analytics join this dashboard as they ship.
             </p>
           </div>
