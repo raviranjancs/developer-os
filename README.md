@@ -11,7 +11,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 > dashboard, public `/u/{username}` publishing, 5 templates, billing/
 > entitlements (sandbox + Razorpay/Stripe adapters, keys pending),
 > AI Studio (Gemini + BYOK, key pending), and production hardening —
-> **full backend suite green (160/160)**, CI on every push/PR,
+> **full backend suite green (160/160)**, CI workflow prepared (owner to add the file — GitHub App lacks workflows permission),
 > security headers, locked-down actuator/Swagger, per-user analytics,
 > super-admin overview, Docker/compose stack, E2E smoke script, and a
 > deployment runbook. What remains is owner-only go-live: domain,

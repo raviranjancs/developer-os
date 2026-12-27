@@ -3,8 +3,11 @@
 Topology: **Vercel** (`web/` Next.js) + **Render** (Spring Boot backend,
 Docker) + **Neon** PostgreSQL + **Upstash** Redis. The legacy static
 `frontend/` (Template #1 reference) is optional and not part of the SaaS
-stack. CI runs on every push/PR (`.github/workflows/ci.yml`: backend
-`mvn test` on JDK 21, web typecheck + build on Node 20).
+stack. CI workflow (`.github/workflows/ci.yml`: backend `mvn test` on JDK 21,
+web typecheck + build on Node 20) is prepared in the Phase 8 branch
+but could not be pushed by the GitHub App (no workflows permission,
+403) — the owner must add that one file via the GitHub UI or grant
+the app workflows permission, after which CI runs on push/PR.
 
 ## 1. Environment variables
 

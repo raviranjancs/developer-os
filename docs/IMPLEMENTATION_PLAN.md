@@ -256,8 +256,9 @@ See `docs/AI_STUDIO.md`.
 - **Analytics + super-admin overview**: `GET /api/v1/me/analytics`,
   dashboard analytics page (real recorded views only),
   `GET /api/v1/super-admin/overview` + minimal `/super-admin` page.
-- **Ops**: GitHub Actions CI (backend tests JDK 21, web typecheck+build
-  Node 20), backend Dockerfile prod-by-default with healthcheck,
+- **Ops**: GitHub Actions CI workflow prepared (backend tests JDK 21, web
+  typecheck+build Node 20; file itself needs owner to add it — the
+  GitHub App lacks workflows permission and got 403), backend Dockerfile prod-by-default with healthcheck,
   `web/Dockerfile`, local compose stack (Postgres+Redis+backend+web),
   `scripts/smoke-test.mjs` E2E smoke, JSON prod logging, graceful
   shutdown, Hikari pool config, deployment runbook with Flyway
