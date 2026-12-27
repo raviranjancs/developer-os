@@ -26,9 +26,15 @@ import com.raviranjan.os.repository.PortfolioRepository;
 import com.raviranjan.os.repository.ProfileRepository;
 import com.raviranjan.os.repository.ProjectRepository;
 import com.raviranjan.os.repository.SkillRepository;
+import com.raviranjan.os.repository.AuditLogRepository;
 import com.raviranjan.os.repository.SocialLinkRepository;
+import com.raviranjan.os.repository.TemplateRepository;
+import com.raviranjan.os.repository.TemplateVersionRepository;
 import com.raviranjan.os.repository.UserRepository;
+import com.raviranjan.os.repository.UserTemplatePreferenceRepository;
+import com.raviranjan.os.service.DefaultTemplateEntitlementService;
 import com.raviranjan.os.service.PortfolioService;
+import com.raviranjan.os.service.TemplateService;
 import com.raviranjan.os.service.PortfolioSnapshotBuilder;
 import com.raviranjan.os.service.security.ContactModerationService;
 import com.raviranjan.os.service.security.ContactRateLimiter;
@@ -80,6 +86,10 @@ class PortfolioServiceTest {
     @Mock CertificationRepository certificationRepository;
     @Mock SocialLinkRepository socialLinkRepository;
     @Mock ContactModerationService moderationService;
+    @Mock TemplateRepository templateRepository;
+    @Mock TemplateVersionRepository templateVersionRepository;
+    @Mock UserTemplatePreferenceRepository preferenceRepository;
+    @Mock AuditLogRepository auditLogRepository;
 
     final Map<UUID, User> users = new HashMap<>();
     final Map<UUID, Profile> profiles = new HashMap<>();
@@ -183,7 +193,12 @@ class PortfolioServiceTest {
                 userRepository, profileRepository, portfolioRepository, publicationRepository,
                 contactInquiryRepository, analyticsEventRepository, builder,
                 new ContactValidator(), new ContactRateLimiter(null, 100, 600),
-                moderationService, new ObjectMapper());
+                moderationService,
+                // Empty registry: publish falls back to showcase-default (Phase 5).
+                new TemplateService(templateRepository, templateVersionRepository,
+                        preferenceRepository, portfolioRepository, auditLogRepository,
+                        new DefaultTemplateEntitlementService()),
+                new ObjectMapper());
     }
 
     // ---------------------------------------------------------------

@@ -14,6 +14,31 @@ import {
   UserRound,
 } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/ui";
+import { API_BASE, type TemplateDto } from "@/lib/api";
+import { FALLBACK_TEMPLATES, isPremium, pricingLabel } from "@/lib/templates";
+
+/**
+ * Template catalogue for the landing section. Tries the published
+ * templates API (ISR-cached); when the backend is unreachable — build
+ * time included — falls back to the seeded catalogue so the section
+ * always shows the real five templates with honest pricing.
+ */
+async function fetchTemplates(): Promise<TemplateDto[]> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/templates`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return FALLBACK_TEMPLATES;
+    const body = (await res.json().catch(() => null)) as { data?: unknown } | null;
+    const data = body && "data" in body ? body.data : null;
+    if (!Array.isArray(data) || data.length === 0) return FALLBACK_TEMPLATES;
+    return (data as TemplateDto[]).sort((a, b) => a.sortOrder - b.sortOrder);
+  } catch {
+    return FALLBACK_TEMPLATES;
+  }
+}
 
 const modules = [
   {
@@ -63,8 +88,9 @@ const modules = [
   {
     icon: LayoutTemplate,
     name: "Templates",
-    status: "Coming soon",
-    text: "More designs for your public page, from editorial to minimal, switchable without re-entering content.",
+    status: "Available now",
+    available: true,
+    text: "Five designs for your public page — editorial, minimal, technical, professional — switchable without re-entering content, each with its own accent and mode.",
   },
   {
     icon: BarChart3,
@@ -92,7 +118,8 @@ const steps = [
   },
 ];
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const templates = await fetchTemplates();
   return (
     <>
       <SiteHeader />
@@ -125,7 +152,7 @@ export default function LandingPage() {
           <div className="card mt-16 overflow-hidden">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <span className="font-mono text-xs text-muted">shilp · /u/your-username</span>
-              <span className="badge">Template #1 preview</span>
+              <span className="badge">Five templates</span>
             </div>
             <div className="grid gap-0 md:grid-cols-[1fr_1.4fr]">
               <div className="border-b border-line px-6 py-8 md:border-b-0 md:border-r">
@@ -212,7 +239,8 @@ export default function LandingPage() {
                     href="/signup"
                     className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
                   >
-                    Start with Showcase <ArrowRight size={15} aria-hidden />
+                    {m.name === "Templates" ? "Browse templates" : "Start with Showcase"}{" "}
+                    <ArrowRight size={15} aria-hidden />
                   </Link>
                 )}
               </article>
@@ -222,48 +250,65 @@ export default function LandingPage() {
 
         {/* ------------------------------------------------------ templates */}
         <section id="templates" className="border-y border-line bg-surface">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:py-20 lg:grid-cols-2 lg:items-center">
-            <div>
-              <p className="eyebrow">Templates</p>
-              <h2 className="mt-3 font-serif text-4xl tracking-tight">
-                Template #1: the editorial original.
-              </h2>
-              <p className="mt-4 leading-relaxed text-muted">
-                Shilp&apos;s first public-page design is an editorial layout —
-                serif headlines, generous margins, a quiet index of your work.
-                It is the design every Showcase publishes with first; more
-                templates join the library as the Templates module ships.
-              </p>
-              <ul className="mt-6 space-y-2.5 text-sm">
-                {[
-                  "Serif display type with a mono metadata voice",
-                  "Light and dark, following your visitor's system",
-                  "Built for reading: projects, experience, credentials in one column of record",
-                ].map((t) => (
-                  <li key={t} className="flex items-start gap-2.5">
-                    <Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-                    <span>{t}</span>
-                  </li>
-                ))}
-              </ul>
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+            <p className="eyebrow">Templates</p>
+            <h2 className="mt-3 max-w-2xl font-serif text-4xl tracking-tight">
+              Five designs. One set of content.
+            </h2>
+            <p className="mt-3 max-w-2xl leading-relaxed text-muted">
+              Enter your work once, then dress it five ways — each template
+              takes an accent colour and a light, dark, or auto mode.
+              Preview any of them with your own data from the dashboard;
+              premium templates unlock when purchasing arrives.
+            </p>
+            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {templates.map((t) => (
+                <article key={t.key} className="card flex flex-col p-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="badge">{t.category}</span>
+                    <span
+                      className={`badge ${isPremium(t) ? "border-accent/40 bg-accent-soft text-accent" : ""}`}
+                    >
+                      {pricingLabel(t)}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 font-serif text-2xl tracking-tight">{t.name}</h3>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">
+                    {t.description}
+                  </p>
+                </article>
+              ))}
+              <article className="flex flex-col justify-center rounded-xl border border-accent/50 bg-bg p-6">
+                <h3 className="font-serif text-2xl tracking-tight">
+                  See them on your own work
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Three templates are free today. Sign up, fill in your
+                  Showcase, and preview every design with your real content
+                  before you publish.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  <Link href="/signup" className="btn-primary px-4 py-2.5">
+                    Start free <ArrowRight size={15} aria-hidden />
+                  </Link>
+                  <Link href="/dashboard/templates" className="btn-ghost px-4 py-2.5">
+                    Template gallery
+                  </Link>
+                </div>
+              </article>
             </div>
-            <div className="card p-6 sm:p-8" aria-hidden>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-faint">Template #1</p>
-              <p className="mt-4 font-serif text-4xl leading-tight tracking-tight">
-                Work, set in type.
-              </p>
-              <div className="mt-6 space-y-3">
-                {[92, 78, 85, 60].map((w) => (
-                  <div key={w} className="h-2 rounded-full bg-line" style={{ width: `${w}%` }} />
-                ))}
-              </div>
-              <div className="mt-8 flex items-center justify-between border-t border-line pt-4">
-                <span className="font-mono text-[11px] uppercase tracking-wider text-faint">
-                  Projects · Experience · Skills
-                </span>
-                <span className="badge border-accent/40 text-accent">First design</span>
-              </div>
-            </div>
+            <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-2.5 text-sm text-muted">
+              {[
+                "Accent colours: ink, teal, amber, crimson, forest, slate",
+                "Light, dark, or follow your visitor's system",
+                "Switch any time — re-publish and the new design is live",
+              ].map((t) => (
+                <li key={t} className="flex items-start gap-2.5">
+                  <Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -284,7 +329,7 @@ export default function LandingPage() {
                 {[
                   "Showcase dashboard: profile, projects, experience, and more",
                   "Your reserved username",
-                  "Public page at /u/your-username with Template #1 and a contact inbox",
+                  "Public page at /u/your-username with three free templates and a contact inbox",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5">
                     <Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
@@ -306,7 +351,7 @@ export default function LandingPage() {
               </p>
               <ul className="mt-6 space-y-2.5 text-sm text-muted">
                 {[
-                  "Premium templates and custom domains",
+                  "Premium templates — Editorial (₹499 one-time) and Technical Engineer (₹199/mo) — plus custom domains",
                   "AI Studio and Analytics modules",
                   "Priority support",
                 ].map((t) => (

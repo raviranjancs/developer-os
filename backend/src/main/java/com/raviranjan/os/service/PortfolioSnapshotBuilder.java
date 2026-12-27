@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -51,10 +52,16 @@ public class PortfolioSnapshotBuilder {
     }
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey, Instant publishedAt) {
+        return build(user, profile, templateKey, TemplateService.defaultThemeOptions(), publishedAt);
+    }
+
+    public PublicPortfolioDto build(User user, Profile profile, String templateKey,
+                                    Map<String, String> themeOptions, Instant publishedAt) {
         UUID ownerId = user.getId();
         return new PublicPortfolioDto(
                 user.getUsername(),
                 templateKey,
+                themeOptions != null ? themeOptions : TemplateService.defaultThemeOptions(),
                 publishedAt,
                 profileDto(user, profile),
                 projectRepository.findByOwnerIdAndDeletedAtIsNullOrderByDisplayOrderAscCreatedAtDesc(ownerId)

@@ -63,9 +63,12 @@ public class MePortfolioController {
     }
 
     @GetMapping("/portfolio/preview")
-    @Operation(summary = "Owner-only preview of the current draft (public payload shape)")
-    public ResponseEntity<ApiResponse<PublicPortfolioDto>> preview(Authentication authentication) {
-        return ResponseEntity.ok(ApiResponse.success(portfolioService.preview(ownerId(authentication))));
+    @Operation(summary = "Owner-only draft preview; ?template=key previews any published "
+            + "template (incl. premium) without changing selection or the published snapshot")
+    public ResponseEntity<ApiResponse<PublicPortfolioDto>> preview(
+            @RequestParam(required = false) String template, Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                portfolioService.preview(ownerId(authentication), template)));
     }
 
     @GetMapping("/inbox")

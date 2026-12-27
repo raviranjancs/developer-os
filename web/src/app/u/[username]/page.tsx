@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/ui";
-import { ShowcasePage } from "@/components/showcase/public-page";
+import { TemplateRenderer } from "@/components/templates";
 import {
   SITE_URL,
   fetchPublicPortfolio,
@@ -122,7 +122,8 @@ export default async function PublicShowcasePage({ params }: PageProps) {
             __html: JSON.stringify(personJsonLd(data)).replace(/</g, "\\u003c"),
           }}
         />
-        <ShowcasePage data={data} />
+        {/* Phase 5: render the snapshot's template (unknown -> Showcase Default). */}
+        <TemplateRenderer data={data} />
       </main>
       <SiteFooter />
     </>

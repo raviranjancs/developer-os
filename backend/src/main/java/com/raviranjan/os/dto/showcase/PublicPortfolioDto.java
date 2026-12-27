@@ -3,7 +3,9 @@ package com.raviranjan.os.dto.showcase;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Public Showcase payload (Phase 4): exactly what
@@ -16,10 +18,17 @@ import java.util.List;
  * opted in via {@code profiles.email_public}. Experience offer-letter /
  * certificate URLs and certification credential ids are deliberately
  * excluded. Field names align with the Phase 2/3 {@code /me} DTOs.
+ *
+ * <p>Phase 5 adds {@code themeOptions} ({@code accent} + {@code mode}):
+ * always present in new publish snapshots, previews and the public API.
+ * Snapshots stored before Phase 5 have no such field; Jackson then passes
+ * null and the compact constructor normalizes it to an empty map, so old
+ * snapshots keep deserializing and serving.
  */
 public record PublicPortfolioDto(
         String username,
         String templateKey,
+        Map<String, String> themeOptions,
         Instant publishedAt,
         Profile profile,
         List<Project> projects,
@@ -30,6 +39,12 @@ public record PublicPortfolioDto(
         List<Certification> certifications,
         List<SocialLink> socialLinks
 ) {
+    public PublicPortfolioDto {
+        // Pre-Phase-5 snapshots have no themeOptions field (null here);
+        // normalize to an empty map so the field is always present.
+        themeOptions = themeOptions == null ? Map.of() : new LinkedHashMap<>(themeOptions);
+    }
+
     public record Profile(
             String fullName,
             String headline,
