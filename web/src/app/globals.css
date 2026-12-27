@@ -3,55 +3,78 @@
 @tailwind utilities;
 
 :root {
-  --bg: 247 244 238;          /* warm off-white */
-  --surface: 255 253 248;
+  --bg: 248 250 252;          /* slate-50 enterprise canvas */
+  --surface: 255 255 255;
   --raised: 255 255 255;
-  --ink: 26 22 17;            /* deep ink */
-  --muted: 92 84 72;
-  --faint: 115 107 94;
-  --line: 226 219 205;
-  --accent: 188 62 11;        /* burnt orange */
-  --accent-ink: 255 250 244;
-  --accent-soft: 250 235 224;
+  --ink: 15 23 42;            /* slate-900 */
+  --muted: 71 85 105;         /* slate-600 */
+  --faint: 100 116 139;       /* slate-500 */
+  --line: 226 232 240;        /* slate-200 */
+  --accent: 2 132 199;        /* sky-600, OneAIOS admin accent */
+  --accent-ink: 255 255 255;
+  --accent-soft: 224 242 254; /* sky-100 */
   --danger: 185 28 28;
   --success: 21 101 52;
   color-scheme: light;
 }
 .dark {
-  --bg: 18 16 13;
-  --surface: 26 23 19;
-  --raised: 34 30 25;
-  --ink: 240 235 225;
-  --muted: 176 166 150;
-  --faint: 145 135 118;
-  --line: 52 46 38;
-  --accent: 234 110 44;
-  --accent-ink: 24 14 6;
-  --accent-soft: 56 34 20;
+  --bg: 16 18 26;             /* #10121a OneAIOS admin canvas */
+  --surface: 22 25 36;        /* #161924 admin panel */
+  --raised: 31 36 48;         /* #1f2430 raised panel */
+  --ink: 241 245 249;         /* slate-100 */
+  --muted: 203 213 225;       /* slate-300 */
+  --faint: 148 163 184;       /* slate-400 */
+  --line: 35 41 56;           /* #232938 admin border */
+  --accent: 56 189 248;       /* #38bdf8 sky-400 */
+  --accent-ink: 8 47 73;
+  --accent-soft: 20 38 56;
   --danger: 248 113 113;
   --success: 74 222 128;
   color-scheme: dark;
 }
 
+/* OneAIOS admin-panel shell: dashboard always uses the dense dark
+   enterprise panels of the legacy admin_cms.html, whatever the
+   visitor theme. Tokens only — components stay shared. */
+.admin-shell {
+  --bg: 16 18 26; --surface: 22 25 36; --raised: 31 36 48;
+  --ink: 241 245 249; --muted: 203 213 225; --faint: 148 163 184;
+  --line: 35 41 56; --accent: 56 189 248; --accent-ink: 8 47 73;
+  --accent-soft: 20 38 56; --danger: 248 113 113; --success: 74 222 128;
+  color-scheme: dark;
+  background: rgb(var(--bg)); color: rgb(var(--ink));
+}
+.admin-shell .card { border-radius: 12px; border-color: #1f2430; background: #10121a; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+.admin-shell .card:hover { border-color: rgb(56 189 248 / 0.25); }
+.admin-shell .input { background: #131620; border-color: #202533; }
+.admin-shell .input:focus { border-color: #38bdf8; box-shadow: none; }
+.admin-shell table { font-family: var(--font-sans), system-ui, sans-serif; font-size: 0.875rem; }
+
 /* Forced light scope (template mode=light inside a dark page). */
 .light {
-  --bg: 247 244 238;
-  --surface: 255 253 248;
+  --bg: 248 250 252;          /* slate-50 enterprise canvas */
+  --surface: 255 255 255;
   --raised: 255 255 255;
-  --ink: 26 22 17;
-  --muted: 92 84 72;
-  --faint: 115 107 94;
-  --line: 226 219 205;
-  --accent: 188 62 11;
-  --accent-ink: 255 250 244;
-  --accent-soft: 250 235 224;
+  --ink: 15 23 42;            /* slate-900 */
+  --muted: 71 85 105;         /* slate-600 */
+  --faint: 100 116 139;       /* slate-500 */
+  --line: 226 232 240;        /* slate-200 */
+  --accent: 2 132 199;        /* sky-600, OneAIOS admin accent */
+  --accent-ink: 255 255 255;
+  --accent-soft: 224 242 254; /* sky-100 */
   --danger: 185 28 28;
   --success: 21 101 52;
   color-scheme: light;
 }
 
 html { scroll-behavior: smooth; }
-body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegibility; }
+body { @apply bg-bg text-ink font-body antialiased; text-rendering: optimizeLegibility; }
+/* Phase 9 typography roles: Lexend headings, Inter interface chrome,
+   Open Sans body copy, Roboto Mono technical data (font-mono). */
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading), var(--font-sans), system-ui, sans-serif; letter-spacing: -0.01em; }
+button, input, select, textarea, nav, label { font-family: var(--font-sans), system-ui, sans-serif; }
+/* Lucide only, outline style, consistent stroke. Sizes set per use (20/24px in chrome). */
+.lucide { stroke-width: 1.75; }
 ::selection { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
 
 :focus-visible {
@@ -112,9 +135,9 @@ body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegi
    Order matters — forced-mode rules come after ancestor-mode rules so
    mode=light inside a dark page (and vice versa) wins. */
 [data-accent="ink"] {
-  --accent: 26 22 17;
-  --accent-ink: 255 250 244;
-  --accent-soft: 233 227 215;
+  --accent: 15 23 42;
+  --accent-ink: 248 250 252;
+  --accent-soft: 226 232 240;
 }
 [data-accent="teal"] {
   --accent: 15 118 110;
@@ -143,9 +166,9 @@ body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegi
 }
 .dark [data-accent="ink"],
 [data-accent="ink"].dark {
-  --accent: 240 235 225;
-  --accent-ink: 26 22 17;
-  --accent-soft: 52 46 38;
+  --accent: 241 245 249;
+  --accent-ink: 15 23 42;
+  --accent-soft: 35 41 56;
 }
 .dark [data-accent="teal"],
 [data-accent="teal"].dark {
@@ -178,9 +201,9 @@ body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegi
   --accent-soft: 30 41 59;
 }
 [data-accent="ink"].light {
-  --accent: 26 22 17;
-  --accent-ink: 255 250 244;
-  --accent-soft: 233 227 215;
+  --accent: 15 23 42;
+  --accent-ink: 248 250 252;
+  --accent-soft: 226 232 240;
 }
 [data-accent="teal"].light {
   --accent: 15 118 110;

@@ -96,6 +96,23 @@ export const FALLBACK_TEMPLATES: TemplateDto[] = [
     entitled: false,
     selected: false,
   },
+  {
+    key: "oneaios-developer",
+    name: "OneAIOS Developer",
+    category: "Developer",
+    description:
+      "Dark developer panels with numbered mono sections and a terminal motif, inspired by the original OneAIOS portfolio.",
+    previewImageUrl: null,
+    pricingType: "FREE",
+    priceAmount: null,
+    currency: "INR",
+    status: "PUBLISHED",
+    version: 1,
+    compatibility: "Showcase sections v1",
+    sortOrder: 6,
+    entitled: false,
+    selected: false,
+  },
 ];
 
 export function isPremium(template: TemplateDto): boolean {

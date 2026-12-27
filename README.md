@@ -8,7 +8,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 > **Status (2026-12-27): Phase 8 — production readiness — complete on
 > branch `feat/phase8-production-readiness`** (Phases 1–7 merged to
 > `main`). All eight master-spec phases are built: multi-user auth,
-> dashboard, public `/u/{username}` publishing, 5 templates, billing/
+> dashboard, public `/u/{username}` publishing, 6 templates, billing/
 > entitlements (sandbox + Razorpay/Stripe adapters, keys pending),
 > AI Studio (Gemini + BYOK, key pending), and production hardening —
 > **full backend suite green (160/160)**, CI workflow prepared (owner to add the file — GitHub App lacks workflows permission),

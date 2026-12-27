@@ -20,12 +20,17 @@ const config: Config = {
         success: "rgb(var(--success) / <alpha-value>)",
       },
       fontFamily: {
-        serif: ["var(--font-serif)", "Georgia", "serif"],
+        // Phase 9: Lexend headings (serif key kept as legacy alias so
+        // existing heading classes adopt Lexend), Inter interface,
+        // Open Sans body, Roboto Mono technical data.
+        heading: ["var(--font-heading)", "var(--font-sans)", "system-ui", "sans-serif"],
+        serif: ["var(--font-heading)", "var(--font-sans)", "system-ui", "sans-serif"],
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        body: ["var(--font-body)", "var(--font-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: { DEFAULT: "6px", lg: "10px", xl: "14px" },
-      boxShadow: { card: "0 1px 2px rgb(20 16 10 / 0.05), 0 8px 24px -16px rgb(20 16 10 / 0.25)" },
+      boxShadow: { card: "0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px -16px rgb(15 23 42 / 0.18)" },
     },
   },
   plugins: [],
