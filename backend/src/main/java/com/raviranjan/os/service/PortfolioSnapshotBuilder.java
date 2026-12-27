@@ -15,12 +15,14 @@ import com.raviranjan.os.repository.DsaNoteRepository;
 import com.raviranjan.os.repository.DsaProblemRepository;
 import com.raviranjan.os.repository.EducationRepository;
 import com.raviranjan.os.repository.ExperienceRepository;
+import com.raviranjan.os.repository.HomepageSectionRepository;
 import com.raviranjan.os.repository.IntegrationAccountRepository;
 import com.raviranjan.os.repository.LabExperimentRepository;
 import com.raviranjan.os.repository.ProjectRepository;
 import com.raviranjan.os.repository.ResearchRepository;
 import com.raviranjan.os.repository.SkillRepository;
 import com.raviranjan.os.repository.SocialLinkRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -60,7 +62,9 @@ public class PortfolioSnapshotBuilder {
     private final DsaNoteRepository dsaNoteRepository;
     private final ContributionStoryRepository storyRepository;
     private final IntegrationAccountRepository integrationRepository;
+    private final HomepageSectionRepository homepageSectionRepository;
 
+    @Autowired
     public PortfolioSnapshotBuilder(ProjectRepository projectRepository,
                                     ExperienceRepository experienceRepository,
                                     EducationRepository educationRepository,
@@ -74,7 +78,8 @@ public class PortfolioSnapshotBuilder {
                                     DsaProblemRepository dsaProblemRepository,
                                     DsaNoteRepository dsaNoteRepository,
                                     ContributionStoryRepository storyRepository,
-                                    IntegrationAccountRepository integrationRepository) {
+                                    IntegrationAccountRepository integrationRepository,
+                                    HomepageSectionRepository homepageSectionRepository) {
         this.projectRepository = projectRepository;
         this.experienceRepository = experienceRepository;
         this.educationRepository = educationRepository;
@@ -89,6 +94,28 @@ public class PortfolioSnapshotBuilder {
         this.dsaNoteRepository = dsaNoteRepository;
         this.storyRepository = storyRepository;
         this.integrationRepository = integrationRepository;
+        this.homepageSectionRepository = homepageSectionRepository;
+    }
+
+    /** Pre-Phase-13 constructor (tests); homepage sections omitted. */
+    public PortfolioSnapshotBuilder(ProjectRepository projectRepository,
+                                    ExperienceRepository experienceRepository,
+                                    EducationRepository educationRepository,
+                                    SkillRepository skillRepository,
+                                    AchievementRepository achievementRepository,
+                                    CertificationRepository certificationRepository,
+                                    SocialLinkRepository socialLinkRepository,
+                                    ArticleRepository articleRepository,
+                                    LabExperimentRepository labRepository,
+                                    ResearchRepository researchRepository,
+                                    DsaProblemRepository dsaProblemRepository,
+                                    DsaNoteRepository dsaNoteRepository,
+                                    ContributionStoryRepository storyRepository,
+                                    IntegrationAccountRepository integrationRepository) {
+        this(projectRepository, experienceRepository, educationRepository, skillRepository,
+                achievementRepository, certificationRepository, socialLinkRepository,
+                articleRepository, labRepository, researchRepository, dsaProblemRepository,
+                dsaNoteRepository, storyRepository, integrationRepository, null);
     }
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey, Instant publishedAt) {
@@ -104,7 +131,7 @@ public class PortfolioSnapshotBuilder {
                 base.education(), base.skills(), base.achievements(), base.certifications(),
                 base.socialLinks(), base.articles(), base.labExperiments(), base.research(),
                 base.dsaProblems(), base.stories(), base.integrations(),
-                portfolioSlug, portfolioName);
+                portfolioSlug, portfolioName, base.homepageSections());
     }
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey,
@@ -153,8 +180,20 @@ public class PortfolioSnapshotBuilder {
                 research(ownerId),
                 dsaProblems(ownerId),
                 stories(ownerId),
-                integrations(ownerId)
+                integrations(ownerId),
+                null, null,
+                homepageSections(ownerId)
         );
+    }
+
+    private List<PublicPortfolioDto.HomepageSection> homepageSections(UUID ownerId) {
+        if (homepageSectionRepository == null) return List.of();
+        return homepageSectionRepository
+                .findByOwnerIdOrderByDisplayOrderAscCreatedAtAsc(ownerId).stream()
+                .map(s -> new PublicPortfolioDto.HomepageSection(
+                        MeSiteService.canonicalKey(ownerId, s.getSectionKey()),
+                        s.getTitle(), s.getSubtitle(), s.getDisplayOrder(), s.isVisible()))
+                .toList();
     }
 
     private List<PublicPortfolioDto.Article> articles(UUID ownerId) {

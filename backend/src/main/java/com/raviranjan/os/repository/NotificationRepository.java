@@ -15,4 +15,10 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     List<Notification> findByRelatedEntityId(String relatedEntityId);
     void deleteByRelatedEntityId(String relatedEntityId);
     long countByReadFalse();
+
+    // Phase 13 owner-scoped (/api/v1/me/notifications)
+    java.util.List<Notification> findByOwnerIdOrderByCreatedAtDesc(java.util.UUID ownerId);
+    java.util.List<Notification> findByOwnerIdAndReadFalseOrderByCreatedAtDesc(java.util.UUID ownerId);
+    java.util.Optional<Notification> findByIdAndOwnerId(java.util.UUID id, java.util.UUID ownerId);
+    long countByOwnerIdAndReadFalse(java.util.UUID ownerId);
 }

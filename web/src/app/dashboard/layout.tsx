@@ -5,10 +5,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
+  BarChart3,
   Binary,
+  Bot,
   BookOpen,
   Briefcase,
   ChevronRight,
+  CircleUserRound,
   Code,
   Cpu,
   FileCode2,
@@ -23,6 +26,7 @@ import {
   Menu,
   Network,
   PenTool,
+  ScrollText,
   Settings,
   ShieldCheck,
   Terminal,
@@ -32,7 +36,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { isSuperAdmin } from "@/lib/api";
+import { isSuperAdmin, meApi } from "@/lib/api";
+import { NotificationBell } from "@/components/notifications";
 import { Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 
@@ -50,13 +55,12 @@ interface NavGroup {
 }
 
 /**
- * Phase 12 — dashboard = clone of the legacy raviranjan-os admin panel
- * (frontend/public/admin_cms.html): same sidebar menubar groups, items
- * and order, same dark indigo UI, adapted per-user. Items whose legacy
- * backend has no per-user API (AI Assistant Config, Audit Logs) are
- * omitted rather than faked; everything else maps to the existing
- * owner-scoped /me APIs. No extra product surface (no Workspace,
- * Templates, Billing, AI Studio, Resume Builder, Platform).
+ * Phase 12/13 — dashboard = clone of the legacy raviranjan-os admin
+ * panel (frontend/public/admin_cms.html): same sidebar menubar groups,
+ * items and order, same dark indigo UI, adapted per-user. Phase 13
+ * restored the remaining legacy items (AI Assistant Config, Analytics,
+ * Audit Logs, notification bell) on the per-user /me APIs, plus a
+ * separate Account tab for username / email verification.
  */
 const navGroups: NavGroup[] = [
   {
@@ -65,7 +69,9 @@ const navGroups: NavGroup[] = [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/dashboard/showcase", label: "Profile & Bio", icon: User },
       { href: "/dashboard/preview", label: "Homepage Builder", icon: LayoutTemplate },
+      { href: "/dashboard/ai-config", label: "AI Assistant Config", icon: Bot },
       { href: "/dashboard/settings", label: "Site Settings", icon: Settings },
+      { href: "/dashboard/account", label: "Account", icon: CircleUserRound },
     ],
   },
   {
@@ -122,6 +128,8 @@ const navGroups: NavGroup[] = [
       },
       { href: "/dashboard/integrations", label: "Integration Hub", icon: Network },
       { href: "/dashboard/inbox", label: "Contact & CRM", icon: Inbox },
+      { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/dashboard/audit-logs", label: "Audit Logs", icon: ScrollText },
     ],
   },
 ];
@@ -142,6 +150,25 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+
+  // Sidebar avatar from the owner's profile (uploaded picture or URL).
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    meApi
+      .getProfile()
+      .then((profile) => {
+        const url = profile.avatarUrl?.trim();
+        if (!cancelled && url && (/^https?:\/\//i.test(url) || /^data:image\//i.test(url))) {
+          setAvatarUrl(url);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -257,12 +284,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <div className="shrink-0 border-t border-[#232938] p-3">
         <div className="flex items-center justify-between">
           <div className="flex min-w-0 items-center space-x-2.5">
-            <div
-              aria-hidden
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/20 text-xs font-bold text-indigo-400"
-            >
-              {monogram}
-            </div>
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt=""
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0 rounded-full border border-indigo-500/30 object-cover"
+              />
+            ) : (
+              <div
+                aria-hidden
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/20 text-xs font-bold text-indigo-400"
+              >
+                {monogram}
+              </div>
+            )}
             <div className="min-w-0">
               <p className="truncate text-xs font-medium text-slate-100">@{user.username}</p>
               <p className="text-xs text-slate-500">{role}</p>
@@ -322,6 +360,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs">
+            <NotificationBell />
             <ThemeToggle />
             <Link
               href={`/u/${user.username}`}

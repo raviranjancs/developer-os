@@ -14,7 +14,9 @@ public class MeProfileDto {
     @Size(max = 150) private String fullName;
     @Size(max = 250) private String headline;
     @Size(max = 5000) private String bio;
-    @Size(max = 500) private String avatarUrl;
+    // Plain URLs are capped at 500 chars in MeService; a data URL from
+    // the avatar upload endpoint may be up to ~2.8MB of base64.
+    @Size(max = 2900000) private String avatarUrl;
     @Size(max = 150) private String location;
     /** Public contact email shown only when emailPublic is true; blank clears it. */
     @Email @Size(max = 150) private String email;

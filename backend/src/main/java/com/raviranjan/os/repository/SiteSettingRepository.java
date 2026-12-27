@@ -12,4 +12,8 @@ import java.util.UUID;
 public interface SiteSettingRepository extends JpaRepository<SiteSetting, UUID> {
     Optional<SiteSetting> findBySettingKey(String settingKey);
     List<SiteSetting> findByIsPublicTrue();
+
+    // Phase 13 owner-scoped
+    List<SiteSetting> findByOwnerId(UUID ownerId);
+    Optional<SiteSetting> findByOwnerIdAndSettingKey(UUID ownerId, String settingKey);
 }

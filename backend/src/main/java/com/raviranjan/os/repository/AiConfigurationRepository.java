@@ -8,4 +8,6 @@ import java.util.UUID;
 
 @Repository
 public interface AiConfigurationRepository extends JpaRepository<AiConfiguration, UUID> {
+    // Phase 13 owner-scoped; legacy row has owner_id null.
+    java.util.Optional<AiConfiguration> findByOwnerId(UUID ownerId);
 }

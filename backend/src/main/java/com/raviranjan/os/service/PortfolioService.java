@@ -97,11 +97,14 @@ public class PortfolioService {
     private final ContactModerationService moderationService;
     private final TemplateService templateService;
     private final ObjectMapper objectMapper;
+    /** Phase 13 notifications/audit; null in unit tests using the legacy constructor. */
+    private final OwnerNotificationService ownerNotificationService;
 
     private final Map<String, CacheEntry> publicCache = new ConcurrentHashMap<>();
     /** ipHash|username -> last recorded view, for per-minute dedupe. */
     private final Map<String, Instant> recentViews = new ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public PortfolioService(UserRepository userRepository,
                             ProfileRepository profileRepository,
                             PortfolioRepository portfolioRepository,
@@ -113,7 +116,8 @@ public class PortfolioService {
                             ContactRateLimiter contactRateLimiter,
                             ContactModerationService moderationService,
                             TemplateService templateService,
-                            ObjectMapper objectMapper) {
+                            ObjectMapper objectMapper,
+                            OwnerNotificationService ownerNotificationService) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.portfolioRepository = portfolioRepository;
@@ -129,6 +133,26 @@ public class PortfolioService {
         // application mapper is configured with.
         this.objectMapper = objectMapper.copy().findAndRegisterModules()
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        this.ownerNotificationService = ownerNotificationService;
+    }
+
+    /** Legacy constructor (pre-Phase-13 unit tests): no notifications/audit. */
+    public PortfolioService(UserRepository userRepository,
+                            ProfileRepository profileRepository,
+                            PortfolioRepository portfolioRepository,
+                            PortfolioPublicationRepository publicationRepository,
+                            ContactInquiryRepository contactInquiryRepository,
+                            AnalyticsEventRepository analyticsEventRepository,
+                            PortfolioSnapshotBuilder snapshotBuilder,
+                            ContactValidator contactValidator,
+                            ContactRateLimiter contactRateLimiter,
+                            ContactModerationService moderationService,
+                            TemplateService templateService,
+                            ObjectMapper objectMapper) {
+        this(userRepository, profileRepository, portfolioRepository, publicationRepository,
+                contactInquiryRepository, analyticsEventRepository, snapshotBuilder,
+                contactValidator, contactRateLimiter, moderationService, templateService,
+                objectMapper, null);
     }
 
     // ---------------------------------------------------------------
@@ -188,6 +212,13 @@ public class PortfolioService {
         savedPortfolio.setPublishedAt(now);
         portfolioRepository.save(savedPortfolio);
         invalidate(user.getUsername(), effectiveSlug(savedPortfolio));
+        if (ownerNotificationService != null) {
+            ownerNotificationService.notifyOwner(ownerId, "Portfolio published",
+                    "Your portfolio is live at " + publicUrl(user, savedPortfolio) + ".",
+                    "SUCCESS", "MEDIUM", "PUBLISH", publicUrl(user, savedPortfolio));
+            ownerNotificationService.audit(ownerId, user.getUsername(), "PUBLISH",
+                    "Portfolio", savedPortfolio.getId().toString());
+        }
         return toStatusDto(user, savedPortfolio);
     }
 
@@ -270,6 +301,25 @@ public class PortfolioService {
         return payload;
     }
 
+    /** Published snapshot + owner for the Phase 13 public AI chat. */
+    public record PublishedSnapshot(UUID ownerId, String username, PublicPortfolioDto payload) {}
+
+    /**
+     * Latest published snapshot for a username, without recording a page
+     * view. Unknown/unpublished/suspended users are a plain 404, exactly
+     * like the public portfolio read.
+     */
+    @Transactional(readOnly = true)
+    public PublishedSnapshot publishedSnapshot(String username) {
+        User user = requirePublishedUser(normalize(username));
+        Portfolio portfolio = requirePublishedPortfolio(user, null);
+        PortfolioPublication publication = publicationRepository
+                .findFirstByPortfolioIdOrderByPublishedAtDesc(portfolio.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Portfolio not found"));
+        return new PublishedSnapshot(user.getId(), user.getUsername(),
+                normalizeThemeOptions(deserialize(publication.getPayload())));
+    }
+
     @Transactional(readOnly = true)
     public List<SitemapUsernameDto> sitemapUsernames() {
         List<Portfolio> published =
@@ -346,6 +396,12 @@ public class PortfolioService {
         inquiry.setRecommendedAction(mod.recommendedAction());
         inquiry.setModerationStatus(mod.moderationStatus());
         ContactInquiry saved = contactInquiryRepository.save(inquiry);
+        if (ownerNotificationService != null && saved.getStatus() != InquiryStatus.REJECTED) {
+            ownerNotificationService.notifyOwner(owner.getId(), "New contact inquiry",
+                    "From " + saved.getName()
+                            + (isBlank(saved.getSubject()) ? "" : ": " + saved.getSubject()),
+                    "INFO", "HIGH", "CONTACT", "/dashboard/inbox");
+        }
         return new PublicContactResponse(saved.getId(), saved.getStatus().name(), saved.getCreatedAt());
     }
 

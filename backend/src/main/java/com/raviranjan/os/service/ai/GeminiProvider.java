@@ -61,6 +61,12 @@ public class GeminiProvider implements AiProvider {
 
     @Override
     public AiCompletion complete(String apiKeyOverride, String systemPrompt, String userPrompt) {
+        return complete(apiKeyOverride, systemPrompt, userPrompt, null, null, null);
+    }
+
+    @Override
+    public AiCompletion complete(String apiKeyOverride, String systemPrompt, String userPrompt,
+                                 String modelOverride, Double temperature, Integer maxTokens) {
         String apiKey = apiKeyOverride != null && !apiKeyOverride.isBlank()
                 ? apiKeyOverride.trim() : platformApiKey;
         if (apiKey.isBlank()) {
@@ -74,12 +80,14 @@ public class GeminiProvider implements AiProvider {
             turn.put("role", "user");
             turn.set("parts", parts(userPrompt).get("parts"));
             ObjectNode generation = body.putObject("generationConfig");
-            generation.put("temperature", 0.7);
-            generation.put("maxOutputTokens", 2048);
+            generation.put("temperature",
+                    temperature != null ? Math.max(0.0, Math.min(2.0, temperature)) : 0.7);
+            generation.put("maxOutputTokens",
+                    maxTokens != null ? Math.max(64, Math.min(8192, maxTokens)) : 2048);
             generation.put("responseMimeType", "application/json");
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE_URL + model + ":generateContent"))
+                    .uri(URI.create(BASE_URL + effectiveModel(modelOverride) + ":generateContent"))
                     .timeout(Duration.ofSeconds(45))
                     .header("Content-Type", "application/json")
                     .header("x-goog-api-key", apiKey)
@@ -104,6 +112,15 @@ public class GeminiProvider implements AiProvider {
             log.warn("[ai-studio] Gemini call failed: {}", e.getClass().getSimpleName());
             throw AiException.providerError();
         }
+    }
+
+    /** Per-user model override, only when it is a safe model id. */
+    private String effectiveModel(String modelOverride) {
+        if (modelOverride != null) {
+            String candidate = modelOverride.trim();
+            if (candidate.matches("[A-Za-z0-9._-]{1,100}")) return candidate;
+        }
+        return model;
     }
 
     private ObjectNode parts(String text) {

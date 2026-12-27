@@ -41,6 +41,13 @@ function safeUrl(url: string | null | undefined): string | null {
   return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
 
+/** Avatar <img> sources also allow data:image/ (uploaded profile pictures). */
+function safeImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed) ? trimmed : null;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Format an ISO LocalDate (yyyy-MM-dd) as "Jan 2024" without TZ shifting. */
@@ -153,7 +160,7 @@ function FeaturedBadge() {
 function Hero({ data, preview }: { data: PublicPortfolio; preview: boolean }) {
   const { profile } = data;
   const name = profile.fullName?.trim() || data.username;
-  const avatar = safeUrl(profile.avatarUrl);
+  const avatar = safeImageUrl(profile.avatarUrl);
   const resume = safeUrl(profile.resumeUrl);
   const socials = byDisplayOrder(data.socialLinks).filter((s) => safeUrl(s.url));
 

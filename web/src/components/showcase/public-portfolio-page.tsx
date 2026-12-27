@@ -7,6 +7,7 @@ import {
   truncate,
 } from "@/lib/public-portfolio";
 import type { PublicPortfolio } from "@/lib/api";
+import { AskAi } from "./ask-ai";
 
 /**
  * Phase 12 public panel: /u/{username} renders the owner's published
@@ -156,12 +157,15 @@ export async function PublicPortfolioPage({
               </a>
             ))}
           </nav>
-          <a
-            href="#contact"
-            className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-white"
-          >
-            Contact
-          </a>
+          <div className="flex items-center gap-2">
+            <AskAi username={data.username} ownerName={name} />
+            <a
+              href="#contact"
+              className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-white"
+            >
+              Contact
+            </a>
+          </div>
         </div>
         {/* Legacy status strip */}
         <div className="border-t border-[#232938] bg-[#0f0f1a]">

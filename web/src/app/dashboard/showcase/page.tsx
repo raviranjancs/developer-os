@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ImageUp, Trash2 } from "lucide-react";
 import { compact, meApi, type Profile } from "@/lib/api";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
 import { CrudSection } from "@/components/crud";
 import { PublishControls } from "@/components/publish-controls";
+import { ProjectSubresources } from "@/components/project-subresources";
 
 const emptyProfile = {
   fullName: "",
@@ -25,6 +27,10 @@ function ProfileForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     meApi
@@ -57,15 +63,64 @@ function ProfileForm() {
         [key]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value,
       }));
 
+  function onPickAvatar(file: File | null) {
+    setAvatarFile(file);
+    setAvatarPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return file ? URL.createObjectURL(file) : null;
+    });
+  }
+
+  async function uploadAvatar() {
+    if (!avatarFile) return;
+    setAvatarBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const profile = await meApi.uploadAvatar(avatarFile);
+      setForm((f) => ({ ...f, avatarUrl: profile.avatarUrl ?? f.avatarUrl }));
+      onPickAvatar(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setNotice("Profile picture uploaded. Re-publish to show it on your public page.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not upload your profile picture.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
+  async function deleteAvatar() {
+    setAvatarBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const profile = await meApi.deleteAvatar();
+      setForm((f) => ({ ...f, avatarUrl: profile?.avatarUrl ?? "" }));
+      onPickAvatar(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setNotice("Profile picture removed.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not remove your profile picture.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError(null);
     setNotice(null);
     try {
-      const { availableForHire, emailPublic, email, ...rest } = form;
+      const { availableForHire, emailPublic, email, avatarUrl, ...rest } = form;
       await meApi.putProfile({
         ...compact(Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.trim()]))),
+        // An uploaded picture is stored as a data: URI and managed by
+        // the avatar endpoint — never round-trip it through this form.
+        // A typed http(s) URL (or clearing the field) is sent as-is.
+        ...(avatarUrl.trim().startsWith("data:")
+          ? {}
+          : { avatarUrl: avatarUrl.trim() }),
         // Email is sent even when blank so clearing the field clears it
         // server-side; it is only shown publicly when emailPublic is on.
         email: email.trim(),
@@ -109,9 +164,77 @@ function ProfileForm() {
         <Field label="Current focus" htmlFor="currentFocus" hint="What you are building or learning right now.">
           <input id="currentFocus" value={form.currentFocus} onChange={set("currentFocus")} className="input" placeholder="Building Shilp, a multi-user portfolio platform" />
         </Field>
+        <div className="rounded-lg border border-line p-4">
+          <p className="label">Profile picture</p>
+          <div className="flex flex-wrap items-center gap-4">
+            {avatarPreview ||
+            (/^https?:\/\//i.test(form.avatarUrl) || form.avatarUrl.startsWith("data:image/")) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarPreview ?? form.avatarUrl}
+                alt="Your profile picture"
+                width={72}
+                height={72}
+                className="h-[72px] w-[72px] rounded-full border border-line object-cover"
+              />
+            ) : (
+              <div
+                aria-hidden
+                className="flex h-[72px] w-[72px] items-center justify-center rounded-full border border-line bg-accent-soft font-serif text-2xl text-accent"
+              >
+                {(form.fullName.trim()[0] ?? "?").toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-56 flex-1 space-y-2.5">
+              <input
+                ref={fileInputRef}
+                id="avatarFile"
+                type="file"
+                accept="image/*"
+                aria-label="Choose a profile picture to upload"
+                onChange={(e) => onPickAvatar(e.target.files?.[0] ?? null)}
+                className="block w-full text-sm text-muted file:mr-3 file:rounded file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink"
+              />
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void uploadAvatar()}
+                  disabled={!avatarFile || avatarBusy}
+                  className="btn-ghost px-3.5 py-2 disabled:opacity-50"
+                >
+                  <ImageUp size={15} aria-hidden />
+                  {avatarBusy ? "Uploading…" : "Upload picture"}
+                </button>
+                {form.avatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => void deleteAvatar()}
+                    disabled={avatarBusy}
+                    className="btn-ghost px-3.5 py-2 text-danger hover:border-danger/50 disabled:opacity-50"
+                  >
+                    <Trash2 size={15} aria-hidden /> Remove picture
+                  </button>
+                )}
+              </div>
+              <p className="text-xs leading-relaxed text-faint">
+                Upload an image, or paste an Avatar URL below instead. The
+                picture shows in the dashboard and, after publishing, on your
+                public page.
+              </p>
+            </div>
+          </div>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Avatar URL" htmlFor="avatarUrl">
-            <input id="avatarUrl" type="url" value={form.avatarUrl} onChange={set("avatarUrl")} className="input" placeholder="https://…" />
+          <Field label="Avatar URL" htmlFor="avatarUrl" hint="Used when no picture is uploaded.">
+            <input
+              id="avatarUrl"
+              type="text"
+              inputMode="url"
+              value={form.avatarUrl.startsWith("data:") ? "" : form.avatarUrl}
+              onChange={set("avatarUrl")}
+              className="input"
+              placeholder={form.avatarUrl.startsWith("data:") ? "Uploaded picture in use" : "https://…"}
+            />
           </Field>
           <Field label="Resume URL" htmlFor="resumeUrl">
             <input id="resumeUrl" type="url" value={form.resumeUrl} onChange={set("resumeUrl")} className="input" placeholder="https://…" />
@@ -184,6 +307,7 @@ export default function ShowcasePage() {
           { key: "featured", label: "Featured project", type: "checkbox", half: true },
         ]}
       />
+      <ProjectSubresources />
       <CrudSection
         segment="social-links"
         title="Social links"

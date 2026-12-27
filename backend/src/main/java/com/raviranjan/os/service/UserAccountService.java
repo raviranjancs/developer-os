@@ -184,6 +184,63 @@ public class UserAccountService {
         sessionService.revokeAllForUser(user.getId());
     }
 
+    /**
+     * Phase 13: resend the email-verification link for the signed-in
+     * user. Returns true when a new token was issued and mailed;
+     * false when the email is already verified (nothing sent).
+     * Outstanding tokens are revoked so only the newest link works.
+     */
+    public boolean resendVerification(UUID userId) {
+        User user = userRepository.findById(userId)
+                .filter(User::isActive)
+                .orElseThrow(() -> new UnauthorizedException("Authenticated user not found"));
+        if (user.getEmailVerifiedAt() != null) {
+            return false;
+        }
+        verificationTokenRepository.findByUserId(user.getId()).forEach(other -> {
+            if (other.getUsedAt() == null && other.getRevokedAt() == null) {
+                other.setRevokedAt(Instant.now());
+                verificationTokenRepository.save(other);
+            }
+        });
+        issueVerificationToken(user);
+        return true;
+    }
+
+    public boolean isEmailVerified(UUID userId) {
+        return userRepository.findById(userId)
+                .map(user -> user.getEmailVerifiedAt() != null)
+                .orElse(false);
+    }
+
+    /**
+     * Phase 13: change username. Validated by UsernamePolicy and
+     * checked against other users and the admin account. Auth is
+     * unaffected (JWT subject is the user id, loaded by id), but the
+     * public URL moves to /u/{newUsername} immediately and the
+     * published snapshot still carries the old username until the
+     * owner republishes; the old URL stops resolving once the public
+     * cache expires (<=60s). Returns the previous username.
+     */
+    public String changeUsername(UUID userId, String rawUsername) {
+        String username = UsernamePolicy.validateAndNormalize(rawUsername);
+        User user = userRepository.findById(userId)
+                .filter(User::isActive)
+                .orElseThrow(() -> new UnauthorizedException("Authenticated user not found"));
+        String previous = user.getUsername();
+        if (username.equals(previous)) {
+            throw new BadRequestException("That is already your username");
+        }
+        boolean taken = userRepository.existsByUsernameIgnoreCase(username)
+                || adminUserRepository.existsByUsername(username);
+        if (taken) {
+            throw new BadRequestException("That username is already in use");
+        }
+        user.setUsername(username);
+        userRepository.save(user);
+        return previous;
+    }
+
     private void validatePassword(String password) {
         if (password == null || password.length() < 10 || password.length() > 72) {
             throw new BadRequestException("Password must be 10-72 characters");

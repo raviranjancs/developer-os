@@ -21,5 +21,16 @@ public interface AiProvider {
      */
     AiCompletion complete(String apiKeyOverride, String systemPrompt, String userPrompt);
 
+    /**
+     * Completion with per-user generation options (Phase 13 AI agent
+     * config). Null/blank model means the provider default; null
+     * temperature/maxTokens mean provider defaults. The default
+     * implementation ignores the options; GeminiProvider honours them.
+     */
+    default AiCompletion complete(String apiKeyOverride, String systemPrompt, String userPrompt,
+                                  String modelOverride, Double temperature, Integer maxTokens) {
+        return complete(apiKeyOverride, systemPrompt, userPrompt);
+    }
+
     record AiCompletion(String text, int approxTokens) {}
 }
