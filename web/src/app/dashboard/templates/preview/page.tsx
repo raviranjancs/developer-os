@@ -3,15 +3,18 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, Eye, Loader2, Lock, RefreshCw } from "lucide-react";
+import { ArrowLeft, Check, CreditCard, Eye, Loader2, Lock, RefreshCw } from "lucide-react";
 import {
   ApiError,
+  billingApi,
   getTemplates,
   previewWithTemplate,
   selectTemplate,
+  type BillingOverview,
   type PublicPortfolio,
   type TemplateDto,
 } from "@/lib/api";
+import { entitlementActive } from "@/lib/billing";
 import {
   FALLBACK_TEMPLATES,
   isPremium,
@@ -24,12 +27,15 @@ import {
 import { Alert, Spinner } from "@/components/ui";
 import { TemplateRenderer } from "@/components/templates";
 import { ThemePicker } from "@/components/templates/theme-picker";
+import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
 /**
  * Full-page template preview: the owner's own draft data rendered with
  * the requested template (premium preview allowed). Accent/mode can be
- * tried live; Apply is offered only for free/entitled templates —
- * premium without entitlement stays honestly locked (Phase 6).
+ * tried live; Apply is offered for free/entitled templates, and
+ * premium templates without an entitlement offer Buy/Subscribe via
+ * the billing checkout (disabled with the reason when payments are
+ * not configured).
  */
 function TemplatePreviewInner() {
   const searchParams = useSearchParams();
@@ -45,14 +51,18 @@ function TemplatePreviewInner() {
   const [applying, setApplying] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [billing, setBilling] = useState<BillingOverview | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
     setData(null);
-    const [previewResult, listResult] = await Promise.allSettled([
+    const [previewResult, listResult, billingResult] = await Promise.allSettled([
       previewWithTemplate(templateKey),
       getTemplates(),
+      billingApi.get(),
     ]);
+    if (billingResult.status === "fulfilled") setBilling(billingResult.value);
     if (listResult.status === "fulfilled") {
       setTemplate(listResult.value.find((t) => t.key === templateKey) ?? null);
     } else {
@@ -102,7 +112,7 @@ function TemplatePreviewInner() {
         (err.code === "TEMPLATE_ENTITLEMENT_REQUIRED" || err.status === 403)
       ) {
         setActionError(
-          `${templateName} is a premium template and your account does not have it yet. Purchasing arrives in Phase 6.`,
+          `${templateName} is a premium template and your account does not have it yet. Buy or subscribe from the button above, then apply it.`,
         );
       } else {
         setActionError(
@@ -140,11 +150,30 @@ function TemplatePreviewInner() {
             <Link href="/dashboard/templates" className="btn-ghost px-3.5 py-2">
               <ArrowLeft size={15} aria-hidden /> Back to templates
             </Link>
-            {locked ? (
-              <span className="inline-flex items-center gap-1.5 rounded border border-line bg-surface px-3.5 py-2 text-sm font-medium text-muted">
-                <Lock size={15} aria-hidden className="text-accent" />
-                Premium — purchasing arrives in Phase 6
-              </span>
+            {locked && template ? (
+              <button
+                type="button"
+                disabled={!billing?.providerConfigured}
+                aria-disabled={!billing?.providerConfigured}
+                title={
+                  billing?.providerConfigured
+                    ? undefined
+                    : billing
+                      ? "Payments are not configured yet"
+                      : "Billing status unavailable"
+                }
+                onClick={() => setCheckoutOpen(true)}
+                className="btn-primary px-4 py-2"
+              >
+                {billing?.providerConfigured ? (
+                  <CreditCard size={15} aria-hidden />
+                ) : (
+                  <Lock size={15} aria-hidden />
+                )}
+                {template.pricingType === "SUBSCRIPTION"
+                  ? `Subscribe — ${pricingLabel(template)}`
+                  : `Buy — ${pricingLabel(template)}`}
+              </button>
             ) : (
               <button
                 type="button"
@@ -189,6 +218,32 @@ function TemplatePreviewInner() {
         <TemplateRenderer
           data={{ ...data, themeOptions: { accent, mode } }}
           preview
+        />
+      )}
+
+      {checkoutOpen && template && billing && (
+        <CheckoutDialog
+          template={template}
+          sandbox={billing.sandbox}
+          provider={billing.provider ?? null}
+          onClose={() => setCheckoutOpen(false)}
+          onPurchased={async () => {
+            const [freshBilling, freshList] = await Promise.allSettled([
+              billingApi.get(),
+              getTemplates(),
+            ]);
+            if (freshBilling.status === "fulfilled") setBilling(freshBilling.value);
+            if (freshList.status === "fulfilled") {
+              setTemplate(freshList.value.find((t) => t.key === templateKey) ?? template);
+            }
+            return (
+              freshBilling.status === "fulfilled" &&
+              freshBilling.value.entitlements.some(
+                (e) => e.templateKey === templateKey && entitlementActive(e),
+              )
+            );
+          }}
+          onApply={() => void apply()}
         />
       )}
     </div>

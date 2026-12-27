@@ -100,3 +100,20 @@ app:
       username: ${GFG_USERNAME:}
     ai:
       gemini-api-key: ${GEMINI_API_KEY:}
+  billing:
+    # Phase 6 billing. Provider: sandbox|razorpay|stripe; unset = sandbox
+    # in dev/test (or SHILP_BILLING_SANDBOX=true outside prod), else
+    # checkout returns 503 PAYMENTS_NOT_CONFIGURED. Sandbox is refused
+    # in the prod profile. See docs/BILLING.md.
+    provider: ${SHILP_BILLING_PROVIDER:}
+    sandbox: ${SHILP_BILLING_SANDBOX:false}
+    sandbox-secret: ${SHILP_BILLING_SANDBOX_SECRET:}
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID:}
+      key-secret: ${RAZORPAY_KEY_SECRET:}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+      plan-id-pro: ${RAZORPAY_PLAN_ID_PRO:}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      price-id-pro: ${STRIPE_PRICE_ID_PRO:}

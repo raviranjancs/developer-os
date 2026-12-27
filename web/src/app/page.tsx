@@ -120,6 +120,12 @@ const steps = [
 
 export default async function LandingPage() {
   const templates = await fetchTemplates();
+  const editorial =
+    templates.find((t) => t.key === "editorial") ??
+    FALLBACK_TEMPLATES.find((t) => t.key === "editorial");
+  const technical =
+    templates.find((t) => t.key === "technical-engineer") ??
+    FALLBACK_TEMPLATES.find((t) => t.key === "technical-engineer");
   return (
     <>
       <SiteHeader />
@@ -259,7 +265,7 @@ export default async function LandingPage() {
               Enter your work once, then dress it five ways — each template
               takes an accent colour and a light, dark, or auto mode.
               Preview any of them with your own data from the dashboard;
-              premium templates unlock when purchasing arrives.
+              premium designs unlock by buying or subscribing there.
             </p>
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {templates.map((t) => (
@@ -316,20 +322,32 @@ export default async function LandingPage() {
         <section id="pricing" className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
           <p className="eyebrow">Pricing</p>
           <h2 className="mt-3 font-serif text-4xl tracking-tight">Start free. Upgrade when it pays.</h2>
-          <div className="mt-12 grid gap-4 md:grid-cols-2">
-            <article className="card p-7">
-              <div className="flex items-center justify-between">
+          <p className="mt-3 max-w-2xl leading-relaxed text-muted">
+            The Showcase itself is free. Premium designs are optional: buy
+            Editorial once and keep it, or subscribe to Pro for subscription
+            templates. Checkout happens in your dashboard after sign-up, and
+            the final amount — coupon included — is always confirmed there
+            before you pay.
+          </p>
+          <div className="mt-12 grid gap-4 md:grid-cols-3">
+            <article className="card flex flex-col p-7">
+              <div className="flex items-center justify-between gap-3">
                 <h3 className="font-serif text-2xl">Free</h3>
                 <span className="badge border-accent/40 text-accent">Available now</span>
               </div>
+              <p className="mt-4 font-serif text-4xl tracking-tight">
+                ₹0
+                <span className="ml-2 align-middle font-sans text-sm text-muted">forever</span>
+              </p>
               <p className="mt-2 text-sm leading-relaxed text-muted">
                 Everything you need to build your Showcase today.
               </p>
-              <ul className="mt-6 space-y-2.5 text-sm">
+              <ul className="mt-6 flex-1 space-y-2.5 text-sm">
                 {[
                   "Showcase dashboard: profile, projects, experience, and more",
-                  "Your reserved username",
-                  "Public page at /u/your-username with three free templates and a contact inbox",
+                  "Your reserved username and public page at /u/your-username",
+                  "Three free templates — Showcase Default, Minimal Developer, Modern Professional",
+                  "Contact inbox with spam flagging",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5">
                     <Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
@@ -341,31 +359,89 @@ export default async function LandingPage() {
                 Create a free account
               </Link>
             </article>
-            <article className="rounded-xl border border-line bg-surface/60 p-7">
-              <div className="flex items-center justify-between">
-                <h3 className="font-serif text-2xl">Pro</h3>
-                <span className="badge">Coming soon</span>
+
+            <article className="flex flex-col rounded-xl border border-accent/50 bg-surface p-7 shadow-card">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-serif text-2xl">Editorial</h3>
+                <span className="badge border-accent/40 bg-accent-soft text-accent">
+                  One-time
+                </span>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                For when your page starts earning its keep.
+              <p className="mt-4 font-serif text-4xl tracking-tight">
+                {editorial ? pricingLabel(editorial).replace(" one-time", "") : "₹499"}
+                <span className="ml-2 align-middle font-sans text-sm text-muted">
+                  one-time
+                </span>
               </p>
-              <ul className="mt-6 space-y-2.5 text-sm text-muted">
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                The magazine-inspired template: large typography, generous
+                whitespace, a headline in italic.
+              </p>
+              <ul className="mt-6 flex-1 space-y-2.5 text-sm">
                 {[
-                  "Premium templates — Editorial (₹499 one-time) and Technical Engineer (₹199/mo) — plus custom domains",
-                  "AI Studio and Analytics modules",
-                  "Priority support",
+                  "Yours permanently — no subscription, no renewal",
+                  "Everything in Free, with the Editorial design",
+                  "Your choice of accent colour and light/dark mode",
+                  "Preview it with your own data before buying",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5">
-                    <Check size={16} className="mt-0.5 shrink-0 text-faint" aria-hidden />
+                    <Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                     <span>{t}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-8 font-mono text-[11px] uppercase tracking-wider text-faint">
-                Pricing announced at launch
+              <div className="mt-8 flex flex-wrap gap-2.5">
+                <Link href="/signup" className="btn-primary px-4 py-2.5">
+                  Sign up to buy
+                </Link>
+                <Link href="/dashboard/templates" className="btn-ghost px-4 py-2.5">
+                  Template gallery
+                </Link>
+              </div>
+            </article>
+
+            <article className="card flex flex-col p-7">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-serif text-2xl">Pro</h3>
+                <span className="badge border-accent/40 bg-accent-soft text-accent">
+                  Subscription
+                </span>
+              </div>
+              <p className="mt-4 font-serif text-4xl tracking-tight">
+                {technical ? pricingLabel(technical).replace("/mo subscription", "") : "₹199"}
+                <span className="ml-2 align-middle font-sans text-sm text-muted">
+                  per month
+                </span>
               </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                For when your page starts earning its keep.
+              </p>
+              <ul className="mt-6 flex-1 space-y-2.5 text-sm">
+                {[
+                  "Technical Engineer — the dense, detail-forward template — plus future subscription templates",
+                  "Everything in Free, unlocked while your subscription is active",
+                  "Cancel any time from Billing; access runs to the end of the paid period",
+                  "Templates bought one-time stay yours even if you cancel",
+                ].map((t) => (
+                  <li key={t} className="flex items-start gap-2.5">
+                    <Check size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8 flex flex-wrap gap-2.5">
+                <Link href="/signup" className="btn-primary px-4 py-2.5">
+                  Sign up for Pro
+                </Link>
+                <Link href="/dashboard/billing" className="btn-ghost px-4 py-2.5">
+                  Billing
+                </Link>
+              </div>
             </article>
           </div>
+          <p className="mt-6 font-mono text-[11px] uppercase tracking-wider text-faint">
+            Prices in INR · Coupons accepted at checkout · No card needed for Free
+          </p>
 
           <div className="mt-16 border-t-2 border-ink pt-10 text-center">
             <p className="mx-auto max-w-xl font-serif text-3xl leading-snug tracking-tight sm:text-4xl">

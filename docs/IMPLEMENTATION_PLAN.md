@@ -181,14 +181,43 @@ premium preview without side effects, switch preserves content,
 super-admin CRUD/versioning/audit + USER 403, seeder idempotency,
 old-snapshot compatibility).
 
-## Phase 6 — Billing and entitlements
+## Phase 6 — Billing and entitlements (backend ✅ 2026-12-27, branch `feat/phase6-billing-core`)
 
-One-time template purchase = permanent entitlement. Subscription = access
-while active; expiry preserves data and the published page safely.
-Server-verified signed webhooks, idempotency, transactions, coupons,
-refunds/revocations. Provider modular (Razorpay + Stripe is the expected
-pairing; decision at phase start). Never grant entitlements from a
-frontend redirect.
+Billing core complete without real payment keys (owner decision):
+sandbox provider for dev/test (refused in the prod profile, simulate
+endpoint pushes a signed webhook through the real pipeline) plus
+Razorpay and Stripe providers behind `PaymentProvider`
+(`java.net.http` + Jackson, no SDK), env-selected via
+`SHILP_BILLING_PROVIDER`; unconfigured checkout = 503
+`PAYMENTS_NOT_CONFIGURED`, never fake success. Schema V13
+(`subscription_plans` seeded `pro-monthly` ₹199/mo, `transactions`,
+`entitlements`, `subscriptions`, `coupons`, `webhook_events`; Flyway
+still disabled, idempotent manual apply — see `docs/BILLING.md`).
+Template prices are major units (₹499.00) converted to minor units
+server-side; client amounts ignored. One-time purchase = permanent
+entitlement; subscription = access while active (cancel keeps access
+to period end; expiry blocks select/publish but the published
+snapshot stays live and permanent purchases survive). Grants only
+from signature-verified webhooks (replay-safe unique
+`(provider, event_id)`, amount-mismatch rejection) or audited
+super-admin grants — never from a frontend redirect. Coupons
+(percent/amount, expiry, max redemptions counted only on PAID
+webhook), checkout idempotency keys, refund revocation, owner
+`/api/v1/me/billing/**`, webhook `/api/v1/billing/webhooks/{provider}`,
+super-admin `/api/v1/super-admin/billing/**` (transactions,
+subscriptions, entitlements grant/revoke, coupon CRUD). Billing
+frontend in progress on the same branch. Going live needs only the
+owner's Razorpay/Stripe keys + webhook registration
+(`docs/BILLING.md` go-live checklist).
+
+Tests: backend `mvn test` 134 run / 126 passed / 8 pre-existing
+WebMvcTest errors (baseline 110/102/8; 24 new Phase 6 tests pass:
+sandbox/Razorpay/Stripe HMAC valid+invalid incl. Stripe timestamp
+tolerance and sandbox prod refusal, webhook replay grants once,
+amount-mismatch rejection, permanent purchase surviving subscription
+expiry with published snapshot staying live, refund revocation,
+coupon math/expiry/max-redemptions, client amount ignored,
+unconfigured 503, already-entitled 409, super-admin USER 403).
 
 ## Phase 7 — AI Studio
 

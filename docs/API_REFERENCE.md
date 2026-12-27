@@ -23,6 +23,7 @@ Auth is `Authorization: Bearer <JWT>` unless marked public.
 | `POST /api/analytics/track` | Page-view event |
 | `POST /api/ai/chat`, `POST /api/ai/ask`, `POST /api/ai/chat/stream` | Portfolio AI assistant |
 | `POST /api/integrations/webhook/github` | GitHub webhook; signature mandatory |
+| `POST /api/v1/billing/webhooks/{provider}` | Payment webhook (`sandbox\|razorpay\|stripe`, Phase 6). No JWT — provider signature over the raw body is verified before anything is granted; invalid = 401 `INVALID_WEBHOOK_SIGNATURE`, replay = 200 `{status:"duplicate"}` (grants once), unmatched = 200 `{status:"ignored"}`. See `docs/BILLING.md` |
 | `GET /actuator/health` | Health check |
 | `POST /api/v1/auth/register` | Create Shilp user (always `ROLE_USER`; client role fields ignored). 201 + tokens |
 | `POST /api/v1/auth/login` | User or admin login. Generic errors, rate-limited |
@@ -92,11 +93,15 @@ Everything not listed as public requires authentication (default-deny).
 | `GET /api/v1/me/portfolio/preview` | Owner-only draft in the public payload shape (`publishedAt: null`), current template + theme |
 | `GET /api/v1/me/portfolio/preview?template={key}` | Preview own draft rendered with any **published** template, including premium ones the owner is not entitled to; unknown/draft/archived = 404. Never changes the selection or the published snapshot; `themeOptions` = current preferences/defaults |
 | `GET /api/v1/me/template` | `{template: TemplateDto (selected=true, entitled per owner), themeOptions: {accent, mode}}`; auto-defaults to `showcase-default` + `{ink, auto}` with no portfolio/preference row |
-| `PUT /api/v1/me/template` | `{templateKey, themeOptions?: {accent, mode}}` → same shape as GET. Unknown/draft/archived key = 404; premium without entitlement = 403 with `code: "TEMPLATE_ENTITLEMENT_REQUIRED"`; invalid accent/mode = 400; missing/partial `themeOptions` keeps current/defaults. Selection syncs `user_template_preferences` + `portfolios.template_key`; the live snapshot changes only on re-publish. Until Phase 6 billing, premium templates are previewable but not selectable |
+| `PUT /api/v1/me/template` | `{templateKey, themeOptions?: {accent, mode}}` → same shape as GET. Unknown/draft/archived key = 404; premium without entitlement = 403 with `code: "TEMPLATE_ENTITLEMENT_REQUIRED"`; invalid accent/mode = 400; missing/partial `themeOptions` keeps current/defaults. Selection syncs `user_template_preferences` + `portfolios.template_key`; the live snapshot changes only on re-publish. Premium templates are selectable/publishable with a Phase 6 entitlement (one-time purchase, active subscription or admin grant) |
 | `GET /api/v1/me/inbox?page&size&status` | Own contact inbox, newest first, paged (`PageResponse`); items `{id, name, email, company, subject, message, status, notes, spam, moderationStatus, createdAt, updatedAt}` — no IP/UA/geo |
 | `PATCH /api/v1/me/inbox/{id}` | `{status?, notes?}`; status = `NEW\|CONTACTED\|INTERVIEW\|NEGOTIATION\|COMPLETED\|REJECTED`, aliases `READ`/`REPLIED` → `CONTACTED`, `ARCHIVED` → `COMPLETED`; cross-user id = 404 |
 | `GET/PATCH /api/v1/me` | Account summary (username, email, displayName, roles, emailVerified, profileCompletionPercent, counts) / update displayName |
 | `GET/POST /api/v1/me/{experiences,education,skills,achievements,certifications,social-links}` + `GET/PUT/DELETE …/{id}` | Own content only; cross-user id = 404; PUT = full replacement; dates `yyyy-MM-dd` |
+| `GET /api/v1/me/billing` | Billing overview (Phase 6): `{providerConfigured, provider, sandbox, entitlements: [{id, templateKey, source, status, grantedAt, expiresAt}], subscription: {planKey, status, currentPeriodEnd, cancelAtPeriodEnd} \| null, transactions: [{id, purpose, templateKey, planKey, amountMinor, currency, status, provider, createdAt}]}` (latest 20). Amounts are minor units (paise) |
+| `POST /api/v1/me/billing/checkout` | `{templateKey}` XOR `{planKey: "pro-monthly"}`, optional `couponCode`, optional `Idempotency-Key` header (duplicate returns the existing transaction). Price is server-side (template `priceAmount` major → minor; client amounts ignored). → `{transactionId, provider, sandbox, amountMinor, currency, status, checkout: {providerOrderId, keyId?, checkoutUrl?, simulateUrl?}}`. FREE template = 400 `TEMPLATE_IS_FREE`; already owned = 409 `ALREADY_ENTITLED`; already subscribed = 409 `ALREADY_SUBSCRIBED`; payments unconfigured = 503 `PAYMENTS_NOT_CONFIGURED`. Checkout grants nothing — entitlements come from verified webhooks |
+| `POST /api/v1/me/billing/subscription/cancel` | Cancel at period end (access continues until `currentPeriodEnd`); none active = 409 `NO_ACTIVE_SUBSCRIPTION` |
+| `POST /api/v1/me/billing/sandbox/simulate` | Sandbox only (dev/test, never prod; else 404): `{transactionId}` simulates a successful signed webhook through the real pipeline for an own transaction → billing overview. Idempotent per transaction |
 
 ## Admin (`SUPER_ADMIN` / `ADMIN` role required)
 
@@ -133,16 +138,32 @@ Seeded catalogue: `showcase-default` (Signature, FREE),
 (Professional, FREE), `editorial` (Editorial, ONE_TIME ₹499),
 `technical-engineer` (Technical, SUBSCRIPTION ₹199).
 
+Phase 6 billing management (see `docs/BILLING.md`): every mutation is
+audit-logged (`ENTITLEMENT_GRANTED_ADMIN|REVOKED_ADMIN`,
+`COUPON_CREATE|UPDATE|DEACTIVATE`).
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/v1/super-admin/billing/transactions` | Latest 100 transactions |
+| `GET /api/v1/super-admin/billing/subscriptions` | Latest 100 subscriptions |
+| `GET /api/v1/super-admin/billing/entitlements` | Latest 100 entitlements |
+| `POST /api/v1/super-admin/billing/entitlements/grant` | `{userId, templateKey, expiresAt?}` → 201, source `ADMIN_GRANT` (null expiry = permanent) |
+| `POST /api/v1/super-admin/billing/entitlements/{id}/revoke` | Revoke (idempotent) |
+| `GET /api/v1/super-admin/billing/coupons` | All coupons |
+| `POST /api/v1/super-admin/billing/coupons` | `{code, percentOff XOR amountOffMinor, currency?, maxRedemptions?, expiresAt?, active?}` → 201; code stored upper-case, duplicate = 409 `COUPON_EXISTS` |
+| `PUT /api/v1/super-admin/billing/coupons/{id}` | Update (code immutable; null fields keep current values; setting one discount kind clears the other) |
+| `DELETE /api/v1/super-admin/billing/coupons/{id}` | Deactivate (soft delete; redemption history preserved) |
+
 Error bodies are `{success:false, status, error, message, path,
-timestamp}` plus a stable `code` where defined (currently
-`TEMPLATE_ENTITLEMENT_REQUIRED` on 403).
+timestamp}` plus a stable `code` where defined
+(`TEMPLATE_ENTITLEMENT_REQUIRED` on 403; billing codes include
+`PAYMENTS_NOT_CONFIGURED` 503, `ALREADY_ENTITLED` /
+`ALREADY_SUBSCRIBED` / `NO_ACTIVE_SUBSCRIPTION` 409,
+`INVALID_WEBHOOK_SIGNATURE` 401, `COUPON_INVALID|EXPIRED|EXHAUSTED`
+400, `AMOUNT_MISMATCH` 400, `PROVIDER_ERROR` 502).
 
 ## Planned multi-user API (not built yet)
 
 - Media library CRUD.
-- Billing (Phase 6): checkout + provider webhooks,
-  `GET /api/v1/me/entitlements`; premium template selection/publish
-  unlocks via entitlements (one-time = permanent, subscription = while
-  active), granted only from server-verified webhooks.
-- Super-admin beyond templates: `/api/v1/super-admin/**` users, pricing,
-  transactions, coupons, audit, health.
+- Super-admin beyond templates/billing: `/api/v1/super-admin/**`
+  users, pricing, audit, health.

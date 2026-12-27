@@ -5,9 +5,9 @@ Shilp is a multi-user portfolio SaaS being built from
 Raviranjan Kumar. The original single-user portfolio design becomes
 **Template #1**; the platform around it is new.
 
-> **Status (2026-12-27): Phase 5 — template marketplace — backend
-> complete on branch `feat/phase5-templates`** (Phases 1–4 merged to
-> `main`; marketplace frontend in progress on the same branch).
+> **Status (2026-12-27): Phase 6 — billing core — backend complete
+> on branch `feat/phase6-billing-core`** (Phases 1–5 merged to
+> `main`; billing frontend in progress on the same branch).
 > Publishing is live end to end: owners preview their draft, publish /
 > re-publish / unpublish from the dashboard, and get a public Showcase at
 > `/u/{username}` (server-rendered from the published snapshot, SEO +
@@ -15,8 +15,12 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 > `sitemap.xml` / `robots.txt`). Phase 5 adds the template registry
 > (3 free + 2 premium templates, public catalogue, owner template/theme
 > selection, preview-before-applying incl. premium, super-admin template
-> management with audit logs); premium templates are previewable now and
-> become selectable/publishable with billing/entitlements in Phase 6.
+> management with audit logs). Phase 6 adds billing/entitlements:
+> one-time template purchases (permanent) and a ₹199/mo subscription
+> via sandbox (dev/test only, refused in prod), Razorpay or Stripe —
+> granted only from signature-verified webhooks, never from a frontend
+> redirect; checkout is 503 until a real provider's keys are set
+> (see `docs/BILLING.md`).
 > The Next.js app in `web/` also provides the landing page,
 > signup/login/forgot/reset/verify flows, and the dashboard (overview,
 > Showcase editor, experience, education, skills,
@@ -39,13 +43,14 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 | Module | What it is | Status |
 |---|---|---|
 | **Showcase** | Public portfolio at `/u/{username}`, templates, publish/unpublish | Live (Phase 4): Template #1 multi-user, publish/preview/inbox |
+| Billing | Template purchases, subscription, coupons, entitlements | Backend live (Phase 6): sandbox/Razorpay/Stripe providers, verified webhooks; real keys pending |
 | Resume Studio | Resume builder/PDF from the same profile data | Planned |
 | Writing | Articles/blog on the public page | Backend exists (articles), per-user later |
 | Lab | Experiments, DSA/coding notes, research | Backend exists, per-user later |
 | Signals | GitHub / LeetCode / GFG integrations + activity | Exists (single-user), per-user later |
 | Inbox | Contact inquiries from the public page | Live (Phase 4): per-user dashboard inbox with status triage |
 | AI Studio | Bio/project/resume suggestions, user-approved only | AI assistant exists; studio later |
-| Templates | Free + one-time purchase + subscription templates | Backend live (Phase 5): registry, catalogue, selection/theme, premium preview, super-admin CRUD; purchases/entitlements Phase 6 |
+| Templates | Free + one-time purchase + subscription templates | Backend live (Phases 5–6): registry, catalogue, selection/theme, premium preview, super-admin CRUD, purchases/subscriptions/entitlements/coupons (sandbox + Razorpay/Stripe, keys pending) |
 | Analytics | Real views/referrers per user | Events exist; per-user later |
 
 ## Stack (verified from code)
