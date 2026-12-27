@@ -76,7 +76,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-5 py-4 font-mono text-[11px] uppercase tracking-wider text-faint">
-          Shilp · Phase 3 — dashboard &amp; Showcase
+          Shilp · Showcase — publish your proof of work
         </p>
       </div>
     </footer>

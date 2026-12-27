@@ -7,6 +7,7 @@ import {
   Award,
   BarChart3,
   Briefcase,
+  Eye,
   FileText,
   FlaskConical,
   GraduationCap,
@@ -34,10 +35,12 @@ interface NavItem {
 const nav: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase },
+  { href: "/dashboard/preview", label: "Preview", icon: Eye },
   { href: "/dashboard/experience", label: "Experience", icon: FileText },
   { href: "/dashboard/education", label: "Education", icon: GraduationCap },
   { href: "/dashboard/skills", label: "Skills", icon: Wrench },
   { href: "/dashboard/achievements", label: "Achievements", icon: Award },
+  { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
@@ -46,7 +49,6 @@ const comingSoon: { label: string; icon: LucideIcon }[] = [
   { label: "Writing", icon: PenLine },
   { label: "Lab", icon: FlaskConical },
   { label: "Signals", icon: Radio },
-  { label: "Inbox", icon: Inbox },
   { label: "AI Studio", icon: Sparkles },
   { label: "Templates", icon: LayoutTemplate },
   { label: "Analytics", icon: BarChart3 },
@@ -121,11 +123,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg/95 px-5 py-3 backdrop-blur-sm sm:px-8">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">@{user.username}</p>
-            <p className="truncate text-xs text-muted">
-              Not published — public pages arrive in Phase 4
-            </p>
+            <p className="truncate font-mono text-xs text-muted">/u/{user.username}</p>
           </div>
-          <span className="badge hidden sm:inline-flex">Draft</span>
           <ThemeToggle />
           <button type="button" onClick={() => void logout()} className="btn-ghost px-3.5 py-2">
             <LogOut size={15} aria-hidden /> Log out

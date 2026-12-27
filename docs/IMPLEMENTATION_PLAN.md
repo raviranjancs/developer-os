@@ -95,11 +95,51 @@ errors (baseline 66/58/8; 15 new tests pass). Frontend: `npm install`
 ok, `tsc --noEmit` clean, `next build` succeeds (14 routes).
 Draft/publish and `/u/{username}` remain Phase 4.
 
-## Phase 4 — Public portfolio engine
+## Phase 4 — Public portfolio engine (✅ 2026-12-27, branch `feat/phase4-public-engine`)
 
-`/u/{username}` rendering published snapshots with Template #1, preview,
-publish/unpublish (audited), per-user Redis/CDN cache + invalidation,
-SEO/OG/structured data/sitemap, private-field-safe public DTOs.
+Backend and frontend complete in the same branch. `portfolios` (one per user, DRAFT/PUBLISHED, `showcase-default`)
++ append-only `portfolio_publications` JSON snapshots (V11, Flyway still
+disabled, manual apply documented), `profiles.email_public` opt-in
+(exposed via `/me/profile` with `email`). Owner: `GET
+/api/v1/me/portfolio`, `POST …/publish|unpublish`, `GET …/preview`
+(draft in public shape), inbox `GET /api/v1/me/inbox` + `PATCH
+…/inbox/{id}` (InquiryStatus + READ/REPLIED/ARCHIVED aliases, cross-user
+404). Public: `GET /api/v1/public/u/{username}` (snapshot only,
+case-insensitive, unknown/unpublished/suspended/deleted 404, private
+fields excluded by construction), `POST …/contact` (published-only,
+shared validator/rate-limit/moderation, owner-scoped inquiry),
+`GET /api/v1/public/sitemap-usernames`. Cache: in-memory per-username
+TTL 60s + publish/unpublish invalidation (existing cache config is a
+plain ConcurrentMapCacheManager, not Redis; move to Redis/CDN before
+multi-instance). Page views recorded as owner-scoped `PAGE_VIEW`
+analytics with SHA-256 IP hash and per-IP+username minute dedupe.
+
+Tests: backend `mvn test` 94 run / 86 passed / 8 pre-existing WebMvcTest
+errors (baseline 81/73/8; 13 new Phase 4 tests pass: publish visibility,
+draft isolation, unpublish/unknown/suspended 404, private fields/email
+opt-in, cache isolation + invalidation, contact + inbox isolation,
+sitemap, analytics dedupe).
+
+Frontend: `/u/{username}` server-rendered Showcase (Template #1 design,
+ISR revalidate 60s, graceful 404/error states, empty sections hidden,
+featured-first projects, grouped skills, contact form with
+success/error/rate-limit states), SEO via `generateMetadata` (title,
+description, canonical, OpenGraph + Twitter, avatar OG image), JSON-LD
+Person (email only when opted in), `sitemap.ts` (published usernames,
+static-route fallback when the API is down so builds never fail) and
+`robots.ts` (allow `/` + `/u/`, disallow `/dashboard` + `/api`);
+`NEXT_PUBLIC_SITE_URL` for the canonical origin. Dashboard: publish
+controls (status badge, publish/re-publish/unpublish with backend 400
+surfaced, public URL copy/open) on overview + Showcase, draft preview at
+`/dashboard/preview` reusing the exact public components, profile
+email + `emailPublic` toggle, and `/dashboard/inbox` (status filter,
+triage select, private notes, pagination, spam flag). Verified:
+`tsc --noEmit` clean, `next build` passes with no backend running
+(20 routes), runtime smoke against a mock API (SSR content, metadata,
+JSON-LD, sitemap, robots, 404). Not yet verified against the live
+Spring backend end to end.
+
+Still open after Phase 4: publish audit-log entries, Redis/CDN cache.
 
 ## Phase 5 — Template marketplace
 

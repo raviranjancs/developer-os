@@ -113,3 +113,26 @@ automatically in dev). Before enabling against production: (1) verified
 backup, (2) decide baseline vs. confirming V1–V8 checksums (duplicate-V5
 history above; `flyway repair` if needed), (3) apply V9, (4) switch
 `ddl-auto` to `validate`, (5) retire the seeder's ad-hoc schema alignment.
+
+## Phase 4 schema (V11, 2026-12-27)
+
+`V11__public_portfolio_engine.sql` (idempotent, Flyway still disabled —
+apply manually once against an existing database after a backup, or let
+Hibernate `ddl-auto=update` create it in dev; see the file header):
+
+- `profiles.email_public BOOLEAN NOT NULL DEFAULT FALSE` — opt-in public
+  email. Phone is never exposed publicly.
+- `portfolios` — one row per user (`owner_id` unique FK to `users`,
+  cascade delete), `status` `DRAFT|PUBLISHED` (default `DRAFT`),
+  `template_key` (default `showcase-default`), `published_at` (last
+  publish, retained after unpublish), timestamps.
+- `portfolio_publications` — append-only publish snapshots: `owner_id`,
+  `portfolio_id` (FKs, cascade delete), `payload TEXT` (the exact public
+  JSON), `published_at`. The public API serves the latest snapshot for a
+  `PUBLISHED` portfolio only, so draft edits never leak until re-publish
+  and history remains for audit/rollback.
+- Index `contact_inquiries(owner_id, created_at DESC)` for the owner
+  inbox. Public contact rows set `owner_id` to the portfolio owner;
+  page-view `analytics_events` rows set `owner_id`, `event_type =
+  PAGE_VIEW`, `page_slug = /u/{username}` and a SHA-256 `ip_hash`
+  (no raw IP, no salt).

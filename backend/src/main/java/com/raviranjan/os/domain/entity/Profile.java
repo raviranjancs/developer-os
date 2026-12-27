@@ -34,6 +34,10 @@ public class Profile extends BaseEntity {
     @Column(length = 50)
     private String phone;
 
+    /** Opt-in: only then may the public portfolio show an email (Phase 4). Phone is never public. */
+    @Column(name = "email_public", nullable = false)
+    private boolean emailPublic = false;
+
     @Column(name = "available_for_hire", nullable = false)
     private boolean availableForHire = true;
 
@@ -64,6 +68,8 @@ public class Profile extends BaseEntity {
     public void setEmail(String email) { this.email = email; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+    public boolean isEmailPublic() { return emailPublic; }
+    public void setEmailPublic(boolean emailPublic) { this.emailPublic = emailPublic; }
     public boolean isAvailableForHire() { return availableForHire; }
     public void setAvailableForHire(boolean availableForHire) { this.availableForHire = availableForHire; }
     public String getCurrentFocus() { return currentFocus; }

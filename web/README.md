@@ -1,10 +1,12 @@
-# Shilp Web (Phase 3)
+# Shilp Web (Phases 3–4)
 
 Next.js (App Router) + TypeScript + Tailwind CSS frontend for Shilp: the
-public landing page, auth flows, and the multi-user dashboard with the
-Showcase module (profile, projects, experience, education, skills,
-achievements, certifications, social links). Public pages at `/u/{username}`
-arrive in Phase 4; the UI says so wherever publishing is mentioned.
+public landing page, auth flows, the multi-user dashboard with the Showcase
+module (profile, projects, experience, education, skills, achievements,
+certifications, social links), and the Phase 4 public portfolio engine —
+published pages at `/u/{username}` (server-rendered, SEO/OpenGraph/JSON-LD,
+contact form), publish/unpublish controls with draft preview, the owner
+Inbox, and `sitemap.xml` / `robots.txt`.
 
 ## Run locally
 
@@ -16,8 +18,9 @@ npm run dev                  # http://localhost:3000
 ```
 
 The Spring Boot backend must be running (default `http://localhost:8080`)
-for login, registration, and dashboard data. The landing page renders
-without it.
+for login, registration, dashboard data, and public `/u/{username}` pages.
+The landing page renders without it, and `npm run build` succeeds with the
+backend down (the sitemap falls back to static routes).
 
 ## Build & verify
 
@@ -32,6 +35,7 @@ npm start           # serve the production build
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8080` | Base URL of the Shilp API (no trailing slash) |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical public origin of this app, for canonical URLs, OpenGraph, sitemap, and robots (no trailing slash) |
 
 All API types and endpoint paths live in `src/lib/api.ts` — reconcile
 backend field names there. Responses are expected in the
@@ -47,8 +51,9 @@ Auth: the access token is held in memory only; the refresh token is kept in
 1. Import the repository in Vercel and set **Root Directory** to `web`.
 2. Framework preset: **Next.js** (auto-detected). Build command and output
    directory stay at their defaults.
-3. Add the environment variable `NEXT_PUBLIC_API_BASE_URL` pointing at the
-   deployed backend (HTTPS), for Production (and Preview if desired).
+3. Add the environment variables `NEXT_PUBLIC_API_BASE_URL` (deployed
+   backend, HTTPS) and `NEXT_PUBLIC_SITE_URL` (this app's public origin),
+   for Production (and Preview if desired).
 4. Ensure the backend's CORS configuration allows the Vercel origin
    (`https://<project>.vercel.app` and any custom domain).
 5. Deploy. No other configuration is required; fonts are fetched at build
