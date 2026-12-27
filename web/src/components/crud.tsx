@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { collectionApi, compact, type Entity } from "@/lib/api";
 import { Alert, Spinner } from "./ui";
+import { useDialog } from "@/lib/use-dialog";
 
 export interface FieldDef {
   key: string;
@@ -193,11 +194,12 @@ export function CrudSection({
                     <>
                       <label className="label" htmlFor={id}>
                         {f.label}
-                        {f.required && <span className="text-accent"> *</span>}
+                        {f.required && <span aria-hidden className="text-accent"> *</span>}
                       </label>
                       {f.type === "textarea" ? (
                         <textarea
                           id={id}
+                          aria-describedby={f.hint ? `${id}-hint` : undefined}
                           rows={4}
                           required={f.required}
                           placeholder={f.placeholder}
@@ -208,6 +210,7 @@ export function CrudSection({
                       ) : f.type === "select" ? (
                         <select
                           id={id}
+                          aria-describedby={f.hint ? `${id}-hint` : undefined}
                           required={f.required}
                           value={String(value ?? "")}
                           onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
@@ -221,6 +224,7 @@ export function CrudSection({
                       ) : (
                         <input
                           id={id}
+                          aria-describedby={f.hint ? `${id}-hint` : undefined}
                           type={f.type ?? "text"}
                           required={f.required}
                           placeholder={f.placeholder}
@@ -229,7 +233,11 @@ export function CrudSection({
                           className="input"
                         />
                       )}
-                      {f.hint && <p className="mt-1.5 text-xs text-faint">{f.hint}</p>}
+                      {f.hint && (
+                        <p id={`${id}-hint`} className="mt-1.5 text-xs text-faint">
+                          {f.hint}
+                        </p>
+                      )}
                     </>
                   )}
                 </div>
@@ -298,28 +306,57 @@ export function CrudSection({
       </div>
 
       {confirmDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 sm:items-center"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-title"
-        >
-          <div className="card w-full max-w-sm p-6">
-            <h3 id="delete-title" className="font-serif text-xl">Delete this entry?</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              “{pick(confirmDelete, titleKeys)}” will be permanently removed. This cannot be undone.
-            </p>
-            <div className="mt-6 flex justify-end gap-2.5">
-              <button type="button" className="btn-ghost" onClick={() => setConfirmDelete(null)} disabled={deleting}>
-                Keep it
-              </button>
-              <button type="button" className="btn-danger" onClick={onDelete} disabled={deleting}>
-                {deleting ? "Deleting…" : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteDialog
+          title={pick(confirmDelete, titleKeys)}
+          deleting={deleting}
+          onCancel={() => setConfirmDelete(null)}
+          onDelete={onDelete}
+        />
       )}
     </section>
+  );
+}
+
+function DeleteDialog({
+  title,
+  deleting,
+  onCancel,
+  onDelete,
+}: {
+  title: string;
+  deleting: boolean;
+  onCancel: () => void;
+  onDelete: () => void;
+}) {
+  const dialogRef = useDialog<HTMLDivElement>({
+    onClose: onCancel,
+    closeDisabled: deleting,
+  });
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 sm:items-center"
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-title"
+        aria-describedby="delete-description"
+        className="card w-full max-w-sm p-6"
+      >
+        <h3 id="delete-title" className="font-serif text-xl">Delete this entry?</h3>
+        <p id="delete-description" className="mt-2 text-sm leading-relaxed text-muted">
+          “{title}” will be permanently removed. This cannot be undone.
+        </p>
+        <div className="mt-6 flex justify-end gap-2.5">
+          <button type="button" className="btn-ghost" onClick={onCancel} disabled={deleting}>
+            Keep it
+          </button>
+          <button type="button" className="btn-danger" onClick={onDelete} disabled={deleting}>
+            {deleting ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

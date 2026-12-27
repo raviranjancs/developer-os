@@ -113,7 +113,7 @@ export default async function PublicShowcasePage({ params }: PageProps) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-5xl px-5 pb-20 pt-10 sm:pt-14">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl px-5 pb-20 pt-10 sm:pt-14">
         <script
           type="application/ld+json"
           // JSON.stringify output is escaped for "</script>" sequences that

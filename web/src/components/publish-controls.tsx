@@ -153,7 +153,7 @@ export function PublishControls() {
                 rel="noopener noreferrer"
                 className="btn-ghost px-3.5 py-2"
               >
-                <ExternalLink size={15} aria-hidden /> Open live page
+                <ExternalLink size={15} aria-hidden /> Open live page<span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
           </div>

@@ -19,7 +19,7 @@ export function AuthShell({
   footer: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 py-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 py-8">
       <div className="flex items-center justify-between">
         <Logo />
         <ThemeToggle />

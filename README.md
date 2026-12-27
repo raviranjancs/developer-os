@@ -5,31 +5,19 @@ Shilp is a multi-user portfolio SaaS being built from
 Raviranjan Kumar. The original single-user portfolio design becomes
 **Template #1**; the platform around it is new.
 
-> **Status (2026-12-27): Phase 7 — AI Studio — complete on branch
-> `feat/phase7-ai-studio`** (Phases 1–6 merged to `main`).
-> Publishing is live end to end: owners preview their draft, publish /
-> re-publish / unpublish from the dashboard, and get a public Showcase at
-> `/u/{username}` (server-rendered from the published snapshot, SEO +
-> OpenGraph + JSON-LD Person, contact form into the owner Inbox,
-> `sitemap.xml` / `robots.txt`). Phase 5 adds the template registry
-> (3 free + 2 premium templates, public catalogue, owner template/theme
-> selection, preview-before-applying incl. premium, super-admin template
-> management with audit logs). Phase 6 adds billing/entitlements:
-> one-time template purchases (permanent) and a ₹199/mo subscription
-> via sandbox (dev/test only, refused in prod), Razorpay or Stripe —
-> granted only from signature-verified webhooks, never from a frontend
-> redirect; checkout is 503 until a real provider's keys are set
-> (see `docs/BILLING.md`). Phase 7 adds AI Studio: suggestion-only
-> bio/headline/project/skill/SEO generation + deterministic portfolio
-> review, Gemini provider, encrypted bring-your-own-key, free/pro
-> usage quotas; 503 until `GEMINI_API_KEY` is set or a user adds
-> their own key (see `docs/AI_STUDIO.md`).
-> The Next.js app in `web/` also provides the landing page,
-> signup/login/forgot/reset/verify flows, and the dashboard (overview,
-> Showcase editor, experience, education, skills,
-> achievements/certifications, Inbox, settings) wired to owner-scoped
-> `/api/v1/me/**` APIs. Auth email sends via Resend when `RESEND_API_KEY`
-> + `SHILP_MAIL_FROM` are set, otherwise it stays dev log-only.
+> **Status (2026-12-27): Phase 8 — production readiness — complete on
+> branch `feat/phase8-production-readiness`** (Phases 1–7 merged to
+> `main`). All eight master-spec phases are built: multi-user auth,
+> dashboard, public `/u/{username}` publishing, 5 templates, billing/
+> entitlements (sandbox + Razorpay/Stripe adapters, keys pending),
+> AI Studio (Gemini + BYOK, key pending), and production hardening —
+> **full backend suite green (160/160)**, CI on every push/PR,
+> security headers, locked-down actuator/Swagger, per-user analytics,
+> super-admin overview, Docker/compose stack, E2E smoke script, and a
+> deployment runbook. What remains is owner-only go-live: domain,
+> production secrets/credential rotation, Neon/Upstash/Resend setup,
+> payment keys, and Flyway enablement on the real database — see the
+> checklist in `docs/DEPLOYMENT_GUIDE.md`.
 
 ## Product shape
 
@@ -38,7 +26,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
  /signup, /login    account creation + email verification          [web/, Phase 3]
  /dashboard         per-user dashboard, fill in details, no code   [web/, Phase 3]
  /u/{username}      public page, published data only, per template [web/, Phase 4]
- /super-admin       platform owner: templates (users, billing later) [Phase 5 backend]
+ /super-admin       platform owner: overview, templates, billing  [Phases 5-8]
 ```
 
 ### Modules (one account, one dataset)
@@ -54,7 +42,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 | Inbox | Contact inquiries from the public page | Live (Phase 4): per-user dashboard inbox with status triage |
 | AI Studio | Bio/headline/project/skill/SEO suggestions + portfolio review, user-approved only | Live (Phase 7): Gemini + BYOK, quotas; platform key pending |
 | Templates | Free + one-time purchase + subscription templates | Backend live (Phases 5–6): registry, catalogue, selection/theme, premium preview, super-admin CRUD, purchases/subscriptions/entitlements/coupons (sandbox + Razorpay/Stripe, keys pending) |
-| Analytics | Real views/referrers per user | Events exist; per-user later |
+| Analytics | Real views/referrers per user | Live (Phase 8): dashboard analytics from recorded page views |
 
 ## Stack (verified from code)
 
@@ -76,10 +64,11 @@ cp config.env.example .env   # fill in POSTGRES_PASSWORD at minimum
 docker compose up --build
 ```
 
-- Shilp web app: `cd web && cp .env.example .env.local && npm install && npm run dev` → http://localhost:3000
-- Template #1 static site (compose): http://localhost:3000
-- Admin CMS: http://localhost:3000/admin
-- API / Swagger UI: http://localhost:8080/swagger-ui.html
+- Shilp web app (compose or `cd web && npm install && npm run dev`): http://localhost:3000
+- Backend health: http://localhost:8080/actuator/health
+- Smoke test: `node scripts/smoke-test.mjs` (register → publish → public page → unpublish)
+- Legacy Template #1 static site: `docker compose --profile legacy up` → http://localhost:3001
+- Swagger UI: dev profile only, admin login required; disabled in prod
 
 The compose stack runs the `dev` profile, so a missing `JWT_SECRET` gets an
 ephemeral random secret (logins don't survive restarts). Any real deployment
@@ -111,7 +100,8 @@ the environment**. Existing admins are never modified by the seeder.
 - `docs/DATABASE_ARCHITECTURE.md` — current schema, ownership design, migrations
 - `docs/SECURITY_ARCHITECTURE.md` — auth, secrets, Phase 1 fixes, rotation guide
 - `docs/API_REFERENCE.md` — current endpoints and planned multi-user API
-- `docs/DEPLOYMENT_GUIDE.md` — env vars, Render/Vercel/Neon/Redis, rollback
+- `docs/DEPLOYMENT_GUIDE.md` — env vars, Render/Vercel/Neon/Upstash runbook, Flyway enablement, backup/rollback, go-live checklist
+- `docs/BILLING.md`, `docs/AI_STUDIO.md` — provider setup for payments and AI
 
 ## Attribution
 

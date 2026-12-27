@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Award,
+  BarChart3,
   Briefcase,
   FileText,
   GraduationCap,
@@ -160,6 +161,21 @@ export default function DashboardOverview() {
               <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
             </span>
           </Link>
+          <Link href="/dashboard/analytics" className="card group p-6 transition hover:border-accent/50">
+            <div className="flex items-start justify-between">
+              <BarChart3 size={22} className="text-accent" aria-hidden />
+              <span className="badge">Live</span>
+            </div>
+            <h3 className="mt-4 font-serif text-2xl tracking-tight">Analytics</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              Views, unique visitors, and top referrers for your published
+              page over the last 7, 30, or 90 days.
+            </p>
+            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+              Open Analytics
+              <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
           <div className="rounded-xl border border-dashed border-line p-6" aria-disabled="true">
             <div className="flex items-start justify-between">
               <Sparkles size={22} className="text-faint" aria-hidden />
@@ -167,7 +183,7 @@ export default function DashboardOverview() {
             </div>
             <h3 className="mt-4 font-serif text-2xl tracking-tight text-muted">More modules</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Resume Studio, Writing, Lab, Signals, and Analytics join this
+              Resume Studio, Writing, Lab, and Signals join this
               dashboard as they ship.
             </p>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -28,6 +28,7 @@ import {
 import { pricingLabel } from "@/lib/templates";
 import { Alert } from "@/components/ui";
 import { SandboxBanner } from "@/components/billing/notices";
+import { useDialog } from "@/lib/use-dialog";
 
 /**
  * Checkout confirm panel for a premium template (Phase 6).
@@ -74,22 +75,15 @@ export function CheckoutDialog({
   const [checkout, setCheckout] = useState<CheckoutResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [alreadyEntitled, setAlreadyEntitled] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
 
   const isSubscription = template.pricingType === "SUBSCRIPTION";
   const busy = phase === "creating" || phase === "simulating";
 
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
+  // Focus trap + Escape + focus restore; first focusable is Close.
+  const dialogRef = useDialog<HTMLDivElement>({
+    onClose,
+    closeDisabled: busy,
+  });
 
   async function createCheckout() {
     setPhase("creating");
@@ -200,6 +194,7 @@ export function CheckoutDialog({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
@@ -214,7 +209,6 @@ export function CheckoutDialog({
             </h2>
           </div>
           <button
-            ref={closeRef}
             type="button"
             onClick={onClose}
             disabled={busy}

@@ -1,21 +1,25 @@
-# Multi-stage Dockerfile for Raviranjan.OS Spring Boot Backend
+# Shilp backend — Spring Boot 3.3 / Java 21
+# Build: docker build -t shilp-backend ./backend
+# Run:   docker run -e JWT_SECRET=... -e SPRING_DATASOURCE_URL=... -p 8080:8080 shilp-backend
+# Profile defaults to prod (fail-fast without JWT_SECRET). Set
+# SPRING_PROFILES_ACTIVE=dev only for local development.
 
-# Stage 1: Build JAR with Maven & Java 21
 FROM maven:3.9.6-eclipse-temurin-21-alpine AS builder
 WORKDIR /workspace
-
 COPY pom.xml .
+# Warm the dependency cache before copying sources.
+RUN mvn -B -q dependency:go-offline || true
 COPY src ./src
-RUN mvn clean package -DskipTests -Dmaven.test.skip=true
+RUN mvn -B clean package -DskipTests
 
-# Stage 2: Minimal Java 21 JRE Runtime
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
-
 COPY --from=builder /workspace/target/*.jar app.jar
-
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "-Dspring.profiles.active=dev", "app.jar"]
+ENV SPRING_PROFILES_ACTIVE=prod \
+    JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"' || exit 1
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

@@ -207,7 +207,7 @@ export function SocialLinks({
                 href={safeUrl(link.url) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={label}
+                aria-label={`${label} (opens in a new tab)`}
                 title={label}
                 className="inline-flex h-10 w-10 items-center justify-center rounded border border-line bg-surface text-muted transition hover:border-accent/50 hover:text-accent"
               >
@@ -235,6 +235,7 @@ export function SocialLinks({
             className="inline-flex items-center gap-1 font-medium text-muted transition hover:text-accent"
           >
             {link.handle ? `${link.platform} · ${link.handle}` : link.platform}
+            <span className="sr-only">(opens in a new tab)</span>
             <ArrowUpRight size={13} aria-hidden />
           </a>
         </li>
@@ -254,7 +255,7 @@ export function ResumeLink({
   if (!resume) return null;
   return (
     <a href={resume} target="_blank" rel="noopener noreferrer" className={className}>
-      <FileDown size={15} aria-hidden /> Resume
+      <FileDown size={15} aria-hidden /> Resume<span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }
@@ -284,6 +285,7 @@ export function ExternalLink({
       className={`inline-flex items-center gap-1 text-sm font-semibold text-accent transition hover:brightness-110 ${className}`}
     >
       {children}
+      <span className="sr-only">(opens in a new tab)</span>
       <ArrowUpRight size={14} aria-hidden />
     </a>
   );

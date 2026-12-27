@@ -2,8 +2,12 @@ package com.raviranjan.os.config;
 
 import com.raviranjan.os.security.CustomUserDetailsService;
 import com.raviranjan.os.security.JwtAuthenticationFilter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
+import org.springframework.security.web.header.HeaderWriter;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -18,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -31,6 +36,8 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+
     /**
      * Comma-separated list of allowed browser origins, e.g.
      * https://app.example.com. Defaults to local dev origins only; a wildcard
@@ -43,10 +50,18 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final Environment environment;
 
-    public SecurityConfig(CustomUserDetailsService userDetailsService, JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(CustomUserDetailsService userDetailsService,
+                          JwtAuthenticationFilter jwtAuthenticationFilter,
+                          Environment environment) {
         this.userDetailsService = userDetailsService;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.environment = environment;
+    }
+
+    private boolean isProd() {
+        return java.util.Arrays.asList(environment.getActiveProfiles()).contains("prod");
     }
 
     @Bean
@@ -70,6 +85,22 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            .headers(headers -> headers
+                // API responses are JSON/SSE only: nothing may frame or
+                // sniff them, and they need no subresource loads at all.
+                // The strict CSP is scoped to /api + /actuator because the
+                // legacy static pages and Swagger UI served by this app
+                // legitimately load their own scripts/styles.
+                .addHeaderWriter(apiContentSecurityPolicy())
+                .frameOptions(frame -> frame.deny())
+                .contentTypeOptions(contentType -> {})
+                .referrerPolicy(referrer -> referrer
+                        .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .httpStrictTransportSecurity(hsts -> hsts
+                        .includeSubDomains(true)
+                        .maxAgeInSeconds(31536000))
+                .permissionsPolicy(permissions -> permissions
+                        .policy("camera=(), microphone=(), geolocation=(), payment=()")))
             .csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -110,10 +141,6 @@ public class SecurityConfig {
                     "/api/coding/**",
                     "/api/profile/**",
                     "/api/contact/**",
-                    "/v3/api-docs/**",
-                    "/swagger-ui/**",
-                    "/swagger-ui.html",
-                    "/actuator/health",
                     "/api/settings/**",
                     "/api/analytics/**",
                     "/api/ai/**",
@@ -130,6 +157,17 @@ public class SecurityConfig {
                 // authenticity is the provider signature over the raw body,
                 // verified in BillingService before anything is granted.
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/billing/webhooks/*").permitAll();
+                // Actuator: only health + k8s-style probes are public
+                // (details/components are never shown; see application.yml).
+                // Everything else under /actuator is super-admin only and
+                // most endpoints are not exposed at all.
+                auth.requestMatchers("/actuator/health", "/actuator/health/liveness",
+                        "/actuator/health/readiness").permitAll();
+                auth.requestMatchers("/actuator/**").hasRole("SUPER_ADMIN");
+                // OpenAPI/Swagger: disabled entirely in prod
+                // (application-prod.yml); admin-only in every other profile.
+                auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                        .hasAnyRole("SUPER_ADMIN", "ADMIN");
                 // Phase 5 super-admin API: SUPER_ADMIN only (a regular USER
                 // principal can never carry that role; see UserPrincipal).
                 auth.requestMatchers("/api/v1/super-admin/**").hasRole("SUPER_ADMIN");
@@ -156,17 +194,40 @@ public class SecurityConfig {
                 .map(String::trim).filter(o -> !o.isEmpty()).toList();
         boolean wildcard = origins.isEmpty() || origins.contains("*");
         if (wildcard) {
+            if (isProd()) {
+                // Fail fast: a wildcard/blank CORS allowlist in prod is a
+                // misconfiguration, not something to silently paper over.
+                throw new IllegalStateException(
+                        "CORS_ALLOWED_ORIGINS must list explicit origins in prod "
+                                + "(wildcard/blank is refused)");
+            }
             // Never reflect any origin: fall back to local dev origins and make
             // the operator configure CORS_ALLOWED_ORIGINS explicitly for prod.
+            log.warn("CORS allowed-origins is wildcard/blank outside prod; "
+                    + "falling back to local dev origins");
             origins = List.of("http://localhost:3000", "http://localhost:8080");
         }
         configuration.setAllowedOriginPatterns(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowedHeaders(List.of(
+                "Authorization", "Content-Type", "Accept", "X-Browser-Hash", "X-Browser-Signal",
+                "X-Admin-Token", "Idempotency-Key"));
+        configuration.setMaxAge(3600L);
         // Auth uses a Bearer header, not cookies, so credentials are only needed for an explicit origin list.
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    /** Strict CSP for JSON/SSE API + actuator responses only. */
+    private HeaderWriter apiContentSecurityPolicy() {
+        return (request, response) -> {
+            String path = request.getRequestURI();
+            if (path != null && (path.startsWith("/api/") || path.startsWith("/actuator"))) {
+                response.setHeader("Content-Security-Policy",
+                        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+            }
+        };
     }
 }

@@ -3,6 +3,7 @@ package com.raviranjan.os.controller;
 import com.raviranjan.os.common.PageResponse;
 import com.raviranjan.os.domain.enums.ActivityType;
 import com.raviranjan.os.dto.integration.DeveloperActivityDto;
+import com.raviranjan.os.integration.gfg.GfgProvider;
 import com.raviranjan.os.integration.github.GitHubProvider;
 import com.raviranjan.os.integration.leetcode.LeetCodeProvider;
 import com.raviranjan.os.realtime.SseEmitterRegistry;
@@ -32,6 +33,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -65,6 +67,8 @@ class PublicActivityControllerTest {
     @MockBean
     private LeetCodeProvider leetCodeProvider;
     @MockBean
+    private GfgProvider gfgProvider;
+    @MockBean
     private JwtTokenProvider jwtTokenProvider;
     @MockBean
     private CustomUserDetailsService customUserDetailsService;
@@ -96,10 +100,16 @@ class PublicActivityControllerTest {
     @Test
     @DisplayName("GET /api/activity/stream should return SSE emitter stream")
     void testSubscribeToActivityStream() throws Exception {
-        when(sseEmitterRegistry.register()).thenReturn(new SseEmitter());
+        SseEmitter emitter = new SseEmitter();
+        emitter.complete();
+        when(sseEmitterRegistry.register()).thenReturn(emitter);
 
-        mockMvc.perform(get("/api/activity/stream"))
+        var result = mockMvc.perform(get("/api/activity/stream").accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.TEXT_EVENT_STREAM_VALUE));
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        mockMvc.perform(asyncDispatch(result))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM));
     }
 }

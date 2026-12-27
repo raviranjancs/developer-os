@@ -1,33 +1,38 @@
+# Shilp local development stack: Postgres + Redis + Spring Boot backend + Next.js web.
+#
+#   cp config.env.example .env   # set POSTGRES_PASSWORD (and JWT_SECRET for prod profile)
+#   docker compose up --build
+#   Web:     http://localhost:3000
+#   Backend: http://localhost:8080/actuator/health
+#   Smoke:   node scripts/smoke-test.mjs
+#
+# Production deployment is Vercel (web) + Render (backend) + Neon + Upstash;
+# see docs/DEPLOYMENT_GUIDE.md. This compose file is for local dev only.
+
 services:
-  # -------------------------------------------------------------
-  # PostgreSQL 16 Database (Fallback if Neon DB is offline)
-  # -------------------------------------------------------------
   postgres:
     image: postgres:16-alpine
-    container_name: raviranjan-os-postgres
+    container_name: shilp-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-raviranjan_os}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-shilp}
+      POSTGRES_USER: ${POSTGRES_USER:-shilp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (local dev only)}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d raviranjan_os"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-shilp} -d $${POSTGRES_DB:-shilp}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
-      - raviranjan-network
+      - shilp-network
 
-  # -------------------------------------------------------------
-  # Redis 7 In-Memory Event Bus
-  # -------------------------------------------------------------
   redis:
     image: redis:7-alpine
-    container_name: raviranjan-os-redis
+    container_name: shilp-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -37,33 +42,32 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
-      - raviranjan-network
+      - shilp-network
 
-  # -------------------------------------------------------------
-  # Java 21 / Spring Boot 3.3 Backend API & Integration Subsystem
-  # Connects to Neon Cloud PostgreSQL (via config.env / .env)
-  # -------------------------------------------------------------
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: shilp-backend
-    environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
     restart: unless-stopped
     env_file:
-      - path: ../.env
-        required: false
-      - path: ../config.env
-        required: false
       - path: .env
         required: false
       - path: config.env
         required: false
-    volumes:
-      - .:/workspace_env:ro
+    environment:
+      # dev profile locally (ephemeral JWT secret if unset); set
+      # SPRING_PROFILES_ACTIVE=prod + JWT_SECRET to mirror production.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-shilp}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-shilp}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (local dev only)}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: "6379"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      SHILP_WEB_BASE_URL: ${SHILP_WEB_BASE_URL:-http://localhost:3000}
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,42 +76,51 @@ services:
     ports:
       - "8080:8080"
     networks:
-      raviranjan-network:
+      shilp-network:
         aliases:
           - backend
-          - raviranjan-os-backend
 
-  # -------------------------------------------------------------
-  # Node.js Frontend, Public OS & Reverse Proxy
-  # -------------------------------------------------------------
-  frontend:
+  web:
     build:
-      context: ./frontend
+      context: ./web
       dockerfile: Dockerfile
-    container_name: raviranjan-os-frontend
+      args:
+        # NEXT_PUBLIC_* values are baked in at build time.
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    container_name: shilp-web
     restart: unless-stopped
-    env_file:
-      - path: ../.env
-        required: false
-      - path: ../config.env
-        required: false
-      - path: .env
-        required: false
-      - path: config.env
-        required: false
     environment:
-      BACKEND_INTERNAL_URL: http://backend:8080
-      NEXT_PUBLIC_API_URL: http://backend:8080
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
     depends_on:
       - backend
     ports:
       - "3000:3000"
     networks:
-      - raviranjan-network
+      - shilp-network
+
+  # Legacy single-user static frontend (Template #1 reference).
+  # Not part of the Shilp SaaS stack; start with: docker compose --profile legacy up
+  frontend:
+    profiles: ["legacy"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: shilp-legacy-frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8080
+    depends_on:
+      - backend
+    ports:
+      - "3001:3000"
+    networks:
+      - shilp-network
 
 networks:
-  raviranjan-network:
-    name: raviranjan-network
+  shilp-network:
+    name: shilp-network
     driver: bridge
 
 volumes:

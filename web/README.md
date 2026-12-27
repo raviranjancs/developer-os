@@ -1,4 +1,4 @@
-# Shilp Web (Phases 3–4)
+# Shilp Web (Phases 3–8)
 
 Next.js (App Router) + TypeScript + Tailwind CSS frontend for Shilp: the
 public landing page, auth flows, the multi-user dashboard with the Showcase
@@ -6,7 +6,10 @@ module (profile, projects, experience, education, skills, achievements,
 certifications, social links), and the Phase 4 public portfolio engine —
 published pages at `/u/{username}` (server-rendered, SEO/OpenGraph/JSON-LD,
 contact form), publish/unpublish controls with draft preview, the owner
-Inbox, and `sitemap.xml` / `robots.txt`.
+Inbox, templates + billing + AI Studio, owner Analytics
+(`/dashboard/analytics`, 7/30/90-day views/unique visitors/referrers),
+a read-only super-admin overview (`/super-admin`, server-enforced 403
+for non-super-admins), and `sitemap.xml` / `robots.txt`.
 
 ## Run locally
 
@@ -45,6 +48,23 @@ Auth: the access token is held in memory only; the refresh token is kept in
 `localStorage` and rotated on use (see the tradeoff note at the top of
 `src/lib/api.ts`). A 401 triggers one refresh-and-retry, then a redirect to
 `/login`.
+
+## Deploy (Docker)
+
+```bash
+docker build -t shilp-web \
+  --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.com \
+  --build-arg NEXT_PUBLIC_SITE_URL=https://example.com \
+  web/
+docker run --rm -p 3000:3000 shilp-web
+```
+
+Multi-stage `node:20-alpine` image, runs as the non-root `node` user.
+`NEXT_PUBLIC_*` values are inlined at build time (build args, not
+runtime env), and the build needs network access for `next/font/google`.
+Security headers (CSP, `nosniff`, referrer policy, frame denial) are set
+for every route in `next.config.mjs`; the CSP `connect-src` allowlist
+follows `NEXT_PUBLIC_API_BASE_URL`.
 
 ## Deploy (Vercel)
 

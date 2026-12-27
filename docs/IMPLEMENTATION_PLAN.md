@@ -236,13 +236,53 @@ narrative; review works unconfigured). Dashboard at
 pre-existing WebMvcTest errors (baseline 134/126/8); web build passed.
 See `docs/AI_STUDIO.md`.
 
-## Phase 8 — Production readiness
+## Phase 8 — Production readiness (✅ 2026-12-27, branch `feat/phase8-production-readiness`)
 
-Cross-user isolation tests (A cannot read/edit/delete B's data, no
-self-admin escalation, unpublished never public, expired subscription loses
-template access, permanent purchase survives, webhook replay grants once,
-cache isolation), security tests, performance, accessibility, browser
-tests (mobile + desktop), deployment smoke tests, backup/rollback drills.
+- **Full test suite green**: 160 run / 160 passed / 0 errors. The 8
+  long-standing `@WebMvcTest` errors were root-caused (JPA annotations
+  on the application class broke web slices) and fixed, plus 3 stale
+  tests corrected and 12 new tests (analytics/overview, isolation gaps,
+  security headers/CORS/actuator).
+- **Security hardening**: strict CSP + frame/nosniff/referrer/HSTS/
+  permissions headers (API + web), actuator locked to public health
+  probes only, Swagger disabled in prod / admin-only elsewhere, CORS
+  wildcard fails fast in prod, request/multipart size caps, repo
+  secrets scan clean. No upload endpoints exist (media library remains
+  unbuilt — see gaps).
+- **Isolation sweep**: spec list verified across phases 2–8 suites
+  (cross-user profile/projects/experience/skills/inbox/entitlements/AI
+  usage, no self-admin, unpublished never public, expired subscription
+  vs permanent purchase, webhook replay single grant, cache isolation).
+- **Analytics + super-admin overview**: `GET /api/v1/me/analytics`,
+  dashboard analytics page (real recorded views only),
+  `GET /api/v1/super-admin/overview` + minimal `/super-admin` page.
+- **Ops**: GitHub Actions CI (backend tests JDK 21, web typecheck+build
+  Node 20), backend Dockerfile prod-by-default with healthcheck,
+  `web/Dockerfile`, local compose stack (Postgres+Redis+backend+web),
+  `scripts/smoke-test.mjs` E2E smoke, JSON prod logging, graceful
+  shutdown, Hikari pool config, deployment runbook with Flyway
+  enablement + backup/rollback + go-live checklist
+  (`docs/DEPLOYMENT_GUIDE.md`). Accessibility pass on web (skip link,
+  contrast, dialog focus trap, labels/alt/aria).
+
+### Remaining owner-only go-live items (not code)
+
+Domain + SSL; fresh `JWT_SECRET` and rotation of the old published
+admin password/JWT secret on any live original deployment; Neon prod
+DB + backup + migration apply/Flyway enablement on the real database;
+Upstash Redis; Resend domain verification; payment provider choice +
+keys/webhook registration; `GEMINI_API_KEY` for platform AI credits;
+legal pages (terms/privacy/refund). See the checklist in
+`docs/DEPLOYMENT_GUIDE.md`.
+
+### Honest gaps vs the master spec
+
+Media library/uploads, Resume Studio, per-user Writing/Lab/Signals
+modules, super-admin user management/audit viewer/support, account
+deletion UI, dunning/invoices/tax, live-provider verification
+(Razorpay/Stripe/Resend/Gemini untested without keys), browser E2E
+against a live backend, Flyway still disabled until the documented
+baselining is done on a real database.
 
 ## Definition of done (product)
 

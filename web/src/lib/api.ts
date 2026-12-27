@@ -707,6 +707,122 @@ export const aiApi = {
     apiFetch<Profile>("/api/v1/me/ai/apply", json("POST", { field, value })),
 };
 
+/* ------------------------------------- Phase 8: analytics + super-admin */
+
+/**
+ * Owner analytics for the published Showcase page
+ * (GET /api/v1/me/analytics?days=7|30|90). Every field is normalised
+ * defensively below: a missing/malformed field degrades to 0 / an empty
+ * list rather than crashing the dashboard, and nothing is invented.
+ */
+export interface AnalyticsDay {
+  /** ISO date (yyyy-MM-dd) as returned by the backend. */
+  date: string;
+  views: number;
+  uniqueVisitors: number;
+}
+
+export interface AnalyticsReferrer {
+  /** Raw referrer host/URL; empty string means direct/unknown. */
+  referrer: string;
+  views: number;
+}
+
+export interface AnalyticsOverview {
+  days: number;
+  totalViews: number;
+  uniqueVisitors: number;
+  series: AnalyticsDay[];
+  topReferrers: AnalyticsReferrer[];
+}
+
+export type AnalyticsRange = 7 | 30 | 90;
+
+/** Platform totals for super-admins (GET /api/v1/super-admin/overview). */
+export interface SuperAdminOverview {
+  totalUsers: number;
+  activeUsers: number;
+  publishedPortfolios: number;
+  totalTransactions: number;
+  paidTransactions: number;
+  totalEntitlements: number;
+  aiCallsLast30Days: number;
+}
+
+/** Coerce an unknown payload value to a finite, non-negative count. */
+function asCount(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function normalizeAnalytics(raw: unknown, requestedDays: AnalyticsRange): AnalyticsOverview {
+  const body = asRecord(raw);
+  const series = (Array.isArray(body.series) ? body.series : [])
+    .map((entry) => {
+      const day = asRecord(entry);
+      return {
+        date: typeof day.date === "string" ? day.date : "",
+        views: asCount(day.views),
+        uniqueVisitors: asCount(day.uniqueVisitors),
+      };
+    })
+    .filter((day) => day.date.length > 0);
+  const topReferrers = (Array.isArray(body.topReferrers) ? body.topReferrers : [])
+    .map((entry) => {
+      const ref = asRecord(entry);
+      return {
+        referrer: typeof ref.referrer === "string" ? ref.referrer.trim() : "",
+        views: asCount(ref.views),
+      };
+    })
+    .filter((ref) => ref.views > 0)
+    .sort((a, b) => b.views - a.views);
+  return {
+    days: asCount(body.days) || requestedDays,
+    totalViews: asCount(body.totalViews),
+    uniqueVisitors: asCount(body.uniqueVisitors),
+    series,
+    topReferrers,
+  };
+}
+
+function normalizeSuperAdminOverview(raw: unknown): SuperAdminOverview {
+  const body = asRecord(raw);
+  return {
+    totalUsers: asCount(body.totalUsers),
+    activeUsers: asCount(body.activeUsers),
+    publishedPortfolios: asCount(body.publishedPortfolios),
+    totalTransactions: asCount(body.totalTransactions),
+    paidTransactions: asCount(body.paidTransactions),
+    totalEntitlements: asCount(body.totalEntitlements),
+    aiCallsLast30Days: asCount(body.aiCallsLast30Days),
+  };
+}
+
+export const analyticsApi = {
+  get: async (days: AnalyticsRange): Promise<AnalyticsOverview> =>
+    normalizeAnalytics(await apiFetch<unknown>(`/api/v1/me/analytics?days=${days}`), days),
+};
+
+export const superAdminApi = {
+  /** 403 for non-super-admins — the page renders that honestly. */
+  overview: async (): Promise<SuperAdminOverview> =>
+    normalizeSuperAdminOverview(await apiFetch<unknown>("/api/v1/super-admin/overview")),
+};
+
+/** True when the session roles include the super-admin role. */
+export function isSuperAdmin(roles: string[] | undefined | null): boolean {
+  return (roles ?? []).some(
+    (role) => role.trim().toUpperCase().replace(/^ROLE_/, "") === "SUPER_ADMIN",
+  );
+}
+
 /** Drop empty strings/nulls so forms only send fields the user filled in. */
 export function compact(body: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(

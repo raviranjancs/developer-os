@@ -13,4 +13,5 @@ import java.util.UUID;
 public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
     Optional<Portfolio> findByOwnerId(UUID ownerId);
     List<Portfolio> findByStatusOrderByPublishedAtDesc(PortfolioStatus status);
+    long countByStatus(PortfolioStatus status);
 }

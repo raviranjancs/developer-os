@@ -162,8 +162,21 @@ timestamp}` plus a stable `code` where defined
 `INVALID_WEBHOOK_SIGNATURE` 401, `COUPON_INVALID|EXPIRED|EXHAUSTED`
 400, `AMOUNT_MISMATCH` 400, `PROVIDER_ERROR` 502).
 
+## Phase 8 — analytics & super-admin overview
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/v1/me/analytics?days=30` | Owner only (JWT). Real `PAGE_VIEW` events for the caller's published page: `{days,totalViews,uniqueVisitors,series:[{date,views,uniqueVisitors}],topReferrers:[{referrer,views}]}`. Uniques = distinct SHA-256 IP hash (no raw IP stored); series zero-filled per UTC day; `days` clamped 1–365 |
+| `GET /api/v1/super-admin/overview` | `SUPER_ADMIN` only (USER 403, anonymous 401). Real counts: `{totalUsers,activeUsers,publishedPortfolios,totalTransactions,paidTransactions,totalEntitlements,aiCallsLast30Days}` |
+
+Actuator: only `/actuator/health` (+ liveness/readiness) is public;
+other actuator endpoints require `SUPER_ADMIN` and exposure is limited
+to `health,info`. Swagger/OpenAPI is disabled in the `prod` profile and
+admin-only elsewhere.
+
 ## Planned multi-user API (not built yet)
 
-- Media library CRUD.
-- Super-admin beyond templates/billing: `/api/v1/super-admin/**`
-  users, pricing, audit, health.
+- Media library CRUD (no upload endpoints exist yet; multipart size
+  caps are configured as defence-in-depth).
+- Super-admin beyond templates/billing/overview: user management,
+  audit-log viewer, announcements, support tickets.

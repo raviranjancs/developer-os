@@ -8,9 +8,9 @@
   --raised: 255 255 255;
   --ink: 26 22 17;            /* deep ink */
   --muted: 92 84 72;
-  --faint: 140 131 116;
+  --faint: 115 107 94;
   --line: 226 219 205;
-  --accent: 194 65 12;        /* burnt orange */
+  --accent: 188 62 11;        /* burnt orange */
   --accent-ink: 255 250 244;
   --accent-soft: 250 235 224;
   --danger: 185 28 28;
@@ -23,7 +23,7 @@
   --raised: 34 30 25;
   --ink: 240 235 225;
   --muted: 176 166 150;
-  --faint: 128 119 104;
+  --faint: 145 135 118;
   --line: 52 46 38;
   --accent: 234 110 44;
   --accent-ink: 24 14 6;
@@ -40,9 +40,9 @@
   --raised: 255 255 255;
   --ink: 26 22 17;
   --muted: 92 84 72;
-  --faint: 140 131 116;
+  --faint: 115 107 94;
   --line: 226 219 205;
-  --accent: 194 65 12;
+  --accent: 188 62 11;
   --accent-ink: 255 250 244;
   --accent-soft: 250 235 224;
   --danger: 185 28 28;
@@ -59,6 +59,24 @@ body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegi
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* Skip link: off-screen until keyboard focus, then pinned top-left. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  border-radius: 6px;
+  background: rgb(var(--ink));
+  color: rgb(var(--bg));
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: top 0.15s ease;
+}
+.skip-link:focus-visible { top: 1rem; }
+/* The skip target is a landmark, not a control — no giant outline. */
+#main-content:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -133,6 +133,7 @@ function ExternalLink({
       className={`inline-flex items-center gap-1 text-sm font-semibold text-accent transition hover:brightness-110 ${className}`}
     >
       {children}
+      <span className="sr-only">(opens in a new tab)</span>
       <ArrowUpRight size={14} aria-hidden />
     </a>
   );
@@ -231,7 +232,7 @@ function Hero({ data, preview }: { data: PublicPortfolio; preview: boolean }) {
           )}
           {resume && (
             <a href={resume} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-              <FileDown size={15} aria-hidden /> Resume
+              <FileDown size={15} aria-hidden /> Resume<span className="sr-only"> (opens in a new tab)</span>
             </a>
           )}
           {socials.length > 0 && (
@@ -247,7 +248,7 @@ function Hero({ data, preview }: { data: PublicPortfolio; preview: boolean }) {
                       href={safeUrl(link.url) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={label}
+                      aria-label={`${label} (opens in a new tab)`}
                       title={label}
                       className="inline-flex h-10 w-10 items-center justify-center rounded border border-line bg-surface text-muted transition hover:border-accent/50 hover:text-accent"
                     >
@@ -286,7 +287,7 @@ function Projects({ data }: { data: PublicPortfolio }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={image}
-                  alt=""
+                  alt={`Featured image for ${project.title}`}
                   loading="lazy"
                   className="aspect-video w-full border-b border-line object-cover"
                 />
@@ -424,7 +425,7 @@ function SkillRow({ skill }: { skill: PublicSkill }) {
       <div className="flex items-baseline justify-between gap-3">
         <p className="flex items-center gap-1.5 text-sm font-semibold">
           {skill.name}
-          {skill.featured && <Star size={12} aria-label="Featured skill" className="text-accent" />}
+          {skill.featured && <span role="img" aria-label="Featured skill" className="inline-flex shrink-0"><Star size={12} aria-hidden className="text-accent" /></span>}
         </p>
         <p className="font-mono text-[11px] uppercase tracking-wider text-faint">
           {[years, proficiency > 0 ? `${proficiency}%` : null].filter(Boolean).join(" · ")}

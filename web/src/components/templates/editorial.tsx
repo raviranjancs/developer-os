@@ -123,7 +123,7 @@ export function EditorialTemplate({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={safeUrl(leadProject.featuredImageUrl) ?? undefined}
-                  alt=""
+                  alt={`Featured image for ${leadProject.title}`}
                   loading="lazy"
                   className="mb-7 aspect-[16/7] w-full border border-line object-cover"
                 />
@@ -162,7 +162,7 @@ export function EditorialTemplate({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={safeUrl(project.featuredImageUrl) ?? undefined}
-                      alt=""
+                      alt={`Featured image for ${project.title}`}
                       loading="lazy"
                       className="mt-4 aspect-video w-full border border-line object-cover"
                     />
@@ -170,7 +170,7 @@ export function EditorialTemplate({
                   <h3 className="mt-3 font-serif text-3xl leading-tight tracking-tight">
                     {project.title}
                     {project.featured && (
-                      <Star size={14} aria-label="Featured project" className="ml-2 inline text-accent" />
+                      <span role="img" aria-label="Featured project" className="inline-flex shrink-0"><Star size={14} aria-hidden className="ml-2 inline text-accent" /></span>
                     )}
                   </h3>
                   {project.shortSummary && (
@@ -243,7 +243,7 @@ export function EditorialTemplate({
                           <span className="font-medium">
                             {skill.name}
                             {skill.featured && (
-                              <Star size={11} aria-label="Featured skill" className="ml-1.5 inline text-accent" />
+                              <span role="img" aria-label="Featured skill" className="inline-flex shrink-0"><Star size={11} aria-hidden className="ml-1.5 inline text-accent" /></span>
                             )}
                           </span>
                           <span aria-hidden className="flex-1 border-b border-dotted border-faint/60" />

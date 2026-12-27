@@ -106,7 +106,7 @@ export function ModernProfessionalTemplate({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={safeUrl(project.featuredImageUrl) ?? undefined}
-                    alt=""
+                    alt={`Featured image for ${project.title}`}
                     loading="lazy"
                     className="aspect-video w-full border-b border-line object-cover"
                   />
@@ -187,7 +187,7 @@ export function ModernProfessionalTemplate({
                           <p className="flex items-center gap-1.5 text-sm font-semibold">
                             {skill.name}
                             {skill.featured && (
-                              <Star size={12} aria-label="Featured skill" className="text-accent" />
+                              <span role="img" aria-label="Featured skill" className="inline-flex shrink-0"><Star size={12} aria-hidden className="text-accent" /></span>
                             )}
                           </p>
                           <p className="font-mono text-[11px] uppercase tracking-wider text-faint">

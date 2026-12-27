@@ -96,7 +96,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-md px-5 py-16"><Spinner /></main>}>
+    <Suspense fallback={<main id="main-content" tabIndex={-1} className="mx-auto max-w-md px-5 py-16"><Spinner /></main>}>
       <LoginForm />
     </Suspense>
   );
