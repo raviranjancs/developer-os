@@ -17,16 +17,23 @@ import com.raviranjan.os.exception.BadRequestException;
 import com.raviranjan.os.exception.ResourceNotFoundException;
 import com.raviranjan.os.repository.AchievementRepository;
 import com.raviranjan.os.repository.AnalyticsEventRepository;
+import com.raviranjan.os.repository.ArticleRepository;
+import com.raviranjan.os.repository.AuditLogRepository;
 import com.raviranjan.os.repository.CertificationRepository;
 import com.raviranjan.os.repository.ContactInquiryRepository;
+import com.raviranjan.os.repository.ContributionStoryRepository;
+import com.raviranjan.os.repository.DsaNoteRepository;
+import com.raviranjan.os.repository.DsaProblemRepository;
 import com.raviranjan.os.repository.EducationRepository;
 import com.raviranjan.os.repository.ExperienceRepository;
+import com.raviranjan.os.repository.IntegrationAccountRepository;
+import com.raviranjan.os.repository.LabExperimentRepository;
 import com.raviranjan.os.repository.PortfolioPublicationRepository;
 import com.raviranjan.os.repository.PortfolioRepository;
 import com.raviranjan.os.repository.ProfileRepository;
 import com.raviranjan.os.repository.ProjectRepository;
+import com.raviranjan.os.repository.ResearchRepository;
 import com.raviranjan.os.repository.SkillRepository;
-import com.raviranjan.os.repository.AuditLogRepository;
 import com.raviranjan.os.repository.SocialLinkRepository;
 import com.raviranjan.os.repository.TemplateRepository;
 import com.raviranjan.os.repository.TemplateVersionRepository;
@@ -85,6 +92,13 @@ class PortfolioServiceTest {
     @Mock AchievementRepository achievementRepository;
     @Mock CertificationRepository certificationRepository;
     @Mock SocialLinkRepository socialLinkRepository;
+    @Mock ArticleRepository articleRepository;
+    @Mock LabExperimentRepository labRepository;
+    @Mock ResearchRepository researchRepository;
+    @Mock DsaProblemRepository dsaProblemRepository;
+    @Mock DsaNoteRepository dsaNoteRepository;
+    @Mock ContributionStoryRepository storyRepository;
+    @Mock IntegrationAccountRepository integrationRepository;
     @Mock ContactModerationService moderationService;
     @Mock TemplateRepository templateRepository;
     @Mock TemplateVersionRepository templateVersionRepository;
@@ -188,7 +202,9 @@ class PortfolioServiceTest {
 
         PortfolioSnapshotBuilder builder = new PortfolioSnapshotBuilder(
                 projectRepository, experienceRepository, educationRepository, skillRepository,
-                achievementRepository, certificationRepository, socialLinkRepository);
+                achievementRepository, certificationRepository, socialLinkRepository,
+                articleRepository, labRepository, researchRepository, dsaProblemRepository,
+                dsaNoteRepository, storyRepository, integrationRepository);
         service = new PortfolioService(
                 userRepository, profileRepository, portfolioRepository, publicationRepository,
                 contactInquiryRepository, analyticsEventRepository, builder,

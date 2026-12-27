@@ -179,18 +179,23 @@ export default function DashboardOverview() {
           <div className="card p-6">
             <div className="flex items-start justify-between">
               <Sparkles size={24} className="text-accent" aria-hidden />
-              <span className="badge">New tabs</span>
+              <span className="badge">Phase 10</span>
             </div>
             <h3 className="mt-4 font-serif text-2xl tracking-tight">More modules</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Activity, Writing, Lab and Research now have their own tabs.
-              Resume Studio and Signals join as they ship.
+              Writing, Lab, Research, DSA, Stories, Integrations, Resume
+              Builder and Platform all live inside the Workspace tab.
+              Signals joins as it ships.
             </p>
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-accent">
-              <Link href="/dashboard/activity">Activity</Link>
-              <Link href="/dashboard/writing">Writing</Link>
-              <Link href="/dashboard/lab">Lab</Link>
-              <Link href="/dashboard/research">Research</Link>
+              <Link href="/dashboard/workspace?section=writing">Writing</Link>
+              <Link href="/dashboard/workspace?section=lab">Lab</Link>
+              <Link href="/dashboard/workspace?section=research">Research</Link>
+              <Link href="/dashboard/workspace?section=dsa">DSA</Link>
+              <Link href="/dashboard/workspace?section=stories">Stories</Link>
+              <Link href="/dashboard/workspace?section=integrations">Integrations</Link>
+              <Link href="/dashboard/workspace?section=platform">Platform / Deploy</Link>
+              <Link href="/dashboard/workspace?section=resume">Resume Builder</Link>
             </div>
           </div>
         </div>

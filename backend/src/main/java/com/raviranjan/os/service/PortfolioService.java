@@ -447,7 +447,9 @@ public class PortfolioService {
                 payload.username(), payload.templateKey(), Map.of(), payload.publishedAt(),
                 payload.profile(), payload.projects(), payload.experiences(), payload.education(),
                 payload.skills(), payload.achievements(), payload.certifications(),
-                payload.socialLinks());
+                payload.socialLinks(), payload.articles(), payload.labExperiments(),
+                payload.research(), payload.dsaProblems(), payload.stories(),
+                payload.integrations());
     }
 
     private PublicPortfolioDto deserialize(String payload) {

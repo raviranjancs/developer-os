@@ -24,6 +24,12 @@ import java.util.Map;
  * Snapshots stored before Phase 5 have no such field; Jackson then passes
  * null and the compact constructor normalizes it to an empty map, so old
  * snapshots keep deserializing and serving.
+ *
+ * <p>Phase 10 adds the module lists ({@code articles}, {@code labExperiments},
+ * {@code research}, {@code dsaProblems} with nested notes, {@code stories},
+ * {@code integrations}); the same null-to-empty normalization keeps
+ * pre-Phase-10 snapshots serving. DSA {@code solutionCode} and integration
+ * credentials are deliberately excluded.
  */
 public record PublicPortfolioDto(
         String username,
@@ -37,12 +43,33 @@ public record PublicPortfolioDto(
         List<Skill> skills,
         List<Achievement> achievements,
         List<Certification> certifications,
-        List<SocialLink> socialLinks
+        List<SocialLink> socialLinks,
+        List<Article> articles,
+        List<LabExperiment> labExperiments,
+        List<Research> research,
+        List<DsaProblem> dsaProblems,
+        List<ContributionStory> stories,
+        List<Integration> integrations
 ) {
     public PublicPortfolioDto {
         // Pre-Phase-5 snapshots have no themeOptions field (null here);
         // normalize to an empty map so the field is always present.
         themeOptions = themeOptions == null ? Map.of() : new LinkedHashMap<>(themeOptions);
+        // Same for lists added after a snapshot was stored (Phase 10):
+        // missing fields deserialize as null and become empty lists.
+        projects = projects == null ? List.of() : projects;
+        experiences = experiences == null ? List.of() : experiences;
+        education = education == null ? List.of() : education;
+        skills = skills == null ? List.of() : skills;
+        achievements = achievements == null ? List.of() : achievements;
+        certifications = certifications == null ? List.of() : certifications;
+        socialLinks = socialLinks == null ? List.of() : socialLinks;
+        articles = articles == null ? List.of() : articles;
+        labExperiments = labExperiments == null ? List.of() : labExperiments;
+        research = research == null ? List.of() : research;
+        dsaProblems = dsaProblems == null ? List.of() : dsaProblems;
+        stories = stories == null ? List.of() : stories;
+        integrations = integrations == null ? List.of() : integrations;
     }
 
     public record Profile(
@@ -134,5 +161,91 @@ public record PublicPortfolioDto(
             String handle,
             String iconKey,
             int displayOrder
+    ) {}
+
+    /** Published articles only (status PUBLISHED, not soft-deleted). */
+    public record Article(
+            String slug,
+            String title,
+            String summary,
+            String content,
+            String coverImageUrl,
+            Instant publishedAt,
+            int readingTimeMinutes
+    ) {}
+
+    /** ACTIVE / COMPLETED lab experiments (SHELVED stays private). */
+    public record LabExperiment(
+            String slug,
+            String title,
+            String objective,
+            String description,
+            String technologies,
+            String status,
+            int progress,
+            String results,
+            String githubUrl,
+            String demoUrl,
+            String lessonsLearned,
+            LocalDate conductedAt
+    ) {}
+
+    /** IN_PROGRESS / SUBMITTED / PUBLISHED research (ARCHIVED excluded). */
+    public record Research(
+            String slug,
+            String title,
+            String abstractText,
+            String authors,
+            String status,
+            String publication,
+            String doi,
+            String pdfUrl,
+            String githubUrl,
+            String methodology,
+            String results,
+            LocalDate publishedDate
+    ) {}
+
+    public record DsaProblem(
+            String platform,
+            String externalId,
+            String title,
+            String slug,
+            String difficulty,
+            String problemUrl,
+            List<DsaNote> notes
+    ) {
+        public DsaProblem {
+            notes = notes == null ? List.of() : notes;
+        }
+    }
+
+    /** Public note view: pattern/complexities/explanation, never solutionCode. */
+    public record DsaNote(
+            String pattern,
+            String timeComplexity,
+            String spaceComplexity,
+            String explanation
+    ) {}
+
+    public record ContributionStory(
+            String repository,
+            String title,
+            String whatIContributed,
+            String whyIContributed,
+            String problem,
+            String whatILearned,
+            String impact,
+            String technologies,
+            LocalDate contributionDate,
+            String prUrl,
+            String issueUrl
+    ) {}
+
+    /** Enabled GITHUB / LEETCODE / GFG accounts; never credentials. */
+    public record Integration(
+            String provider,
+            String accountIdentifier,
+            String profileUrl
     ) {}
 }

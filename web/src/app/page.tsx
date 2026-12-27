@@ -51,19 +51,22 @@ const modules = [
   {
     icon: FileText,
     name: "Resume Studio",
-    status: "Coming soon",
+    status: "Available now",
+    available: true,
     text: "A print-ready resume generated from the same Showcase data, so it never drifts out of date.",
   },
   {
     icon: PenLine,
     name: "Writing",
-    status: "Coming soon",
+    status: "Available now",
+    available: true,
     text: "Long-form notes and case studies published alongside your work, under your username.",
   },
   {
     icon: FlaskConical,
     name: "Lab",
-    status: "Coming soon",
+    status: "Available now",
+    available: true,
     text: "Experiments, prototypes, and works in progress — proof of process, not just outcomes.",
   },
   {

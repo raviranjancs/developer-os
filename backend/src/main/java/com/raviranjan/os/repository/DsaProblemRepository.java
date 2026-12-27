@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,4 +14,9 @@ import java.util.UUID;
 public interface DsaProblemRepository extends JpaRepository<DsaProblem, UUID> {
     Optional<DsaProblem> findByPlatformAndSlug(String platform, String slug);
     Page<DsaProblem> findByPlatform(String platform, Pageable pageable);
+
+    // Phase 10 owner-scoped (DSA module + public snapshot).
+    List<DsaProblem> findByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
+
+    Optional<DsaProblem> findByIdAndOwnerId(UUID id, UUID ownerId);
 }

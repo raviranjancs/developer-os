@@ -10,15 +10,12 @@ import {
   CreditCard,
   Eye,
   FileText,
-  FlaskConical,
   GraduationCap,
   Inbox,
   LayoutDashboard,
+  LayoutGrid,
   LayoutTemplate,
   LogOut,
-  PenLine,
-  Activity,
-  BookOpen,
   Radio,
   Settings,
   ShieldCheck,
@@ -38,20 +35,19 @@ interface NavItem {
 
 interface NavGroup { label: string; items: NavItem[] }
 
-// Phase 9: OneAIOS admin-panel grouping. Extra module tabs (Activity,
-// Writing, Lab, Research) are real routes with honest module pages.
+// Phase 9 OneAIOS admin-panel grouping. Phase 10: ONE new entry —
+// Workspace — holds every module (Overview, Writing, Lab, Research,
+// DSA, Stories, Integrations, Resume Builder, Platform/Deploy) as
+// internal sections; old module routes redirect into it.
 const navGroups: NavGroup[] = [
   { label: "Operating System", items: [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase },
     { href: "/dashboard/preview", label: "Preview", icon: Eye },
     { href: "/dashboard/templates", label: "Templates", icon: LayoutTemplate },
+    { href: "/dashboard/workspace", label: "Workspace", icon: LayoutGrid },
   ]},
   { label: "Engineering", items: [
-    { href: "/dashboard/activity", label: "Activity", icon: Activity },
-    { href: "/dashboard/writing", label: "Writing", icon: PenLine },
-    { href: "/dashboard/lab", label: "Lab", icon: FlaskConical },
-    { href: "/dashboard/research", label: "Research", icon: BookOpen },
     { href: "/dashboard/ai-studio", label: "AI Studio", icon: Sparkles },
     { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
     { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
@@ -62,14 +58,13 @@ const navGroups: NavGroup[] = [
     { href: "/dashboard/skills", label: "Skills", icon: Wrench },
     { href: "/dashboard/achievements", label: "Achievements", icon: Award },
   ]},
-  { label: "Platform", items: [
+  { label: "Account", items: [
     { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
     { href: "/dashboard/settings", label: "Settings", icon: Settings },
   ]},
 ];
 
 const comingSoon: { label: string; icon: LucideIcon }[] = [
-  { label: "Resume Studio", icon: FileText },
   { label: "Signals", icon: Radio },
 ];
 
@@ -96,7 +91,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   // Only link to /super-admin when the session already says this user is
   // a super-admin; the page itself still lets the server decide (403).
   const groups: NavGroup[] = isSuperAdmin(user.roles)
-    ? [...navGroups, { label: "Platform", items: [{ href: "/super-admin", label: "Super admin", icon: ShieldCheck }] }]
+    ? [...navGroups, { label: "Admin", items: [{ href: "/super-admin", label: "Super admin", icon: ShieldCheck }] }]
     : navGroups;
 
   return (
