@@ -36,6 +36,7 @@ const nav: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase },
   { href: "/dashboard/preview", label: "Preview", icon: Eye },
+  { href: "/dashboard/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/dashboard/experience", label: "Experience", icon: FileText },
   { href: "/dashboard/education", label: "Education", icon: GraduationCap },
   { href: "/dashboard/skills", label: "Skills", icon: Wrench },
@@ -50,7 +51,6 @@ const comingSoon: { label: string; icon: LucideIcon }[] = [
   { label: "Lab", icon: FlaskConical },
   { label: "Signals", icon: Radio },
   { label: "AI Studio", icon: Sparkles },
-  { label: "Templates", icon: LayoutTemplate },
   { label: "Analytics", icon: BarChart3 },
 ];
 

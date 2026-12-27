@@ -33,6 +33,23 @@
   color-scheme: dark;
 }
 
+/* Forced light scope (template mode=light inside a dark page). */
+.light {
+  --bg: 247 244 238;
+  --surface: 255 253 248;
+  --raised: 255 255 255;
+  --ink: 26 22 17;
+  --muted: 92 84 72;
+  --faint: 140 131 116;
+  --line: 226 219 205;
+  --accent: 194 65 12;
+  --accent-ink: 255 250 244;
+  --accent-soft: 250 235 224;
+  --danger: 185 28 28;
+  --success: 21 101 52;
+  color-scheme: light;
+}
+
 html { scroll-behavior: smooth; }
 body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegibility; }
 ::selection { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
@@ -71,4 +88,104 @@ body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegi
   .card { @apply rounded-xl border border-line bg-surface shadow-card; }
   .eyebrow { @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-accent; }
   .badge { @apply inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted; }
+}
+
+/* Phase 5 template accents: data-accent scopes the accent tokens.
+   Order matters — forced-mode rules come after ancestor-mode rules so
+   mode=light inside a dark page (and vice versa) wins. */
+[data-accent="ink"] {
+  --accent: 26 22 17;
+  --accent-ink: 255 250 244;
+  --accent-soft: 233 227 215;
+}
+[data-accent="teal"] {
+  --accent: 15 118 110;
+  --accent-ink: 255 255 255;
+  --accent-soft: 204 238 234;
+}
+[data-accent="amber"] {
+  --accent: 180 83 9;
+  --accent-ink: 255 251 235;
+  --accent-soft: 254 243 199;
+}
+[data-accent="crimson"] {
+  --accent: 190 18 60;
+  --accent-ink: 255 241 242;
+  --accent-soft: 255 228 230;
+}
+[data-accent="forest"] {
+  --accent: 21 101 52;
+  --accent-ink: 240 253 244;
+  --accent-soft: 220 252 231;
+}
+[data-accent="slate"] {
+  --accent: 51 65 85;
+  --accent-ink: 248 250 252;
+  --accent-soft: 226 232 240;
+}
+.dark [data-accent="ink"],
+[data-accent="ink"].dark {
+  --accent: 240 235 225;
+  --accent-ink: 26 22 17;
+  --accent-soft: 52 46 38;
+}
+.dark [data-accent="teal"],
+[data-accent="teal"].dark {
+  --accent: 45 212 191;
+  --accent-ink: 4 47 46;
+  --accent-soft: 19 58 56;
+}
+.dark [data-accent="amber"],
+[data-accent="amber"].dark {
+  --accent: 251 191 36;
+  --accent-ink: 69 26 3;
+  --accent-soft: 69 48 12;
+}
+.dark [data-accent="crimson"],
+[data-accent="crimson"].dark {
+  --accent: 251 113 133;
+  --accent-ink: 76 5 25;
+  --accent-soft: 76 20 32;
+}
+.dark [data-accent="forest"],
+[data-accent="forest"].dark {
+  --accent: 74 222 128;
+  --accent-ink: 5 46 22;
+  --accent-soft: 20 58 38;
+}
+.dark [data-accent="slate"],
+[data-accent="slate"].dark {
+  --accent: 148 163 184;
+  --accent-ink: 15 23 42;
+  --accent-soft: 30 41 59;
+}
+[data-accent="ink"].light {
+  --accent: 26 22 17;
+  --accent-ink: 255 250 244;
+  --accent-soft: 233 227 215;
+}
+[data-accent="teal"].light {
+  --accent: 15 118 110;
+  --accent-ink: 255 255 255;
+  --accent-soft: 204 238 234;
+}
+[data-accent="amber"].light {
+  --accent: 180 83 9;
+  --accent-ink: 255 251 235;
+  --accent-soft: 254 243 199;
+}
+[data-accent="crimson"].light {
+  --accent: 190 18 60;
+  --accent-ink: 255 241 242;
+  --accent-soft: 255 228 230;
+}
+[data-accent="forest"].light {
+  --accent: 21 101 52;
+  --accent-ink: 240 253 244;
+  --accent-soft: 220 252 231;
+}
+[data-accent="slate"].light {
+  --accent: 51 65 85;
+  --accent-ink: 248 250 252;
+  --accent-soft: 226 232 240;
 }

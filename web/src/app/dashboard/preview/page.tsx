@@ -5,11 +5,12 @@ import Link from "next/link";
 import { ArrowLeft, Eye } from "lucide-react";
 import { portfolioApi, type PublicPortfolio } from "@/lib/api";
 import { Alert, Spinner } from "@/components/ui";
-import { ShowcasePage } from "@/components/showcase/public-page";
+import { TemplateRenderer } from "@/components/templates";
 
 /**
- * Draft preview: renders the exact public Showcase components with the
- * owner's unpublished preview payload, so what you see is what publishes.
+ * Draft preview: renders the owner's selected template (Phase 5
+ * dispatcher) with the unpublished preview payload, so what you see is
+ * what publishes.
  */
 export default function DashboardPreviewPage() {
   const [data, setData] = useState<PublicPortfolio | null>(null);
@@ -47,9 +48,7 @@ export default function DashboardPreviewPage() {
       ) : !data ? (
         <Spinner label="Loading your draft preview…" />
       ) : (
-        <div className="rounded-xl border border-line bg-bg px-5 py-8 sm:px-8">
-          <ShowcasePage data={data} preview />
-        </div>
+        <TemplateRenderer data={data} preview />
       )}
     </div>
   );

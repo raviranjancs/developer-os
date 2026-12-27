@@ -5,15 +5,21 @@ Shilp is a multi-user portfolio SaaS being built from
 Raviranjan Kumar. The original single-user portfolio design becomes
 **Template #1**; the platform around it is new.
 
-> **Status (2026-12-27): Phase 4 — public portfolio engine — complete on
-> branch `feat/phase4-public-engine`** (Phases 1–3 merged to `main`).
+> **Status (2026-12-27): Phase 5 — template marketplace — backend
+> complete on branch `feat/phase5-templates`** (Phases 1–4 merged to
+> `main`; marketplace frontend in progress on the same branch).
 > Publishing is live end to end: owners preview their draft, publish /
 > re-publish / unpublish from the dashboard, and get a public Showcase at
 > `/u/{username}` (server-rendered from the published snapshot, SEO +
 > OpenGraph + JSON-LD Person, contact form into the owner Inbox,
-> `sitemap.xml` / `robots.txt`). The Next.js app in `web/` also provides
-> the landing page, signup/login/forgot/reset/verify flows, and the
-> dashboard (overview, Showcase editor, experience, education, skills,
+> `sitemap.xml` / `robots.txt`). Phase 5 adds the template registry
+> (3 free + 2 premium templates, public catalogue, owner template/theme
+> selection, preview-before-applying incl. premium, super-admin template
+> management with audit logs); premium templates are previewable now and
+> become selectable/publishable with billing/entitlements in Phase 6.
+> The Next.js app in `web/` also provides the landing page,
+> signup/login/forgot/reset/verify flows, and the dashboard (overview,
+> Showcase editor, experience, education, skills,
 > achievements/certifications, Inbox, settings) wired to owner-scoped
 > `/api/v1/me/**` APIs. Auth email sends via Resend when `RESEND_API_KEY`
 > + `SHILP_MAIL_FROM` are set, otherwise it stays dev log-only.
@@ -25,7 +31,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
  /signup, /login    account creation + email verification          [web/, Phase 3]
  /dashboard         per-user dashboard, fill in details, no code   [web/, Phase 3]
  /u/{username}      public page, published data only, per template [web/, Phase 4]
- /super-admin       platform owner: users, templates, billing      [Phase 5+]
+ /super-admin       platform owner: templates (users, billing later) [Phase 5 backend]
 ```
 
 ### Modules (one account, one dataset)
@@ -39,7 +45,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 | Signals | GitHub / LeetCode / GFG integrations + activity | Exists (single-user), per-user later |
 | Inbox | Contact inquiries from the public page | Live (Phase 4): per-user dashboard inbox with status triage |
 | AI Studio | Bio/project/resume suggestions, user-approved only | AI assistant exists; studio later |
-| Templates | Free + one-time purchase + subscription templates | Planned (Phase 5–6) |
+| Templates | Free + one-time purchase + subscription templates | Backend live (Phase 5): registry, catalogue, selection/theme, premium preview, super-admin CRUD; purchases/entitlements Phase 6 |
 | Analytics | Real views/referrers per user | Events exist; per-user later |
 
 ## Stack (verified from code)

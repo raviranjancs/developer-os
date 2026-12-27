@@ -136,3 +136,49 @@ Hibernate `ddl-auto=update` create it in dev; see the file header):
   page-view `analytics_events` rows set `owner_id`, `event_type =
   PAGE_VIEW`, `page_slug = /u/{username}` and a SHA-256 `ip_hash`
   (no raw IP, no salt).
+
+## Phase 5 schema (V12, 2026-12-27)
+
+`V12__template_registry.sql` (idempotent, Flyway still disabled — apply
+manually once against an existing database after a backup, or let
+Hibernate `ddl-auto=update` create it in dev and `TemplateSeeder` seed
+it; see the file header):
+
+- `templates` — the registry of trusted frontend components, metadata
+  only (no user/seller code is stored or executed): `template_key`
+  unique (`^[a-z0-9]+(-[a-z0-9]+)*$`; column is `template_key`, not the
+  reserved-ish bare `key`), `name`, `category`, `description`,
+  `preview_image_url`, `pricing_type` `FREE|ONE_TIME|SUBSCRIPTION`,
+  `price_amount DECIMAL(12,2)` (null for FREE, `>= 0` for premium),
+  `currency VARCHAR(3)` default `INR`, `status`
+  `DRAFT|PUBLISHED|ARCHIVED`, `version` int default 1, `compatibility`,
+  `sort_order`, timestamps. Index `(status, sort_order)`.
+- `template_versions` — append-only publish history: `template_id` FK
+  (cascade delete; FK chosen over the key string so the key stays a
+  lookup/display identifier), `version`, `changelog`, `created_at`,
+  unique `(template_id, version)`. First publish creates the row for the
+  current version; re-publish bumps `templates.version` and appends.
+- `user_template_preferences` — one row per user (`user_id` unique FK,
+  cascade delete): `template_key`, `theme_accent`
+  (`ink|teal|amber|crimson|forest|slate`, default `ink`), `theme_mode`
+  (`auto|light|dark`, default `auto`), timestamps. The preference is the
+  user's *choice* (template + theme); `portfolios.template_key` remains
+  *publication state*. Selection keeps them in sync; they diverge only
+  when publish falls back to `showcase-default` because the chosen
+  template was archived/removed (preference retained).
+- Seed catalogue (PUBLISHED, `ON CONFLICT (template_key) DO NOTHING`,
+  existing/admin-edited rows never overwritten; same seeds in
+  `TemplateSeeder` for Hibernate-created DBs): `showcase-default`
+  (Signature, FREE), `minimal-developer` (Minimal, FREE),
+  `modern-professional` (Professional, FREE), `editorial` (Editorial,
+  ONE_TIME ₹499), `technical-engineer` (Technical, SUBSCRIPTION ₹199),
+  `sort_order` 1–5, `preview_image_url` null, plus a v1
+  `template_versions` row each.
+- No entitlements/billing tables yet (Phase 6). Until then
+  `TemplateEntitlementService`'s default implementation entitles FREE
+  templates for everyone and premium templates for nobody: premium
+  templates are catalogue-visible and previewable with the owner's own
+  draft, but selection and publish return 403
+  `TEMPLATE_ENTITLEMENT_REQUIRED`. Publish snapshots now include
+  `themeOptions {accent, mode}`; pre-Phase-5 snapshots without it
+  normalize to `{}` on public read.

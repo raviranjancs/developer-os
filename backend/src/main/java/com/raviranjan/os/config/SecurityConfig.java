@@ -123,6 +123,12 @@ public class SecurityConfig {
                 // sitemap usernames and per-user contact intake only.
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll();
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/public/u/*/contact").permitAll();
+                // Phase 5 public template catalogue: published templates only
+                // (enforced in TemplateService); read-only, GET only.
+                auth.requestMatchers(HttpMethod.GET, "/api/v1/templates", "/api/v1/templates/*").permitAll();
+                // Phase 5 super-admin API: SUPER_ADMIN only (a regular USER
+                // principal can never carry that role; see UserPrincipal).
+                auth.requestMatchers("/api/v1/super-admin/**").hasRole("SUPER_ADMIN");
                 // Admin API: a valid admin JWT is always required. There is no
                 // kill-switch; debug login problems with logs, not by opening the API.
                 auth.requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN");

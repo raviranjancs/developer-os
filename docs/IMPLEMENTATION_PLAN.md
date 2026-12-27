@@ -141,12 +141,45 @@ Spring backend end to end.
 
 Still open after Phase 4: publish audit-log entries, Redis/CDN cache.
 
-## Phase 5 — Template marketplace
+## Phase 5 — Template marketplace (backend ✅ 2026-12-27, branch `feat/phase5-templates`)
 
-Registry (`templates`, `template_versions`, `user_template_preferences`),
-categories (Minimal Developer, Modern Professional, Editorial, Creative,
-Technical, 3D Interactive, AI/Futuristic, Executive), preview before
-applying, switching never duplicates or destroys data.
+Backend complete; marketplace/dashboard/super-admin frontend in progress
+on the same branch. Registry (`templates`, `template_versions`,
+`user_template_preferences`, V12 idempotent + `TemplateSeeder`, Flyway
+still disabled) seeded with 5 PUBLISHED templates: `showcase-default`
+(Signature, FREE), `minimal-developer` (Minimal, FREE),
+`modern-professional` (Professional, FREE), `editorial` (Editorial,
+ONE_TIME ₹499), `technical-engineer` (Technical, SUBSCRIPTION ₹199).
+Templates are trusted frontend components identified by key — metadata
+only, never user/seller code.
+
+Public catalogue `GET /api/v1/templates[/{key}]` (PUBLISHED only,
+draft/archived/unknown 404, `entitled=true` iff FREE). Owner
+`GET/PUT /api/v1/me/template` (auto-default `showcase-default`, theme
+allowlists accent `ink|teal|amber|crimson|forest|slate` / mode
+`auto|light|dark`, invalid = 400) syncing preference + portfolio row.
+Premium selection/publish gated by `TemplateEntitlementService` (FREE
+entitled; premium entitled for nobody until Phase 6 billing) with 403 +
+code `TEMPLATE_ENTITLEMENT_REQUIRED`; publish-time check is defence in
+depth, and an archived/removed selection falls back to
+`showcase-default` at publish (preference retained) instead of breaking.
+Preview before applying: `GET /api/v1/me/portfolio/preview?template=key`
+renders the owner's draft with any published template (incl. premium)
+without changing selection or the published snapshot; switching never
+duplicates or destroys content (one dataset, template = presentation).
+Public payload/snapshot/preview carry `themeOptions {accent, mode}`
+(always present; pre-Phase-5 snapshots normalize to `{}` on read).
+Super-admin `GET/POST/PUT /api/v1/super-admin/templates[/{key}]` +
+`publish|unpublish|archive` (SUPER_ADMIN only, USER 403, unauthenticated
+401; key immutable; publish creates/bumps `template_versions`), every
+mutation audit-logged.
+
+Tests: backend `mvn test` 110 run / 102 passed / 8 pre-existing WebMvcTest
+errors (baseline 94/86/8; 16 new Phase 5 tests pass: catalogue visibility,
+selection/theme validation, entitlement gate at selection and publish,
+premium preview without side effects, switch preserves content,
+super-admin CRUD/versioning/audit + USER 403, seeder idempotency,
+old-snapshot compatibility).
 
 ## Phase 6 — Billing and entitlements
 

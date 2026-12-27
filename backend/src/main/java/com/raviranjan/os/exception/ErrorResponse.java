@@ -12,6 +12,8 @@ public class ErrorResponse {
     private final String message;
     private final String path;
     private final Instant timestamp;
+    /** Stable machine-readable error code (e.g. TEMPLATE_ENTITLEMENT_REQUIRED); null when none. */
+    private String code;
     private Map<String, String> validationErrors;
 
     public ErrorResponse(int status, String error, String message, String path) {
@@ -31,7 +33,17 @@ public class ErrorResponse {
         this.timestamp = Instant.now();
     }
 
+    public ErrorResponse(int status, String error, String message, String path, String code) {
+        this.status = status;
+        this.error = error;
+        this.message = message;
+        this.path = path;
+        this.code = code;
+        this.timestamp = Instant.now();
+    }
+
     public boolean isSuccess() { return success; }
+    public String getCode() { return code; }
     public int getStatus() { return status; }
     public String getError() { return error; }
     public String getMessage() { return message; }

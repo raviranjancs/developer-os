@@ -126,15 +126,19 @@ export function clearSession() {
 interface Envelope<T> {
   success: boolean;
   message?: string;
+  /** Machine-readable error code, e.g. TEMPLATE_ENTITLEMENT_REQUIRED. */
+  code?: string;
   data: T;
   timestamp?: string;
 }
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -154,7 +158,7 @@ async function rawFetch<T>(path: string, init: RequestInit): Promise<T> {
   }
   const body = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || (body && body.success === false)) {
-    throw new ApiError(body?.message || `Request failed (${res.status}).`, res.status);
+    throw new ApiError(body?.message || `Request failed (${res.status}).`, res.status, body?.code);
   }
   // Tolerate both the standard envelope and a bare payload.
   return (body && "data" in body ? body.data : body) as T;
@@ -369,6 +373,8 @@ export interface PublicSocialLink {
 export interface PublicPortfolio {
   username: string;
   templateKey: string;
+  /** Phase 5 theme choices captured with the snapshot; null = defaults. */
+  themeOptions: ThemeOptions | null;
   publishedAt: string | null;
   profile: PublicProfile;
   projects: PublicProject[];
@@ -395,6 +401,66 @@ export const contactApi = {
       json("POST", body),
     ),
 };
+
+
+/* --------------------------------------------------- Phase 5: templates */
+
+/**
+ * Theme choices stored with a template selection and captured into the
+ * published snapshot. accent: ink|teal|amber|crimson|forest|slate;
+ * mode: auto|light|dark. Typed as string so unknown future values from
+ * the backend degrade gracefully in the renderer (unknown accent -> ink).
+ */
+export interface ThemeOptions {
+  accent?: string;
+  mode?: string;
+}
+
+export type TemplatePricingType = "FREE" | "ONE_TIME" | "SUBSCRIPTION";
+
+export interface TemplateDto {
+  key: string;
+  name: string;
+  category: string;
+  description: string;
+  previewImageUrl: string | null;
+  pricingType: TemplatePricingType;
+  priceAmount: number | null;
+  currency: string;
+  status: string;
+  version: number;
+  compatibility: string;
+  sortOrder: number;
+  entitled: boolean;
+  selected: boolean;
+}
+
+export interface MyTemplate {
+  template: TemplateDto;
+  themeOptions: ThemeOptions;
+}
+
+export const templatesApi = {
+  list: () => apiFetch<TemplateDto[]>("/api/v1/templates"),
+  get: (key: string) => apiFetch<TemplateDto>(`/api/v1/templates/${encodeURIComponent(key)}`),
+  mine: () => apiFetch<MyTemplate>("/api/v1/me/template"),
+  /**
+   * Select a template + theme. Premium templates without an entitlement
+   * return 403 with code TEMPLATE_ENTITLEMENT_REQUIRED.
+   */
+  select: (templateKey: string, themeOptions: ThemeOptions) =>
+    apiFetch<MyTemplate>("/api/v1/me/template", json("PUT", { templateKey, themeOptions })),
+  /** Draft payload rendered with another template (premium preview allowed). */
+  previewWith: (key: string) =>
+    apiFetch<PublicPortfolio>(
+      `/api/v1/me/portfolio/preview?template=${encodeURIComponent(key)}`,
+    ),
+};
+
+export const getTemplates = templatesApi.list;
+export const getMyTemplate = templatesApi.mine;
+export const selectTemplate = templatesApi.select;
+export const previewWithTemplate = templatesApi.previewWith;
 
 /* ------------------------------------------------------- Phase 4: inbox */
 

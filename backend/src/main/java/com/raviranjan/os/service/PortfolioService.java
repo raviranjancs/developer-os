@@ -82,6 +82,7 @@ public class PortfolioService {
     private final ContactValidator contactValidator;
     private final ContactRateLimiter contactRateLimiter;
     private final ContactModerationService moderationService;
+    private final TemplateService templateService;
     private final ObjectMapper objectMapper;
 
     private final Map<String, CacheEntry> publicCache = new ConcurrentHashMap<>();
@@ -98,6 +99,7 @@ public class PortfolioService {
                             ContactValidator contactValidator,
                             ContactRateLimiter contactRateLimiter,
                             ContactModerationService moderationService,
+                            TemplateService templateService,
                             ObjectMapper objectMapper) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
@@ -109,6 +111,7 @@ public class PortfolioService {
         this.contactValidator = contactValidator;
         this.contactRateLimiter = contactRateLimiter;
         this.moderationService = moderationService;
+        this.templateService = templateService;
         // Copy so snapshot JSON always uses ISO dates, whatever the
         // application mapper is configured with.
         this.objectMapper = objectMapper.copy().findAndRegisterModules()
@@ -141,9 +144,15 @@ public class PortfolioService {
             created.setOwnerId(ownerId);
             return created;
         });
+        // Phase 5 publish-time template gate (defence in depth): premium
+        // without entitlement = 403 TEMPLATE_ENTITLEMENT_REQUIRED; a
+        // missing/draft/archived selected template falls back to
+        // showcase-default instead of breaking publish (preference kept).
+        String templateKey = templateService.resolveKeyForPublish(ownerId);
+        portfolio.setTemplateKey(templateKey);
         Instant now = Instant.now();
         PublicPortfolioDto payload = snapshotBuilder.build(
-                user, profile, portfolio.getTemplateKey(), now);
+                user, profile, templateKey, templateService.themeOptionsFor(ownerId), now);
 
         PortfolioPublication publication = new PortfolioPublication();
         publication.setOwnerId(ownerId);
@@ -175,13 +184,28 @@ public class PortfolioService {
     /** Owner-only draft preview: same shape as public, publishedAt null. */
     @Transactional(readOnly = true)
     public PublicPortfolioDto preview(UUID ownerId) {
+        return preview(ownerId, null);
+    }
+
+    /**
+     * Owner-only draft preview, optionally rendered with another template
+     * (Phase 5). Any PUBLISHED template may be previewed with the owner's
+     * own draft data, including premium templates the owner is not
+     * entitled to; unknown/draft/archived keys are 404. Preview never
+     * changes the selection or the published snapshot. Theme options are
+     * the owner's current preferences (or defaults).
+     */
+    @Transactional(readOnly = true)
+    public PublicPortfolioDto preview(UUID ownerId, String requestedTemplateKey) {
         User user = requireUser(ownerId);
         Profile profile = profileRepository.findByOwnerId(ownerId)
                 .orElseThrow(() -> new BadRequestException(
                         "Add your full name and a headline to your profile before previewing."));
-        String templateKey = portfolioRepository.findByOwnerId(ownerId)
-                .map(Portfolio::getTemplateKey).orElse(Portfolio.DEFAULT_TEMPLATE_KEY);
-        return snapshotBuilder.build(user, profile, templateKey, null);
+        String templateKey = requestedTemplateKey != null && !requestedTemplateKey.isBlank()
+                ? templateService.requirePublished(requestedTemplateKey).getKey()
+                : templateService.currentSelectionKey(ownerId);
+        return snapshotBuilder.build(user, profile, templateKey,
+                templateService.themeOptionsFor(ownerId), null);
     }
 
     // ---------------------------------------------------------------
@@ -201,7 +225,9 @@ public class PortfolioService {
         PortfolioPublication publication = publicationRepository
                 .findFirstByPortfolioIdOrderByPublishedAtDesc(portfolio.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio not found"));
-        PublicPortfolioDto payload = deserialize(publication.getPayload());
+        // Pre-Phase-5 snapshots have no themeOptions; normalize to an
+        // empty map on read (also enforced by the DTO compact constructor).
+        PublicPortfolioDto payload = normalizeThemeOptions(deserialize(publication.getPayload()));
         publicCache.put(key, new CacheEntry(user.getId(), payload, Instant.now().plus(CACHE_TTL)));
         recordView(user.getId(), user.getUsername(), clientIp, referrer);
         return payload;
@@ -411,6 +437,17 @@ public class PortfolioService {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Could not serialize portfolio snapshot", e);
         }
+    }
+
+    private static PublicPortfolioDto normalizeThemeOptions(PublicPortfolioDto payload) {
+        if (payload.themeOptions() != null) {
+            return payload;
+        }
+        return new PublicPortfolioDto(
+                payload.username(), payload.templateKey(), Map.of(), payload.publishedAt(),
+                payload.profile(), payload.projects(), payload.experiences(), payload.education(),
+                payload.skills(), payload.achievements(), payload.certifications(),
+                payload.socialLinks());
     }
 
     private PublicPortfolioDto deserialize(String payload) {
