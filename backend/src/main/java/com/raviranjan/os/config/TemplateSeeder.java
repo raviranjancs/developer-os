@@ -54,7 +54,11 @@ public class TemplateSeeder implements CommandLineRunner {
             new Seed("technical-engineer", "Technical Engineer", "Technical",
                     "A dense, detail-forward layout for engineers: projects, stack "
                             + "and achievements at a glance. Subscription template.",
-                    TemplatePricingType.SUBSCRIPTION, new BigDecimal("199.00"), 5)
+                    TemplatePricingType.SUBSCRIPTION, new BigDecimal("199.00"), 5),
+            new Seed("oneaios-developer", "OneAIOS Developer", "Developer",
+                    "Dark developer panels with numbered mono sections and a "
+                            + "terminal motif, inspired by the original OneAIOS portfolio.",
+                    TemplatePricingType.FREE, null, 6)
     );
 
     private final TemplateRepository templateRepository;

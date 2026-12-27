@@ -106,6 +106,19 @@ function Specimen({ templateKey }: { templateKey: string }) {
           </div>
         </div>
       );
+    case "oneaios-developer":
+      return (
+        <div aria-hidden className="space-y-2 bg-[#10121a] px-5 py-5 font-mono">
+          <p className="text-[10px] text-sky-400">$ whoami · @you</p>
+          <p className="font-heading text-lg font-bold tracking-tight text-slate-50">Your Name</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {["01 Identity", "02 Tech", "03 Status"].map((v) => (
+              <span key={v} className="rounded border border-[#232938] bg-[#161924] px-1.5 py-1 text-[9px] uppercase tracking-wider text-slate-300">{v}</span>
+            ))}
+          </div>
+          <p className="text-[10px] uppercase tracking-wider text-slate-500">Featured Projects</p>
+        </div>
+      );
     case "showcase-default":
     default:
       return (
@@ -240,7 +253,7 @@ export default function TemplatesPage() {
       <PageHeading
         eyebrow="Templates"
         title="Choose your design"
-        description="Same content, five designs. Preview any template with your own draft data, apply a free one, or buy/subscribe to a premium design — accent and mode travel with your selection."
+        description="Same content, six designs. Preview any template with your own draft data, apply a free one, or buy/subscribe to a premium design — accent and mode travel with your selection."
       />
 
       {billing?.sandbox && <SandboxBanner />}

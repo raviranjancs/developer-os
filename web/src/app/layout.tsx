@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, Lexend, Open_Sans, Roboto_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/lib/auth";
 import { themeInitScript } from "@/components/theme";
 import "./globals.css";
 
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-serif",
-  display: "swap",
-});
+// Phase 9 Premium Enterprise SaaS typography: Lexend headings,
+// Inter interface, Open Sans body, Roboto Mono technical data.
+const heading = Lexend({ subsets: ["latin"], variable: "--font-heading", display: "swap" });
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+const body = Open_Sans({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const mono = Roboto_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -26,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${heading.variable} ${sans.variable} ${body.variable} ${mono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

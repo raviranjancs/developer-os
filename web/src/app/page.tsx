@@ -21,7 +21,7 @@ import { FALLBACK_TEMPLATES, isPremium, pricingLabel } from "@/lib/templates";
  * Template catalogue for the landing section. Tries the published
  * templates API (ISR-cached); when the backend is unreachable — build
  * time included — falls back to the seeded catalogue so the section
- * always shows the real five templates with honest pricing.
+ * always shows the real six templates with honest pricing.
  */
 async function fetchTemplates(): Promise<TemplateDto[]> {
   try {
@@ -91,7 +91,7 @@ const modules = [
     name: "Templates",
     status: "Available now",
     available: true,
-    text: "Five designs for your public page — editorial, minimal, technical, professional — switchable without re-entering content, each with its own accent and mode.",
+    text: "Six designs for your public page — editorial, minimal, technical, professional — switchable without re-entering content, each with its own accent and mode.",
   },
   {
     icon: BarChart3,
@@ -160,7 +160,7 @@ export default async function LandingPage() {
           <div className="card mt-16 overflow-hidden">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <span className="font-mono text-xs text-muted">shilp · /u/your-username</span>
-              <span className="badge">Five templates</span>
+              <span className="badge">Six templates</span>
             </div>
             <div className="grid gap-0 md:grid-cols-[1fr_1.4fr]">
               <div className="border-b border-line px-6 py-8 md:border-b-0 md:border-r">
@@ -261,10 +261,10 @@ export default async function LandingPage() {
           <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
             <p className="eyebrow">Templates</p>
             <h2 className="mt-3 max-w-2xl font-serif text-4xl tracking-tight">
-              Five designs. One set of content.
+              Six designs. One set of content.
             </h2>
             <p className="mt-3 max-w-2xl leading-relaxed text-muted">
-              Enter your work once, then dress it five ways — each template
+              Enter your work once, then dress it six ways — each template
               takes an accent colour and a light, dark, or auto mode.
               Preview any of them with your own data from the dashboard;
               premium designs unlock by buying or subscribing there.

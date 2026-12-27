@@ -17,6 +17,8 @@ import {
   LayoutTemplate,
   LogOut,
   PenLine,
+  Activity,
+  BookOpen,
   Radio,
   Settings,
   ShieldCheck,
@@ -27,7 +29,6 @@ import {
 import { useAuth } from "@/lib/auth";
 import { isSuperAdmin } from "@/lib/api";
 import { Logo, Spinner } from "@/components/ui";
-import { ThemeToggle } from "@/components/theme";
 
 interface NavItem {
   href: string;
@@ -35,26 +36,40 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-const nav: NavItem[] = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase },
-  { href: "/dashboard/preview", label: "Preview", icon: Eye },
-  { href: "/dashboard/templates", label: "Templates", icon: LayoutTemplate },
-  { href: "/dashboard/ai-studio", label: "AI Studio", icon: Sparkles },
-  { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
-  { href: "/dashboard/experience", label: "Experience", icon: FileText },
-  { href: "/dashboard/education", label: "Education", icon: GraduationCap },
-  { href: "/dashboard/skills", label: "Skills", icon: Wrench },
-  { href: "/dashboard/achievements", label: "Achievements", icon: Award },
-  { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
-  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
+interface NavGroup { label: string; items: NavItem[] }
+
+// Phase 9: OneAIOS admin-panel grouping. Extra module tabs (Activity,
+// Writing, Lab, Research) are real routes with honest module pages.
+const navGroups: NavGroup[] = [
+  { label: "Operating System", items: [
+    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+    { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase },
+    { href: "/dashboard/preview", label: "Preview", icon: Eye },
+    { href: "/dashboard/templates", label: "Templates", icon: LayoutTemplate },
+  ]},
+  { label: "Engineering", items: [
+    { href: "/dashboard/activity", label: "Activity", icon: Activity },
+    { href: "/dashboard/writing", label: "Writing", icon: PenLine },
+    { href: "/dashboard/lab", label: "Lab", icon: FlaskConical },
+    { href: "/dashboard/research", label: "Research", icon: BookOpen },
+    { href: "/dashboard/ai-studio", label: "AI Studio", icon: Sparkles },
+    { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
+    { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
+  ]},
+  { label: "Knowledge & Career", items: [
+    { href: "/dashboard/experience", label: "Experience", icon: FileText },
+    { href: "/dashboard/education", label: "Education", icon: GraduationCap },
+    { href: "/dashboard/skills", label: "Skills", icon: Wrench },
+    { href: "/dashboard/achievements", label: "Achievements", icon: Award },
+  ]},
+  { label: "Platform", items: [
+    { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
+    { href: "/dashboard/settings", label: "Settings", icon: Settings },
+  ]},
 ];
 
 const comingSoon: { label: string; icon: LucideIcon }[] = [
   { label: "Resume Studio", icon: FileText },
-  { label: "Writing", icon: PenLine },
-  { label: "Lab", icon: FlaskConical },
   { label: "Signals", icon: Radio },
 ];
 
@@ -80,33 +95,40 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   // Only link to /super-admin when the session already says this user is
   // a super-admin; the page itself still lets the server decide (403).
-  const navItems: NavItem[] = isSuperAdmin(user.roles)
-    ? [...nav, { href: "/super-admin", label: "Super admin", icon: ShieldCheck }]
-    : nav;
+  const groups: NavGroup[] = isSuperAdmin(user.roles)
+    ? [...navGroups, { label: "Platform", items: [{ href: "/super-admin", label: "Super admin", icon: ShieldCheck }] }]
+    : navGroups;
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
+    <div className="admin-shell min-h-screen font-sans lg:grid lg:grid-cols-[256px_1fr]">
       {/* Sidebar (top bar + horizontal nav on small screens) */}
-      <aside className="border-b border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between px-5 py-4">
+      <aside className="border-b border-line bg-[#0c0e14] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
+        <div className="flex h-16 items-center justify-between border-b border-[#1f2430] px-5">
           <Logo href="/dashboard" />
-          <span className="badge lg:hidden">Dashboard</span>
+          <span className="rounded border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-sky-400">Admin</span>
         </div>
-        <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible lg:px-3">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(item.href) ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-2.5 rounded px-3 py-2 text-sm font-medium transition ${
-                isActive(item.href)
-                  ? "bg-accent-soft text-accent"
-                  : "text-muted hover:bg-bg hover:text-ink"
-              }`}
-            >
-              <item.icon size={16} aria-hidden />
-              {item.label}
-            </Link>
+        <nav aria-label="Dashboard" className="flex gap-4 overflow-x-auto px-2 py-3 text-xs lg:flex-col lg:gap-5 lg:overflow-y-auto lg:pb-4">
+          {groups.map((group) => (
+            <div key={group.label} className="flex shrink-0 gap-1 lg:flex-col">
+              <p className="mb-1 hidden px-3 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500 lg:block">
+                {group.label}
+              </p>
+              {group.items.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive(item.href) ? "page" : undefined}
+                  className={`flex shrink-0 items-center gap-2.5 rounded-md border px-3 py-1.5 font-medium transition-colors ${
+                    isActive(item.href)
+                      ? "border-sky-500/30 bg-sky-500/10 text-sky-400"
+                      : "border-transparent text-slate-400 hover:bg-[#141822] hover:text-slate-200"
+                  }`}
+                >
+                  <item.icon size={20} aria-hidden />
+                  {item.label}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="hidden px-3 pb-5 lg:mt-auto lg:block">
@@ -120,7 +142,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 aria-disabled="true"
                 className="flex cursor-not-allowed items-center gap-2.5 rounded px-3 py-1.5 text-sm text-faint"
               >
-                <m.icon size={15} aria-hidden />
+                <m.icon size={20} aria-hidden />
                 <span className="flex-1">{m.label}</span>
                 <span className="badge">Soon</span>
               </li>
@@ -130,17 +152,17 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg/95 px-5 py-3 backdrop-blur-sm sm:px-8">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-[#10121a]/95 px-5 py-3 sm:px-8">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">@{user.username}</p>
             <p className="truncate font-mono text-xs text-muted">/u/{user.username}</p>
           </div>
-          <ThemeToggle />
+          <span className="badge hidden sm:inline-flex">Admin panel</span>
           <button type="button" onClick={() => void logout()} className="btn-ghost px-3.5 py-2">
-            <LogOut size={15} aria-hidden /> Log out
+            <LogOut size={20} aria-hidden /> Log out
           </button>
         </header>
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-8 sm:py-10">{children}</main>
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">{children}</main>
       </div>
     </div>
   );

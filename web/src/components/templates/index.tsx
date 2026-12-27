@@ -5,6 +5,7 @@ import { MinimalDeveloperTemplate } from "./minimal-developer";
 import { EditorialTemplate } from "./editorial";
 import { TechnicalEngineerTemplate } from "./technical-engineer";
 import { ModernProfessionalTemplate } from "./modern-professional";
+import { OneaiosDeveloperTemplate } from "./oneaios-developer";
 
 /**
  * Template dispatcher (Phase 5).
@@ -38,6 +39,8 @@ export function TemplateRenderer({
         return <EditorialTemplate data={data} preview={preview} />;
       case "technical-engineer":
         return <TechnicalEngineerTemplate data={data} preview={preview} />;
+      case "oneaios-developer":
+        return <OneaiosDeveloperTemplate data={data} preview={preview} />;
       case "modern-professional":
         return <ModernProfessionalTemplate data={data} preview={preview} />;
       case "showcase-default":

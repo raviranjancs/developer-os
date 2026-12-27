@@ -120,7 +120,7 @@ export default function DashboardOverview() {
               className="card group p-6 transition hover:border-accent/50"
             >
               <div className="flex items-start justify-between">
-                <s.icon size={22} className="text-accent" aria-hidden />
+                <s.icon size={24} className="text-accent" aria-hidden />
                 <span className="badge">{me.counts[s.countKey]} added</span>
               </div>
               <h3 className="mt-4 font-serif text-2xl tracking-tight">{s.label}</h3>
@@ -133,7 +133,7 @@ export default function DashboardOverview() {
           ))}
           <Link href="/dashboard/inbox" className="card group p-6 transition hover:border-accent/50">
             <div className="flex items-start justify-between">
-              <Inbox size={22} className="text-accent" aria-hidden />
+              <Inbox size={24} className="text-accent" aria-hidden />
               <span className="badge">Live</span>
             </div>
             <h3 className="mt-4 font-serif text-2xl tracking-tight">Inbox</h3>
@@ -147,7 +147,7 @@ export default function DashboardOverview() {
           </Link>
           <Link href="/dashboard/ai-studio" className="card group p-6 transition hover:border-accent/50">
             <div className="flex items-start justify-between">
-              <Sparkles size={22} className="text-accent" aria-hidden />
+              <Sparkles size={24} className="text-accent" aria-hidden />
               <span className="badge">Live</span>
             </div>
             <h3 className="mt-4 font-serif text-2xl tracking-tight">AI Studio</h3>
@@ -163,7 +163,7 @@ export default function DashboardOverview() {
           </Link>
           <Link href="/dashboard/analytics" className="card group p-6 transition hover:border-accent/50">
             <div className="flex items-start justify-between">
-              <BarChart3 size={22} className="text-accent" aria-hidden />
+              <BarChart3 size={24} className="text-accent" aria-hidden />
               <span className="badge">Live</span>
             </div>
             <h3 className="mt-4 font-serif text-2xl tracking-tight">Analytics</h3>
@@ -176,16 +176,22 @@ export default function DashboardOverview() {
               <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
             </span>
           </Link>
-          <div className="rounded-xl border border-dashed border-line p-6" aria-disabled="true">
+          <div className="card p-6">
             <div className="flex items-start justify-between">
-              <Sparkles size={22} className="text-faint" aria-hidden />
-              <span className="badge">Coming soon</span>
+              <Sparkles size={24} className="text-accent" aria-hidden />
+              <span className="badge">New tabs</span>
             </div>
-            <h3 className="mt-4 font-serif text-2xl tracking-tight text-muted">More modules</h3>
+            <h3 className="mt-4 font-serif text-2xl tracking-tight">More modules</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Resume Studio, Writing, Lab, and Signals join this
-              dashboard as they ship.
+              Activity, Writing, Lab and Research now have their own tabs.
+              Resume Studio and Signals join as they ship.
             </p>
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-accent">
+              <Link href="/dashboard/activity">Activity</Link>
+              <Link href="/dashboard/writing">Writing</Link>
+              <Link href="/dashboard/lab">Lab</Link>
+              <Link href="/dashboard/research">Research</Link>
+            </div>
           </div>
         </div>
       </section>
