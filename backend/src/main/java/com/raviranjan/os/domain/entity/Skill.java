@@ -18,7 +18,7 @@ public class Skill extends BaseEntity {
     @JoinColumn(name = "category_id", nullable = false)
     private SkillCategory category;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100) // unique per owner (V10 index), not globally
     private String name;
 
     @Column(columnDefinition = "TEXT")

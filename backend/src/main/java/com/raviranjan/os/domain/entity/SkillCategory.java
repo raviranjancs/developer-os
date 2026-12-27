@@ -13,10 +13,10 @@ public class SkillCategory extends BaseEntity {
     @Column(name = "owner_id")
     private java.util.UUID ownerId;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100) // unique per owner (V10 index), not globally
     private String name;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100) // unique per owner (V10 index); service also suffixes on collision
     private String slug;
 
     @Column(columnDefinition = "TEXT")

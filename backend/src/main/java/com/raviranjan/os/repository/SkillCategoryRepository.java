@@ -13,4 +13,9 @@ public interface SkillCategoryRepository extends JpaRepository<SkillCategory, UU
     List<SkillCategory> findAllByOrderByDisplayOrderAsc();
     Optional<SkillCategory> findBySlug(String slug);
     boolean existsBySlug(String slug);
+
+    // Owner-scoped (Phase 3 /me API): a user's categories are their own rows.
+    Optional<SkillCategory> findByOwnerIdAndNameIgnoreCase(UUID ownerId, String name);
+    // Legacy platform-owner scope (public site / admin CMS)
+    List<SkillCategory> findByOwnerIdIsNullOrderByDisplayOrderAsc();
 }

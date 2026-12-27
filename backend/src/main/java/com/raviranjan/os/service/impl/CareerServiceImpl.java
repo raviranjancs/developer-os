@@ -71,7 +71,7 @@ public class CareerServiceImpl implements CareerService {
     @Transactional(readOnly = true)
     @Cacheable(value = "experiences")
     public List<ExperienceDto> getAllExperiences() {
-        return experienceRepository.findAllByOrderByStartDateDesc().stream().map(mapper::toDto).collect(Collectors.toList());
+        return experienceRepository.findByOwnerIdIsNullOrderByStartDateDesc().stream().map(mapper::toDto).collect(Collectors.toList());
     }
 
     @Override
@@ -145,7 +145,7 @@ public class CareerServiceImpl implements CareerService {
     @Transactional(readOnly = true)
     @Cacheable(value = "education")
     public List<EducationDto> getAllEducation() {
-        return educationRepository.findAllByOrderByStartDateDesc().stream().map(mapper::toDto).collect(Collectors.toList());
+        return educationRepository.findByOwnerIdIsNullOrderByStartDateDesc().stream().map(mapper::toDto).collect(Collectors.toList());
     }
 
     @Override
@@ -195,7 +195,7 @@ public class CareerServiceImpl implements CareerService {
     @Transactional(readOnly = true)
     @Cacheable(value = "achievements")
     public List<AchievementDto> getAllAchievements() {
-        return achievementRepository.findAllByOrderByDateDesc().stream().map(mapper::toDto).collect(Collectors.toList());
+        return achievementRepository.findByOwnerIdIsNullOrderByDateDesc().stream().map(mapper::toDto).collect(Collectors.toList());
     }
 
     @Override
@@ -246,7 +246,7 @@ public class CareerServiceImpl implements CareerService {
     @Transactional(readOnly = true)
     @Cacheable(value = "certifications")
     public List<CertificationDto> getAllCertifications() {
-        return certificationRepository.findAllByOrderByIssueDateDesc().stream().map(mapper::toDto).collect(Collectors.toList());
+        return certificationRepository.findByOwnerIdIsNullOrderByIssueDateDesc().stream().map(mapper::toDto).collect(Collectors.toList());
     }
 
     @Override

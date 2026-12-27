@@ -5,22 +5,23 @@ Shilp is a multi-user portfolio SaaS being built from
 Raviranjan Kumar. The original single-user portfolio design becomes
 **Template #1**; the platform around it is new.
 
-> **Status (2026-12-27): Phase 2 — multi-user backend foundation — complete
-> on branch `feat/phase2-multiuser-foundation`** (Phase 1 security baseline
-> merged to `main`). Registration/login/refresh, email verification and
-> password reset APIs, per-user ownership, and an owner-scoped
-> `/api/v1/me/profile` + `/api/v1/me/projects` API exist. The dashboard UI
-> (Phase 3) and public `/u/{username}` pages (Phase 4) are **not built yet**;
-> the public site still serves the single-owner portfolio. Auth email is
-> dev log-only until a provider (Resend) is wired in Phase 3 — no email is
-> actually sent yet.
+> **Status (2026-12-27): Phase 3 — landing, auth UI, and user dashboard —
+> complete on branch `feat/phase3-dashboard`** (Phases 1–2 merged to
+> `main`). The new Next.js app in `web/` provides the landing page,
+> signup/login/forgot/reset/verify flows, and a dashboard (overview with
+> real profile-completion + counts, Showcase profile/projects/social
+> links, experience, education, skills, achievements/certifications,
+> settings) wired to owner-scoped `/api/v1/me/**` APIs. Auth email sends
+> via Resend when `RESEND_API_KEY` + `SHILP_MAIL_FROM` are set, otherwise
+> it stays dev log-only and says so. Public `/u/{username}` pages are
+> Phase 4 — **not built yet**; user projects remain DRAFT until then.
 
 ## Product shape
 
 ```
- /                  public landing page (login / sign up)          [Phase 3]
- /signup, /login    account creation + email verification          [API done Phase 2; UI Phase 3]
- /dashboard         per-user dashboard, fill in details, no code   [Phase 3]
+ /                  public landing page (login / sign up)          [web/, Phase 3]
+ /signup, /login    account creation + email verification          [web/, Phase 3]
+ /dashboard         per-user dashboard, fill in details, no code   [web/, Phase 3]
  /u/{username}      public page, published data only, per template [Phase 4]
  /super-admin       platform owner: users, templates, billing      [Phase 5+]
 ```
@@ -44,10 +45,10 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 - **Backend:** Java 21, Spring Boot 3.3.4, Spring Security + JWT, Spring Data
   JPA, PostgreSQL, Redis, Flyway (present, currently disabled — see
   `docs/DATABASE_ARCHITECTURE.md`), Actuator, springdoc/OpenAPI.
-- **Frontend today:** static HTML/CSS/JS (`frontend/public/`) served by a small
-  Node server with Vercel API proxy/cache functions. There is no React/Next
-  app yet; landing/auth/dashboard will be a new Next.js + TypeScript app in
-  Phase 3, preserving the current design as Template #1.
+- **Frontend:** `web/` is the Shilp app (Next.js App Router + TypeScript +
+  Tailwind + Lucide): landing, auth, dashboard. `frontend/public/` remains
+  the static Template #1 site served by a small Node server with Vercel API
+  proxy/cache functions.
 
 ## Run locally
 
@@ -58,7 +59,8 @@ cp config.env.example .env   # fill in POSTGRES_PASSWORD at minimum
 docker compose up --build
 ```
 
-- Public site: http://localhost:3000
+- Shilp web app: `cd web && cp .env.example .env.local && npm install && npm run dev` → http://localhost:3000
+- Template #1 static site (compose): http://localhost:3000
 - Admin CMS: http://localhost:3000/admin
 - API / Swagger UI: http://localhost:8080/swagger-ui.html
 

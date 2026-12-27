@@ -59,6 +59,15 @@ app:
     mail:
       # Dev only: log raw auth tokens. NEVER enable in production.
       log-tokens: ${SHILP_AUTH_MAIL_LOG_TOKENS:false}
+  mail:
+    resend:
+      # Both must be set to send real auth email via Resend; otherwise the
+      # dev log-only mail service is used and no email is sent.
+      api-key: ${RESEND_API_KEY:}
+      from: ${SHILP_MAIL_FROM:}
+  web:
+    # Base URL of the web app, used for verify/reset links in auth email.
+    base-url: ${SHILP_WEB_BASE_URL:http://localhost:3000}
   security:
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8080}

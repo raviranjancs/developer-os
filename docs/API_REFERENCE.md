@@ -43,7 +43,9 @@ Everything not listed as public requires authentication (default-deny).
 | `GET /api/v1/auth/credential-metadata` | Admin only |
 | `POST /api/v1/auth/change-password` | User or admin; current password required; revokes refresh tokens |
 | `GET/PUT /api/v1/me/profile` | Own profile (`ROLE_USER`); created on first access |
-| `GET/POST /api/v1/me/projects`, `GET/PUT/DELETE /api/v1/me/projects/{id}` | Own projects only; cross-user id = 404; always DRAFT in Phase 2 |
+| `GET/POST /api/v1/me/projects`, `GET/PUT/DELETE /api/v1/me/projects/{id}` | Own projects only; cross-user id = 404; always DRAFT until Phase 4 |
+| `GET/PATCH /api/v1/me` | Account summary (username, email, displayName, roles, emailVerified, profileCompletionPercent, counts) / update displayName |
+| `GET/POST /api/v1/me/{experiences,education,skills,achievements,certifications,social-links}` + `GET/PUT/DELETE …/{id}` | Own content only; cross-user id = 404; PUT = full replacement; dates `yyyy-MM-dd` |
 
 ## Admin (`SUPER_ADMIN` / `ADMIN` role required)
 
@@ -58,9 +60,7 @@ cleanup), `notifications` (+ SSE stream, unread count), `integrations`
 
 ## Planned multi-user API (Phase 2–4, not built yet)
 
-- Remaining user-scoped dashboard CRUD: `/api/v1/me/experiences`, skills,
-  education, achievements, social links, media (Phase 3). Draft +
-  `POST /api/v1/me/portfolio/publish|unpublish`,
+- Media library CRUD; draft + `POST /api/v1/me/portfolio/publish|unpublish`,
   `GET /api/v1/me/portfolio/preview` (Phase 4).
 - Public: `GET /api/v1/public/u/{username}` (published snapshot only) and
   the HTML route `/u/{username}` with SEO/OG metadata.

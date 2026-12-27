@@ -123,7 +123,7 @@ public class SecurityConfig {
                 auth.requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN");
                 // User-scoped dashboard API: platform users only. The admin
                 // account manages legacy content via /api/admin/**.
-                auth.requestMatchers("/api/v1/me/**").hasRole("USER");
+                auth.requestMatchers("/api/v1/me", "/api/v1/me/**").hasRole("USER");
                 // Default-deny: anything not explicitly public above needs authentication.
                 auth.anyRequest().authenticated();
             });

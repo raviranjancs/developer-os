@@ -1,0 +1,325 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { collectionApi, compact, type Entity } from "@/lib/api";
+import { Alert, Spinner } from "./ui";
+
+export interface FieldDef {
+  key: string;
+  label: string;
+  type?: "text" | "textarea" | "url" | "date" | "number" | "checkbox" | "select";
+  options?: string[];
+  placeholder?: string;
+  required?: boolean;
+  hint?: string;
+  /** Render at half width on wider screens. */
+  half?: boolean;
+}
+
+interface Props {
+  segment: string;
+  title: string;
+  description: string;
+  fields: FieldDef[];
+  /** Field shown as the item heading, with optional fallbacks. */
+  titleKeys: string[];
+  subtitleKeys?: string[];
+  addLabel: string;
+  emptyText: string;
+}
+
+type Draft = Record<string, string | boolean>;
+
+function toDraft(item: Entity | null, fields: FieldDef[]): Draft {
+  const draft: Draft = {};
+  for (const f of fields) {
+    const v = item?.[f.key];
+    draft[f.key] =
+      f.type === "checkbox" ? Boolean(v) : v === null || v === undefined ? "" : String(v).slice(0, f.type === "date" ? 10 : undefined);
+  }
+  return draft;
+}
+
+function toBody(draft: Draft, fields: FieldDef[]): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  for (const f of fields) {
+    const v = draft[f.key];
+    if (f.type === "checkbox") body[f.key] = Boolean(v);
+    else if (f.type === "number") body[f.key] = v === "" ? "" : Number(v);
+    else body[f.key] = typeof v === "string" ? v.trim() : v;
+  }
+  return compact(body); // send only filled fields
+}
+
+function pick(item: Entity, keys: string[]): string {
+  for (const k of keys) {
+    const v = item[k];
+    if (typeof v === "string" && v.trim()) return v;
+    if (typeof v === "number") return String(v);
+  }
+  return "Untitled";
+}
+
+export function CrudSection({
+  segment,
+  title,
+  description,
+  fields,
+  titleKeys,
+  subtitleKeys = [],
+  addLabel,
+  emptyText,
+}: Props) {
+  const api = collectionApi<Entity>(segment);
+  const [items, setItems] = useState<Entity[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Entity | "new" | null>(null);
+  const [draft, setDraft] = useState<Draft>({});
+  const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<Entity | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await api.list();
+      setItems(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (e) {
+      setItems([]);
+      setError(e instanceof Error ? e.message : "Could not load this section.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segment]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function openEditor(item: Entity | "new") {
+    setEditing(item);
+    setDraft(toDraft(item === "new" ? null : item, fields));
+    setNotice(null);
+    setError(null);
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const body = toBody(draft, fields);
+      if (editing === "new") await api.create(body);
+      else if (editing?.id !== undefined) await api.update(editing.id, body);
+      setEditing(null);
+      setNotice(editing === "new" ? "Added." : "Changes saved.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onDelete() {
+    if (!confirmDelete || confirmDelete.id === undefined) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await api.remove(confirmDelete.id);
+      setConfirmDelete(null);
+      setNotice("Deleted.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <section aria-label={title}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-2xl tracking-tight">{title}</h2>
+          <p className="mt-1 max-w-lg text-sm leading-relaxed text-muted">{description}</p>
+        </div>
+        {editing === null && (
+          <button type="button" className="btn-primary px-4 py-2" onClick={() => openEditor("new")}>
+            <Plus size={16} aria-hidden /> {addLabel}
+          </button>
+        )}
+      </div>
+
+      <div className="mt-4 space-y-3">
+        {error && <Alert kind="error">{error}</Alert>}
+        {notice && !error && <Alert kind="success">{notice}</Alert>}
+      </div>
+
+      {editing !== null && (
+        <form onSubmit={onSubmit} className="card mt-5 p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-serif text-xl">
+              {editing === "new" ? addLabel : `Edit ${pick(editing, titleKeys)}`}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              aria-label="Close form"
+              className="rounded p-1.5 text-muted transition hover:text-ink"
+            >
+              <X size={18} aria-hidden />
+            </button>
+          </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {fields.map((f) => {
+              const id = `${segment}-${f.key}`;
+              const value = draft[f.key];
+              return (
+                <div key={f.key} className={f.half ? "" : "sm:col-span-2"}>
+                  {f.type === "checkbox" ? (
+                    <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5 pt-6 text-sm font-medium">
+                      <input
+                        id={id}
+                        type="checkbox"
+                        checked={Boolean(value)}
+                        onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.checked }))}
+                        className="h-4 w-4 accent-[rgb(var(--accent))]"
+                      />
+                      {f.label}
+                    </label>
+                  ) : (
+                    <>
+                      <label className="label" htmlFor={id}>
+                        {f.label}
+                        {f.required && <span className="text-accent"> *</span>}
+                      </label>
+                      {f.type === "textarea" ? (
+                        <textarea
+                          id={id}
+                          rows={4}
+                          required={f.required}
+                          placeholder={f.placeholder}
+                          value={String(value ?? "")}
+                          onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                          className="input resize-y"
+                        />
+                      ) : f.type === "select" ? (
+                        <select
+                          id={id}
+                          required={f.required}
+                          value={String(value ?? "")}
+                          onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                          className="input"
+                        >
+                          <option value="">Select…</option>
+                          {f.options?.map((o) => (
+                            <option key={o} value={o}>{o}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id={id}
+                          type={f.type ?? "text"}
+                          required={f.required}
+                          placeholder={f.placeholder}
+                          value={String(value ?? "")}
+                          onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+                          className="input"
+                        />
+                      )}
+                      {f.hint && <p className="mt-1.5 text-xs text-faint">{f.hint}</p>}
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-6 flex gap-2.5">
+            <button type="submit" className="btn-primary" disabled={saving}>
+              {saving ? "Saving…" : editing === "new" ? addLabel : "Save changes"}
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => setEditing(null)} disabled={saving}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="mt-5">
+        {items === null ? (
+          <Spinner label={`Loading ${title.toLowerCase()}…`} />
+        ) : items.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-line px-5 py-8 text-center text-sm text-muted">
+            {emptyText}
+          </div>
+        ) : (
+          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+            {items.map((item, i) => {
+              const subtitle = subtitleKeys
+                .map((k) => item[k])
+                .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+                .join(" · ");
+              return (
+                <li key={String(item.id ?? i)} className="flex items-start justify-between gap-4 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{pick(item, titleKeys)}</p>
+                    {subtitle && <p className="mt-0.5 truncate text-sm text-muted">{subtitle}</p>}
+                    {typeof item.displayOrder === "number" && (
+                      <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-faint">
+                        Order {item.displayOrder}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditor(item)}
+                      aria-label={`Edit ${pick(item, titleKeys)}`}
+                      className="inline-flex items-center gap-1.5 rounded border border-line px-3 py-1.5 text-[13px] font-medium transition hover:border-faint"
+                    >
+                      <Pencil size={13} aria-hidden /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(item)}
+                      aria-label={`Delete ${pick(item, titleKeys)}`}
+                      className="inline-flex items-center gap-1.5 rounded border border-line px-3 py-1.5 text-[13px] font-medium text-danger transition hover:border-danger/50"
+                    >
+                      <Trash2 size={13} aria-hidden /> Delete
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-title"
+        >
+          <div className="card w-full max-w-sm p-6">
+            <h3 id="delete-title" className="font-serif text-xl">Delete this entry?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              “{pick(confirmDelete, titleKeys)}” will be permanently removed. This cannot be undone.
+            </p>
+            <div className="mt-6 flex justify-end gap-2.5">
+              <button type="button" className="btn-ghost" onClick={() => setConfirmDelete(null)} disabled={deleting}>
+                Keep it
+              </button>
+              <button type="button" className="btn-danger" onClick={onDelete} disabled={deleting}>
+                {deleting ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
