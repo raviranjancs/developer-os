@@ -8,7 +8,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Globe,
   Rocket,
 } from "lucide-react";
 import { ApiError, portfolioApi, type PortfolioStatus } from "@/lib/api";
@@ -64,7 +63,7 @@ export function PublishControls() {
       setStatus(next);
       setNotice(
         kind === "publish"
-          ? `Published. Your Showcase is live at ${next.publicUrl}.`
+          ? `Published. Your public page is live at ${next.publicUrl}.`
           : "Unpublished. Your public page is offline; your draft is untouched.",
       );
     } catch (err) {
@@ -77,8 +76,8 @@ export function PublishControls() {
           err instanceof Error
             ? err.message
             : kind === "publish"
-              ? "Could not publish your Showcase."
-              : "Could not unpublish your Showcase.",
+              ? "Could not publish your page."
+              : "Could not unpublish your page.",
         );
       }
     } finally {
@@ -197,9 +196,6 @@ export function PublishControls() {
                 {busy === "unpublish" ? "Unpublishing…" : "Unpublish"}
               </button>
             )}
-            <span className="ml-auto hidden items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-faint sm:inline-flex">
-              <Globe size={12} aria-hidden /> {status.templateKey}
-            </span>
           </div>
         </>
       ) : (

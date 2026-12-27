@@ -19,12 +19,15 @@ import {
 import { ModuleSections, countModuleSections } from "./module-sections";
 
 /**
- * OneAIOS Developer (free, Phase 9) — inspired by the owner's legacy
- * oneaios.vercel.app portfolio: dark developer panels, numbered mono
- * sections (01 · Identity …), terminal motif, dense stat readouts.
- * Every number shown is counted from the published snapshot itself —
- * no external GitHub/LeetCode figures are invented, and sections with
- * no data are omitted.
+ * Phase 12: THE public panel — clone of the legacy raviranjan-os public
+ * page (frontend/public/index.html): status/terminal strip, hero,
+ * 01 Identity / 02 Core Tech Matrix / 03 Availability bento, Featured
+ * Projects, Developer Activity, Internships/Experience & Credentials,
+ * then Contribution Stories, DSA, Research, Lab, Writing, contact.
+ * One design for every user; the snapshot's old templateKey/theme are
+ * ignored. Every number is counted from the published snapshot itself
+ * — no external GitHub/LeetCode figures are invented, and sections
+ * with no data are omitted.
  */
 
 function Section({
@@ -40,7 +43,7 @@ function Section({
 }) {
   return (
     <section aria-label={title} className="scroll-mt-24">
-      <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400">
+      <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400">
         {index} · {label}
       </p>
       <h2 className="mt-2 font-heading text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
@@ -53,7 +56,7 @@ function Section({
 
 function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-[10px] border border-[#232938] bg-[#161924] p-5 ${className}`}>
+    <div className={`rounded-[10px] border border-[#232938] bg-[#141421] p-5 ${className}`}>
       {children}
     </div>
   );
@@ -98,10 +101,10 @@ export function OneaiosDeveloperTemplate({
     experiences.length + education.length + achievements.length + certifications.length > 0;
 
   return (
-    <div className="dark -mx-5 -my-8 bg-[#10121a] px-5 py-8 font-body text-slate-200 sm:-mx-8 sm:-my-10 sm:px-8 sm:py-10">
+    <div className="dark -mx-5 -my-8 bg-[#0a0a12] px-5 py-8 font-body text-slate-200 sm:-mx-8 sm:-my-10 sm:px-8 sm:py-10">
       {/* Terminal strip */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] border border-[#232938] bg-[#131620] px-4 py-2.5 font-mono text-xs text-slate-400">
-        <span className="text-sky-400">$</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] border border-[#232938] bg-[#0f0f1a] px-4 py-2.5 font-mono text-xs text-slate-400">
+        <span className="text-indigo-400">$</span>
         <span>whoami</span>
         <span aria-hidden className="text-slate-600">|</span>
         <span className="text-slate-200">@{data.username}</span>
@@ -117,21 +120,29 @@ export function OneaiosDeveloperTemplate({
       <header className="mt-10 flex flex-wrap items-start gap-6">
         <Avatar data={data} className="h-24 w-24 rounded-[10px] text-3xl" />
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400">
-            @{data.username} · Showcase
+          <p className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden />
+            {name} · @{data.username}
           </p>
-          <h1 className="mt-2 font-heading text-4xl font-bold tracking-tight text-slate-50 sm:text-5xl">
-            {name}
+          <h1 className="mt-4 font-heading text-4xl font-bold tracking-tight text-slate-50 sm:text-5xl">
+            {profile.headline?.trim() || name}
+            <span aria-hidden className="ml-0.5 text-indigo-400">|</span>
           </h1>
-          {profile.headline && (
-            <p className="mt-3 max-w-2xl text-lg leading-relaxed text-slate-300">
-              {profile.headline}
+          {profile.bio && (
+            <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-slate-300">
+              {profile.bio}
             </p>
           )}
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <a
+              href="#projects"
+              className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 font-sans text-sm font-semibold text-white transition hover:bg-indigo-500"
+            >
+              View Projects
+            </a>
+            <a
               href="#contact"
-              className="inline-flex items-center gap-2 rounded-md bg-sky-500 px-5 py-2.5 font-sans text-sm font-semibold text-sky-950 transition hover:bg-sky-400"
+              className="inline-flex items-center gap-2 rounded-md border border-[#232938] bg-[#1f2430] px-5 py-2.5 font-sans text-sm font-semibold text-slate-100 transition hover:border-indigo-500/40"
             >
               Contact
             </a>
@@ -144,7 +155,7 @@ export function OneaiosDeveloperTemplate({
       {/* 01 Identity / 02 Core tech / 03 Availability */}
       <div className="mt-12 grid gap-4 md:grid-cols-3">
         <Panel>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400">
             {next()} · Identity
           </p>
           {profile.bio ? (
@@ -161,7 +172,7 @@ export function OneaiosDeveloperTemplate({
           )}
         </Panel>
         <Panel>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400">
             {next()} · Core Tech Matrix
           </p>
           {topSkills.length > 0 ? (
@@ -180,7 +191,7 @@ export function OneaiosDeveloperTemplate({
           )}
         </Panel>
         <Panel>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400">
             {next()} · Availability
           </p>
           <p className="mt-3 text-sm leading-relaxed text-slate-300">
@@ -191,7 +202,7 @@ export function OneaiosDeveloperTemplate({
           {profile.email && (
             <a
               href={`mailto:${profile.email}`}
-              className="mt-2 block break-all font-mono text-xs text-sky-400 hover:text-sky-300"
+              className="mt-2 block break-all font-mono text-xs text-indigo-400 hover:text-indigo-300"
             >
               {profile.email}
             </a>
@@ -199,33 +210,15 @@ export function OneaiosDeveloperTemplate({
         </Panel>
       </div>
 
-      {/* Developer activity — snapshot counts */}
-      {stats.length > 0 && (
-        <div className="mt-12">
-          <Section index={next()} label="Developer Activity" title="Proof of work, counted">
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[#232938] bg-[#232938] sm:grid-cols-3 lg:grid-cols-5">
-              {stats.map(([label, value]) => (
-                <div key={label} className="bg-[#161924] px-5 py-4">
-                  <dd className="font-mono text-3xl font-semibold text-slate-50">{value}</dd>
-                  <dt className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                    {label}
-                  </dt>
-                </div>
-              ))}
-            </dl>
-          </Section>
-        </div>
-      )}
-
       <div className="mt-14 space-y-14">
         {projects.length > 0 && (
-          <Section index={next()} label="Production Builds" title="Featured Projects">
+          <div id="projects" className="scroll-mt-24"><Section index={next()} label="Production Builds" title="Featured Projects">
             <div className="grid gap-4 sm:grid-cols-2">
               {projects.map((project) => (
                 <Panel key={`${project.title}-${project.displayOrder}`} className="flex flex-col">
                   <div className="flex items-center gap-2">
                     {project.category && (
-                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-sky-400">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-indigo-400">
                         {project.category}
                       </span>
                     )}
@@ -249,8 +242,27 @@ export function OneaiosDeveloperTemplate({
                 </Panel>
               ))}
             </div>
-          </Section>
+          </Section></div>
         )}
+
+      {/* Developer activity — snapshot counts */}
+      {stats.length > 0 && (
+        <div id="activity" className="scroll-mt-24">
+          <Section index={next()} label="Live Coding & Repository Metrics" title="Developer Activity">
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[#232938] bg-[#232938] sm:grid-cols-3 lg:grid-cols-5">
+              {stats.map(([label, value]) => (
+                <div key={label} className="bg-[#141421] px-5 py-4">
+                  <dd className="font-mono text-3xl font-semibold text-slate-50">{value}</dd>
+                  <dt className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+                    {label}
+                  </dt>
+                </div>
+              ))}
+            </dl>
+          </Section>
+        </div>
+      )}
+
 
         {skillGroups.length > 0 && (
           <Section index={next()} label="Core Tech" title="Skills">
@@ -265,7 +277,7 @@ export function OneaiosDeveloperTemplate({
                       <li key={skill.name} className="flex items-baseline justify-between gap-3">
                         <span className="text-sm font-medium text-slate-100">{skill.name}</span>
                         {skill.proficiency > 0 && (
-                          <span className="font-mono text-xs text-sky-400">
+                          <span className="font-mono text-xs text-indigo-400">
                             {Math.min(100, Math.round(skill.proficiency))}%
                           </span>
                         )}
@@ -279,17 +291,18 @@ export function OneaiosDeveloperTemplate({
         )}
 
         {hasCredentials && (
+          <div id="experience" className="scroll-mt-24">
           <Section
             index={next()}
-            label="Verified Record"
-            title="Experience & Credentials"
+            label="Neon DB Verified"
+            title="Internships, Experience & Credentials"
           >
             <div className="space-y-4">
               {experiences.map((job) => (
                 <Panel key={`${job.company}-${job.role}-${job.displayOrder}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="inline-flex items-center gap-2 font-heading text-base font-semibold text-slate-50">
-                      <Briefcase size={20} aria-hidden className="text-sky-400" />
+                      <Briefcase size={20} aria-hidden className="text-indigo-400" />
                       {job.role} · {job.company}
                     </h3>
                     <span className="font-mono text-xs text-slate-400">
@@ -307,7 +320,7 @@ export function OneaiosDeveloperTemplate({
               {education.map((edu) => (
                 <Panel key={`${edu.institution}-${edu.displayOrder}`}>
                   <h3 className="inline-flex items-center gap-2 font-heading text-base font-semibold text-slate-50">
-                    <GraduationCap size={20} aria-hidden className="text-sky-400" />
+                    <GraduationCap size={20} aria-hidden className="text-indigo-400" />
                     {edu.institution}
                   </h3>
                   <p className="mt-1 text-sm text-slate-400">
@@ -335,7 +348,7 @@ export function OneaiosDeveloperTemplate({
                           href={safeUrl(a.proofUrl) ?? undefined}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 inline-block font-mono text-xs text-sky-400 hover:text-sky-300"
+                          className="mt-2 inline-block font-mono text-xs text-indigo-400 hover:text-indigo-300"
                         >
                           Proof ↗
                         </a>
@@ -355,7 +368,7 @@ export function OneaiosDeveloperTemplate({
                           href={safeUrl(c.credentialUrl) ?? undefined}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 inline-block font-mono text-xs text-sky-400 hover:text-sky-300"
+                          className="mt-2 inline-block font-mono text-xs text-indigo-400 hover:text-indigo-300"
                         >
                           Credential ↗
                         </a>
@@ -366,18 +379,19 @@ export function OneaiosDeveloperTemplate({
               )}
             </div>
           </Section>
+          </div>
         )}
-
-        {/* Phase 10 modules: Writing, Lab, Research, DSA, Stories, profiles.
+        {/* Module sections: Writing, Lab, Research, DSA, Stories, profiles.
             Numbering continues from the sections above; the contact index
             skips however many module sections actually render. */}
         <ModuleSections data={data} variant="oneaios" startIndex={n} />
 
         <ContactSection
+          heading="Let's Connect"
           data={data}
           preview={preview}
           eyebrow={`${String(n + countModuleSections(data) + 1).padStart(2, "0")} · Contact`}
-          eyebrowClassName="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400"
+          eyebrowClassName="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400"
           headingClassName="mt-2 font-heading text-3xl font-semibold tracking-tight text-slate-50"
         />
       </div>

@@ -7,7 +7,7 @@ export default function AchievementsPage() {
   return (
     <div className="space-y-14">
       <PageHeading
-        eyebrow="Showcase"
+        eyebrow="Admin Panel"
         title="Achievements & certifications"
         description="Awards, honors, and credentials — the receipts behind the story."
       />

@@ -16,9 +16,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   ),
-  title: { default: "Shilp — Craft your proof of work", template: "%s · Shilp" },
+  title: { default: "Shilp — Your developer portfolio", template: "%s · Shilp" },
   description:
-    "Shilp turns your projects, experience, and achievements into a public page under your own name — starting with Showcase, your portfolio module.",
+    "Sign up, fill in your admin panel, and publish your public portfolio page at /u/your-username.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

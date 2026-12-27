@@ -7,13 +7,13 @@ export default function SkillsPage() {
   return (
     <div className="space-y-10">
       <PageHeading
-        eyebrow="Showcase"
-        title="Skills"
+        eyebrow="Admin Panel"
+        title="Skills Matrix"
         description="Tools and crafts, grouped by category. Rate proficiency honestly — your projects are the evidence."
       />
       <CrudSection
         segment="skills"
-        title="Skills"
+        title="Skills Matrix"
         description="Languages, frameworks, platforms, and practices."
         addLabel="Add skill"
         emptyText="No skills yet. Add the tools you reach for most."

@@ -71,9 +71,9 @@ export default function SettingsPage() {
   return (
     <div className="space-y-12">
       <PageHeading
-        eyebrow="Account"
-        title="Settings"
-        description="Your account identity and security. Profile content lives in Showcase."
+        eyebrow="Admin Panel"
+        title="Site Settings"
+        description="Your account identity and security. Profile content lives in Profile & Bio."
       />
 
       <section className="card p-6" aria-label="Account summary">

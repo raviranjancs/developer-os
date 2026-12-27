@@ -3,37 +3,49 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
-  Award,
-  BarChart3,
+  Binary,
+  BookOpen,
   Briefcase,
-  FileText,
+  Code,
+  Cpu,
+  FlaskConical,
+  FolderKanban,
+  GitFork,
   GraduationCap,
-  Inbox,
+  Mail,
   MailWarning,
-  Sparkles,
-  Wrench,
+  PenTool,
+  ShieldCheck,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import { meApi, type Me } from "@/lib/api";
-import { Alert, PageHeading, Spinner } from "@/components/ui";
+import { Alert, Spinner } from "@/components/ui";
 import { PublishControls } from "@/components/publish-controls";
-import { PortfolioProjects } from "@/components/portfolio-projects";
 
-const sections: { href: string; label: string; icon: LucideIcon; countKey: keyof Me["counts"]; blurb: string }[] = [
-  { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase, countKey: "projects", blurb: "Profile and projects — the heart of your page." },
-  { href: "/dashboard/experience", label: "Experience", icon: FileText, countKey: "experiences", blurb: "Roles you have held and what you did in them." },
-  { href: "/dashboard/education", label: "Education", icon: GraduationCap, countKey: "education", blurb: "Institutions, degrees, and fields of study." },
-  { href: "/dashboard/skills", label: "Skills", icon: Wrench, countKey: "skills", blurb: "Tools and crafts, grouped by category." },
-  { href: "/dashboard/achievements", label: "Achievements", icon: Award, countKey: "achievements", blurb: "Awards and certifications that back the story." },
-];
+/**
+ * Dashboard home — clone of the legacy admin panel's dashboard view
+ * (frontend/public/admin_cms.html "Platform Executive Telemetry"):
+ * same heading, same stat-card grid. Every number is a real count of
+ * the signed-in user's own content from /me; legacy cards with no
+ * per-user data source (GitHub commits, LeetCode solved, AI queries…)
+ * are replaced by the user's actual module counts, never invented.
+ */
+
+interface StatCard {
+  label: string;
+  value: number | string;
+  hint: string;
+  href: string;
+  icon: LucideIcon;
+  iconClassName: string;
+  valueClassName?: string;
+  hoverClassName: string;
+}
 
 export default function DashboardOverview() {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Remount the default PublishControls after portfolio-card actions so
-  // its status never disagrees with the Projects cards above.
-  const [publishKey, setPublishKey] = useState(0);
 
   useEffect(() => {
     meApi
@@ -45,30 +57,145 @@ export default function DashboardOverview() {
   }, []);
 
   if (error) return <Alert kind="error">{error}</Alert>;
-  if (!me) return <Spinner label="Loading your overview…" />;
+  if (!me) return <Spinner label="Loading your dashboard…" />;
 
   const percent = Math.max(0, Math.min(100, Math.round(me.profileCompletionPercent ?? 0)));
-  const name = me.displayName?.trim() || me.username;
+  const c = me.counts;
+
+  const cards: StatCard[] = [
+    {
+      label: "Total Projects",
+      value: c.projects,
+      hint: "Production builds on your page",
+      href: "/dashboard/showcase#projects",
+      icon: FolderKanban,
+      iconClassName: "text-indigo-400",
+      hoverClassName: "hover:border-indigo-500/30",
+    },
+    {
+      label: "Skills Matrix",
+      value: c.skills,
+      hint: "Core tech capabilities",
+      href: "/dashboard/skills",
+      icon: Cpu,
+      iconClassName: "text-indigo-400",
+      hoverClassName: "hover:border-indigo-500/30",
+    },
+    {
+      label: "Internships & Career",
+      value: c.experiences,
+      hint: "Roles on your timeline",
+      href: "/dashboard/experience",
+      icon: Briefcase,
+      iconClassName: "text-emerald-400",
+      hoverClassName: "hover:border-emerald-500/30",
+    },
+    {
+      label: "Education",
+      value: c.education,
+      hint: "Degrees & institutions",
+      href: "/dashboard/education",
+      icon: GraduationCap,
+      iconClassName: "text-amber-400",
+      hoverClassName: "hover:border-amber-500/30",
+    },
+    {
+      label: "Achievements & Certs",
+      value: c.achievements + c.certifications,
+      hint: `${c.achievements} achievements · ${c.certifications} certifications`,
+      href: "/dashboard/achievements",
+      icon: Trophy,
+      iconClassName: "text-amber-500",
+      hoverClassName: "hover:border-amber-500/30",
+    },
+    {
+      label: "Technical Writing",
+      value: c.articles ?? 0,
+      hint: "Engineering notes & articles",
+      href: "/dashboard/writing",
+      icon: PenTool,
+      iconClassName: "text-indigo-400",
+      hoverClassName: "hover:border-indigo-500/30",
+    },
+    {
+      label: "Engineering Lab",
+      value: c.labExperiments ?? 0,
+      hint: "Experiments & prototypes",
+      href: "/dashboard/lab",
+      icon: FlaskConical,
+      iconClassName: "text-purple-400",
+      hoverClassName: "hover:border-purple-500/30",
+    },
+    {
+      label: "Research Papers",
+      value: c.research ?? 0,
+      hint: "Investigations & papers",
+      href: "/dashboard/research",
+      icon: BookOpen,
+      iconClassName: "text-indigo-400",
+      hoverClassName: "hover:border-indigo-500/30",
+    },
+    {
+      label: "DSA Notes Repo",
+      value: c.dsaProblems ?? 0,
+      hint: "Problems tracked with notes",
+      href: "/dashboard/dsa",
+      icon: Binary,
+      iconClassName: "text-amber-400",
+      hoverClassName: "hover:border-amber-500/30",
+    },
+    {
+      label: "Contribution Stories",
+      value: c.stories ?? 0,
+      hint: "Why you contributed",
+      href: "/dashboard/stories",
+      icon: GitFork,
+      iconClassName: "text-emerald-400",
+      hoverClassName: "hover:border-emerald-500/30",
+    },
+    {
+      label: "Social Links",
+      value: c.socialLinks,
+      hint: "Connected public profiles",
+      href: "/dashboard/showcase",
+      icon: Code,
+      iconClassName: "text-indigo-400",
+      hoverClassName: "hover:border-indigo-500/30",
+    },
+    {
+      label: "Profile Completion",
+      value: `${percent}%`,
+      hint: "Across all sections",
+      href: "/dashboard/showcase",
+      icon: ShieldCheck,
+      iconClassName: "text-emerald-400",
+      valueClassName: "text-emerald-400",
+      hoverClassName: "hover:border-emerald-500/30",
+    },
+  ];
 
   return (
-    <div className="space-y-10">
-      <PageHeading
-        eyebrow="Overview"
-        title={`Welcome, ${name}.`}
-        description="This is your workshop. Everything you enter here is saved to your account; publish it under your username when it is ready for the world."
-      />
-
-      <PortfolioProjects
-        username={me.username}
-        onPortfoliosChanged={() => setPublishKey((k) => k + 1)}
-      />
+    <div className="space-y-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#232938] pb-4 md:flex-row md:items-center">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-100">
+            Platform Executive Telemetry
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-400">
+            Aggregated metrics from your CMS content. Public page:{" "}
+            <Link href={`/u/${me.username}`} className="font-mono text-indigo-400 hover:text-indigo-300">
+              /u/{me.username}
+            </Link>
+          </p>
+        </div>
+      </div>
 
       {!me.emailVerified && (
-        <div className="flex items-start gap-3 rounded-xl border border-accent/40 bg-accent-soft px-5 py-4">
-          <MailWarning size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-4">
+          <MailWarning size={18} className="mt-0.5 shrink-0 text-amber-400" aria-hidden />
           <div className="text-sm leading-relaxed">
-            <p className="font-semibold">Verify your email</p>
-            <p className="mt-0.5 text-muted">
+            <p className="font-semibold text-slate-100">Verify your email</p>
+            <p className="mt-0.5 text-slate-400">
               We sent a verification link to {me.email}. Verifying keeps your
               account recoverable.
             </p>
@@ -76,137 +203,47 @@ export default function DashboardOverview() {
         </div>
       )}
 
-      <section className="card p-6" aria-label="Profile completion">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-serif text-2xl tracking-tight">Profile completion</h2>
-          <p className="font-mono text-sm text-accent">{percent}%</p>
-        </div>
-        <div
-          className="mt-4 h-2 overflow-hidden rounded-full bg-line"
-          role="progressbar"
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Profile completion"
-        >
-          <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${percent}%` }} />
-        </div>
-        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-          {(
-            [
-              ["Projects", me.counts.projects],
-              ["Experience", me.counts.experiences],
-              ["Education", me.counts.education],
-              ["Skills", me.counts.skills],
-              ["Achievements", me.counts.achievements],
-              ["Certifications", me.counts.certifications],
-              ["Social links", me.counts.socialLinks],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt className="font-mono text-[11px] uppercase tracking-wider text-faint">{label}</dt>
-              <dd className="mt-1 font-serif text-3xl leading-none">{value}</dd>
+      {/* Stat cards grid — legacy admin dashboard */}
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4 xl:grid-cols-6">
+        {cards.map((card) => (
+          <Link
+            key={card.label}
+            href={card.href}
+            className={`rounded-xl border border-[#232938] bg-[#161924] p-3.5 transition-all ${card.hoverClassName}`}
+          >
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span>{card.label}</span>
+              <card.icon size={16} aria-hidden className={card.iconClassName} />
             </div>
-          ))}
-          <div>
-            <dt className="font-mono text-[11px] uppercase tracking-wider text-faint">Public page</dt>
-            <dd className="mt-1 font-mono text-sm text-muted">/u/{me.username}</dd>
-            <dd className="mt-0.5 text-xs text-faint">Manage below</dd>
-          </div>
-        </dl>
-      </section>
-
-      <PublishControls key={publishKey} />
-
-      <section aria-label="Modules">
-        <p className="eyebrow">Your modules</p>
-        <h2 className="mt-2 font-serif text-3xl tracking-tight">Build your Showcase</h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {sections.map((s) => (
-            <Link
-              key={s.href}
-              href={s.href}
-              className="card group p-6 transition hover:border-accent/50"
+            <div
+              className={`my-2 text-2xl font-bold text-slate-100 ${card.valueClassName ?? ""}`}
             >
-              <div className="flex items-start justify-between">
-                <s.icon size={24} className="text-accent" aria-hidden />
-                <span className="badge">{me.counts[s.countKey]} added</span>
-              </div>
-              <h3 className="mt-4 font-serif text-2xl tracking-tight">{s.label}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.blurb}</p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
-                Open {s.label}
-                <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </Link>
-          ))}
-          <Link href="/dashboard/inbox" className="card group p-6 transition hover:border-accent/50">
-            <div className="flex items-start justify-between">
-              <Inbox size={24} className="text-accent" aria-hidden />
-              <span className="badge">Live</span>
+              {card.value}
             </div>
-            <h3 className="mt-4 font-serif text-2xl tracking-tight">Inbox</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Messages visitors send through your published page, ready to triage.
-            </p>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
-              Open Inbox
-              <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
-            </span>
+            <div className="text-xs text-slate-500">{card.hint}</div>
           </Link>
-          <Link href="/dashboard/ai-studio" className="card group p-6 transition hover:border-accent/50">
-            <div className="flex items-start justify-between">
-              <Sparkles size={24} className="text-accent" aria-hidden />
-              <span className="badge">Live</span>
-            </div>
-            <h3 className="mt-4 font-serif text-2xl tracking-tight">AI Studio</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              AI-generated suggestions for your bio, headline, projects, and
-              skills — nothing changes until you apply one. Bring your own
-              provider key if you prefer.
-            </p>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
-              Open AI Studio
-              <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
-            </span>
-          </Link>
-          <Link href="/dashboard/analytics" className="card group p-6 transition hover:border-accent/50">
-            <div className="flex items-start justify-between">
-              <BarChart3 size={24} className="text-accent" aria-hidden />
-              <span className="badge">Live</span>
-            </div>
-            <h3 className="mt-4 font-serif text-2xl tracking-tight">Analytics</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Views, unique visitors, and top referrers for your published
-              page over the last 7, 30, or 90 days.
-            </p>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
-              Open Analytics
-              <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
-            </span>
-          </Link>
-          <div className="card p-6">
-            <div className="flex items-start justify-between">
-              <Sparkles size={24} className="text-accent" aria-hidden />
-              <span className="badge">Phase 10</span>
-            </div>
-            <h3 className="mt-4 font-serif text-2xl tracking-tight">More modules</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Writing, Lab, Research, DSA, Stories, Integrations, Resume
-              Builder and Platform all live inside the Workspace tab.
-              Signals joins as it ships.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-accent">
-              <Link href="/dashboard/workspace?section=writing">Writing</Link>
-              <Link href="/dashboard/workspace?section=lab">Lab</Link>
-              <Link href="/dashboard/workspace?section=research">Research</Link>
-              <Link href="/dashboard/workspace?section=dsa">DSA</Link>
-              <Link href="/dashboard/workspace?section=stories">Stories</Link>
-              <Link href="/dashboard/workspace?section=integrations">Integrations</Link>
-              <Link href="/dashboard/workspace?section=platform">Platform / Deploy</Link>
-              <Link href="/dashboard/workspace?section=resume">Resume Builder</Link>
+        ))}
+      </div>
+
+      <PublishControls />
+
+      <section className="rounded-xl border border-[#232938] bg-[#161924] p-5" aria-label="Contact inbox">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Mail size={18} aria-hidden className="text-rose-400" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">Contact &amp; CRM</h2>
+              <p className="text-xs text-slate-500">
+                Messages visitors send through your public page.
+              </p>
             </div>
           </div>
+          <Link
+            href="/dashboard/inbox"
+            className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-400 transition-colors hover:bg-indigo-500/20"
+          >
+            Open inbox
+          </Link>
         </div>
       </section>
     </div>

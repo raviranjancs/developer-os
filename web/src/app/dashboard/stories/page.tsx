@@ -1,9 +1,12 @@
-import { redirect } from "next/navigation";
+import { PageHeading } from "@/components/ui";
+import { StoriesPanel } from "@/components/module-panels";
 
-/**
- * Phase 10: this module lives inside the single Workspace tab.
- * Keep the old route working by redirecting to its Workspace section.
- */
+/** Legacy admin-panel tab: Contribution Stories (per-user, owner-scoped /me APIs). */
 export default function Page() {
-  redirect("/dashboard/workspace?section=stories");
+  return (
+    <div className="space-y-8">
+      <PageHeading eyebrow="Admin Panel" title="Contribution Stories" description="Why you contributed — open-source stories." />
+      <StoriesPanel />
+    </div>
+  );
 }

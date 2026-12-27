@@ -224,8 +224,8 @@ export default function InboxPage() {
   return (
     <div className="space-y-10">
       <PageHeading
-        eyebrow="Inbox"
-        title="Messages from your page."
+        eyebrow="Admin Panel"
+        title="Contact & CRM"
         description="Inquiries visitors send through your public Showcase land here. Triage them, keep private notes, and reply from your own email."
         action={
           <div>

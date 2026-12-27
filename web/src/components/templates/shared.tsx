@@ -353,7 +353,7 @@ export function ExperienceDetails({
 }
 
 /**
- * Contact section shared by every template. In preview mode the form is
+ * Contact section of the clone public panel. In preview mode the form is
  * replaced with a note — a draft must not accept messages.
  * `formClassName` lets a template restyle the reused form (e.g. square
  * corners for Technical Engineer) without forking the component.
@@ -408,7 +408,7 @@ export function ContactSection({
             </p>
           </div>
         ) : (
-          <ContactForm username={data.username} ownerName={name} portfolioSlug={data.portfolioSlug} />
+          <ContactForm username={data.username} ownerName={name} />
         )}
       </div>
     </section>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SiteFooter, SiteHeader } from "@/components/ui";
 import { TemplateRenderer } from "@/components/templates";
 import {
   SITE_URL,
@@ -10,11 +9,11 @@ import {
 import type { PublicPortfolio } from "@/lib/api";
 
 /**
- * Shared rendering + metadata for the public Showcase routes:
- *   /u/{username}         — the owner's default portfolio
- *   /u/{username}/{slug}  — an additional portfolio (Phase 11, premium)
- * Both serve a published snapshot; only the fetch path, canonical URL,
- * and (when named) the title differ.
+ * Phase 12 public panel: /u/{username} renders the owner's published
+ * snapshot in the one clone design (legacy raviranjan-os public page:
+ * sticky nav, status strip, hero, sections, contact). The Phase 11
+ * /u/{username}/{slug} route redirects here; slug is only kept in the
+ * signature for that redirect's metadata compatibility.
  */
 
 function displayName(data: PublicPortfolio): string {
@@ -26,14 +25,12 @@ function description(data: PublicPortfolio): string {
   const source =
     profile.bio?.trim() ||
     profile.headline?.trim() ||
-    `${displayName(data)}'s Showcase on Shilp — projects, experience, and proof of work.`;
+    `${displayName(data)} — developer portfolio: projects, experience, writing and proof of work.`;
   return truncate(source, 160);
 }
 
-function canonicalPath(data: PublicPortfolio, slug?: string): string {
-  return slug
-    ? `/u/${data.username}/${encodeURIComponent(slug)}`
-    : `/u/${data.username}`;
+function canonicalPath(data: PublicPortfolio): string {
+  return `/u/${data.username}`;
 }
 
 export async function generatePublicMetadata(
@@ -50,22 +47,19 @@ export async function generatePublicMetadata(
   }
   if (!data) {
     return {
-      title: "Showcase not found",
-      description: "This Shilp Showcase does not exist or is not published.",
+      title: "Page not found",
+      description: "This public page does not exist or is not published.",
       robots: { index: false, follow: false },
     };
   }
 
   const name = displayName(data);
   const headline = data.profile.headline?.trim();
-  const portfolioName = slug ? data.portfolioName?.trim() : undefined;
-  const title = portfolioName
-    ? `${name} — ${portfolioName} | Shilp`
-    : headline
+  const title = headline
       ? `${name} — ${headline} | Shilp`
       : `${name} | Shilp`;
   const desc = description(data);
-  const canonical = canonicalPath(data, slug);
+  const canonical = canonicalPath(data);
   const avatar =
     data.profile.avatarUrl && /^https?:\/\//i.test(data.profile.avatarUrl)
       ? data.profile.avatarUrl
@@ -94,7 +88,7 @@ export async function generatePublicMetadata(
   };
 }
 
-function personJsonLd(data: PublicPortfolio, slug?: string) {
+function personJsonLd(data: PublicPortfolio) {
   const { profile } = data;
   const sameAs = data.socialLinks
     .map((link) => link.url)
@@ -105,7 +99,7 @@ function personJsonLd(data: PublicPortfolio, slug?: string) {
     name: displayName(data),
     ...(profile.headline ? { jobTitle: profile.headline } : {}),
     description: description(data),
-    url: `${SITE_URL}${canonicalPath(data, slug)}`,
+    url: `${SITE_URL}${canonicalPath(data)}`,
     ...(profile.avatarUrl && /^https?:\/\//i.test(profile.avatarUrl)
       ? { image: profile.avatarUrl }
       : {}),
@@ -128,22 +122,94 @@ export async function PublicPortfolioPage({
   const data = await fetchPublicPortfolio(username, slug);
   if (!data) notFound();
 
+  const name = displayName(data);
+  const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const nav = [
+    ["#projects", "Projects"],
+    ["#activity", "Activity"],
+    ["#experience", "Experience"],
+    ["#coding", "Coding"],
+    ["#research", "Research"],
+    ["#contact", "Contact"],
+  ] as const;
+
   return (
-    <>
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl px-5 pb-20 pt-10 sm:pt-14">
+    <div className="dark min-h-screen bg-[#0a0a12] font-sans text-slate-200">
+      {/* Legacy public-panel sticky nav */}
+      <header className="sticky top-0 z-40 border-b border-[#232938] bg-[#0a0a12]/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <a href="#overview" className="flex items-center gap-2.5" aria-label={`${name} home`}>
+            <span
+              aria-hidden
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white"
+            >
+              {initial}
+            </span>
+            <span className="hidden text-sm font-semibold tracking-tight text-slate-100 min-[420px]:inline">
+              {name}
+            </span>
+          </a>
+          <nav className="hidden items-center gap-6 text-sm text-slate-400 lg:flex" aria-label="Primary">
+            {nav.map(([href, label]) => (
+              <a key={href} href={href} className="transition hover:text-slate-100">
+                {label}
+              </a>
+            ))}
+          </nav>
+          <a
+            href="#contact"
+            className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-white"
+          >
+            Contact
+          </a>
+        </div>
+        {/* Legacy status strip */}
+        <div className="border-t border-[#232938] bg-[#0f0f1a]">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-slate-400 sm:px-6">
+            <span className="flex items-center gap-2">
+              <span className="relative flex h-2 w-2" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span className="font-medium text-slate-200">
+                {data.profile.availableForHire
+                  ? "Available for hire"
+                  : `@${data.username}`}
+              </span>
+            </span>
+            {data.profile.location && <span>{data.profile.location}</span>}
+          </div>
+        </div>
+      </header>
+
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14"
+      >
         <script
           type="application/ld+json"
           // JSON.stringify output is escaped for "</script>" sequences that
           // could appear in user-entered text.
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(personJsonLd(data, slug)).replace(/</g, "\\u003c"),
+            __html: JSON.stringify(personJsonLd(data)).replace(/</g, "\\u003c"),
           }}
         />
-        {/* Render the snapshot's template (unknown -> Showcase Default). */}
-        <TemplateRenderer data={data} />
+        <div id="overview" className="scroll-mt-24">
+          <TemplateRenderer data={data} />
+        </div>
       </main>
-      <SiteFooter />
-    </>
+
+      <footer className="border-t border-[#232938]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-slate-500 sm:px-6">
+          <span>
+            {name} · <span className="font-mono">/u/{data.username}</span>
+          </span>
+          <a href="/" className="transition hover:text-slate-200">
+            Powered by Shilp
+          </a>
+        </div>
+      </footer>
+    </div>
   );
 }

@@ -33,21 +33,24 @@
   color-scheme: dark;
 }
 
-/* OneAIOS admin-panel shell: dashboard always uses the dense dark
-   enterprise panels of the legacy admin_cms.html, whatever the
-   visitor theme. Tokens only — components stay shared. */
+/* Phase 12 clone shell: dashboard uses the legacy raviranjan-os admin
+   panel palette (frontend/public/design-system.css dark tokens:
+   canvas #0a0a12, subtle #0f0f1a, card #141421, brand #5e5ce6),
+   whatever the visitor theme. Tokens only — components stay shared. */
 .admin-shell {
-  --bg: 16 18 26; --surface: 22 25 36; --raised: 31 36 48;
+  --bg: 10 10 18; --surface: 20 20 33; --raised: 31 36 48;
   --ink: 241 245 249; --muted: 203 213 225; --faint: 148 163 184;
-  --line: 35 41 56; --accent: 56 189 248; --accent-ink: 8 47 73;
-  --accent-soft: 20 38 56; --danger: 248 113 113; --success: 74 222 128;
+  --line: 35 41 56; --accent: 129 140 248; --accent-ink: 255 255 255;
+  --accent-soft: 30 27 75; --danger: 248 113 113; --success: 74 222 128;
   color-scheme: dark;
   background: rgb(var(--bg)); color: rgb(var(--ink));
 }
-.admin-shell .card { border-radius: 12px; border-color: #1f2430; background: #10121a; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
-.admin-shell .card:hover { border-color: rgb(56 189 248 / 0.25); }
-.admin-shell .input { background: #131620; border-color: #202533; }
-.admin-shell .input:focus { border-color: #38bdf8; box-shadow: none; }
+.admin-shell .card { border-radius: 12px; border-color: #232938; background: #141421; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+.admin-shell .card:hover { border-color: rgb(129 140 248 / 0.3); }
+.admin-shell .input { background: #0a0a12; border-color: #232938; }
+.admin-shell .input:focus { border-color: #818cf8; box-shadow: none; }
+.admin-shell .btn-primary { background: #5e5ce6; color: #fff; }
+.admin-shell .btn-primary:hover { background: #4f4dd6; }
 .admin-shell table { font-family: var(--font-sans), system-ui, sans-serif; font-size: 0.875rem; }
 
 /* Forced light scope (template mode=light inside a dark page). */
@@ -231,20 +234,3 @@ button, input, select, textarea, nav, label { font-family: var(--font-sans), sys
   --accent-soft: 226 232 240;
 }
 
-/* Resume Studio print: only the resume sheet reaches paper/PDF. */
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  .resume-sheet,
-  .resume-sheet * {
-    visibility: visible;
-  }
-  .resume-sheet {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    border: none !important;
-    box-shadow: none !important;
-  }
-}
