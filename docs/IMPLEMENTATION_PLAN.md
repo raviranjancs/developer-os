@@ -1,0 +1,105 @@
+# Shilp — Implementation Plan
+
+Work is phased and incremental. Never commit to `main`; feature branches
+with small logical commits. A phase is done only with evidence: tests run,
+results recorded, docs updated.
+
+## Phase 0 — Repository audit ✅ (2026-12-27)
+
+Audited raviranjankrmaurya/raviranjan-os from code, not docs. Findings:
+Spring Boot 3.3.4/Java 21 backend with a rich single-user domain; static
+HTML/CSS/JS frontend (no React/Next in practice); admin-only auth; no
+per-user ownership; published default credentials and JWT secret; duplicate
+Flyway V5 migrations. Product named **Shilp**, portfolio module **Showcase**.
+
+## Phase 1 — Security baseline ✅ (2026-12-27, this branch)
+
+- Removed published default super-admin credentials, stealth admin entry
+  points (secret keywords, keyboard shortcut, triple-tap), hard-coded
+  personal contact defaults, fallback JWT/encryption secrets, and the
+  known-password database fallback. First admin bootstraps from env only.
+- `SecurityConfig`: admin-auth kill-switch removed; CORS defaults to local
+  origins (wildcard ignored); default-deny (`anyRequest().authenticated()`)
+  with explicit public matchers; `/me`, `/change-password` and
+  credential-metadata now require authentication.
+- JWT/encryption secret: no default; `prod` refuses to start with a
+  missing/weak/previously-published secret; dev/test uses an ephemeral one.
+- Flyway duplicate V5 reconciled (contact migration renumbered to V8 — it
+  depends on a column added by the other V5). Flyway itself stays disabled
+  until Phase 2 enables it against a backed-up database.
+- Auth hardening: no username-alias login, no auto-created admin, no
+  default-password repair, inactive accounts cannot log in, current
+  password required to change password, OTP codes never written to audit
+  logs, recovery identity read from the DB record only.
+- Docs + README rewritten for Shilp with honest status.
+
+**Owner action still required:** rotate the old admin password and
+`JWT_SECRET` everywhere the original site is deployed; they were public.
+See `SECURITY_ARCHITECTURE.md`.
+
+## Phase 2 — Multi-user foundation (next)
+
+- `users` table: unique username + email, password hash (BCrypt/Argon2),
+  status, `email_verified_at`, soft delete. Roles `USER` / `SUPER_ADMIN` /
+  `STAFF` with explicit permissions.
+- Registration, email verification, login, refresh-token rotation (hashed,
+  revocable), forgot/reset password, change password, session management,
+  account deletion, rate limiting + login-attempt protection.
+- `owner_id` on every content table; backfill existing content to
+  Raviranjan's user; all queries owner-scoped; ownership tests.
+- Enable Flyway (after backup + baseline decision), `ddl-auto=validate`.
+- Replace DB-OTP credential recovery with emailed reset tokens.
+
+## Phase 3 — User dashboard
+
+Next.js + TypeScript app: landing page, signup/login, dashboard shell
+(sidebar: Overview, Showcase, Profile, Projects, Experience, Education,
+Skills, Achievements, Certifications, Resume, Media, Templates, Analytics,
+AI Studio, Billing, Settings), user-scoped CRUD converted from the admin
+CMS forms, draft/publish, profile-completion from real data.
+
+## Phase 4 — Public portfolio engine
+
+`/u/{username}` rendering published snapshots with Template #1, preview,
+publish/unpublish (audited), per-user Redis/CDN cache + invalidation,
+SEO/OG/structured data/sitemap, private-field-safe public DTOs.
+
+## Phase 5 — Template marketplace
+
+Registry (`templates`, `template_versions`, `user_template_preferences`),
+categories (Minimal Developer, Modern Professional, Editorial, Creative,
+Technical, 3D Interactive, AI/Futuristic, Executive), preview before
+applying, switching never duplicates or destroys data.
+
+## Phase 6 — Billing and entitlements
+
+One-time template purchase = permanent entitlement. Subscription = access
+while active; expiry preserves data and the published page safely.
+Server-verified signed webhooks, idempotency, transactions, coupons,
+refunds/revocations. Provider modular (Razorpay + Stripe is the expected
+pairing; decision at phase start). Never grant entitlements from a
+frontend redirect.
+
+## Phase 7 — AI Studio
+
+Suggestions only (bio, headline, project descriptions, resume, SEO,
+quality score), user approves before anything is saved. Provider
+abstraction, platform credits and/or user API keys, usage limits/logs,
+cost tracking.
+
+## Phase 8 — Production readiness
+
+Cross-user isolation tests (A cannot read/edit/delete B's data, no
+self-admin escalation, unpublished never public, expired subscription loses
+template access, permanent purchase survives, webhook replay grants once,
+cache isolation), security tests, performance, accessibility, browser
+tests (mobile + desktop), deployment smoke tests, backup/rollback drills.
+
+## Definition of done (product)
+
+Multiple users register; isolated dashboards; unique public URLs; original
+design available as a template; preview + publish; template switching
+without data loss; permanent purchases and expiring subscriptions behave;
+super-admin manages the platform; private data protected; media uploads,
+SEO and real analytics work; mobile + desktop; isolation tests pass;
+production deployment succeeds; docs match reality.

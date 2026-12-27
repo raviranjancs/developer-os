@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <!-- Theme bootstrap: runs before first paint (no flash). Saved choice > system preference. -->
+  <script>
+    (function () {
+      try {
+        var key = 'theme';
+        var saved = localStorage.getItem(key);
+        var dark = saved ? saved !== 'light' : !window.matchMedia('(prefers-color-scheme: light)').matches;
+        var c = document.documentElement.classList;
+        c.remove('dark', 'light'); c.add(dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Instant Cloud Backend Wake-Up (Starts Render cold boot in 0.1ms) -->
+  <script>
+    (function wakeUpBackend() {
+      try {
+        fetch('/api', { cache: 'no-store' }).catch(function() {});
+      } catch (e) {}
+    })();
+  </script>
+
+  <title>Developer portfolio</title>
+  <meta name="description" content="Developer portfolio with live coding activity, projects, an engineering lab and an AI assistant.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/styles.css?v=21">
+  <link rel="stylesheet" href="/design-system.css?v=21">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            canvas: 'rgb(var(--canvas) / <alpha-value>)',
+            subtle: 'rgb(var(--subtle) / <alpha-value>)',
+            card: 'rgb(var(--card) / <alpha-value>)',
+            raised: 'rgb(var(--raised) / <alpha-value>)',
+            line: 'rgb(var(--line) / <alpha-value>)',
+            'line-strong': 'rgb(var(--line-strong) / <alpha-value>)',
+            fg: { DEFAULT: 'rgb(var(--fg) / <alpha-value>)', 2: 'rgb(var(--fg-2) / <alpha-value>)', 3: 'rgb(var(--fg-3) / <alpha-value>)' },
+            brand: { DEFAULT: 'rgb(var(--brand) / <alpha-value>)', hover: 'rgb(var(--brand-hover) / <alpha-value>)', fg: 'rgb(var(--brand-fg) / <alpha-value>)' },
+            heat: { 1: 'rgb(var(--heat-1) / <alpha-value>)', 2: 'rgb(var(--heat-2) / <alpha-value>)', 3: 'rgb(var(--heat-3) / <alpha-value>)', 4: 'rgb(var(--heat-4) / <alpha-value>)' },
+          },
+          borderRadius: { sm: '6px', DEFAULT: '8px', md: '10px', lg: '12px', xl: '16px', '2xl': '20px', '3xl': '28px' },
+          fontSize: { xs: ['0.8125rem', { lineHeight: '1.25rem' }] },
+          borderColor: { DEFAULT: 'rgb(var(--line) / <alpha-value>)' },
+          divideColor: { DEFAULT: 'rgb(var(--line) / <alpha-value>)' },
+        }
+      }
+    }
+  </script>
+</head>
+<body class="has-bottom-nav bg-canvas text-fg font-sans antialiased selection:bg-indigo-500/25">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- Command Palette Modal (Cmd+K) -->
+  <div id="command-modal" onclick="if(event.target === this) toggleCommandPalette(false)" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-start justify-center pt-20 px-4" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="w-full max-w-xl bg-card border border-line rounded-2xl shadow-xl overflow-hidden animate-fade-in" onclick="event.stopPropagation()">
+      <div class="p-3 border-b border-line flex items-center justify-between space-x-3">
+        <div class="flex items-center space-x-3 flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-fg-2 shrink-0"></i>
+          <input id="cmd-input" type="text" placeholder="Jump to section, project, or search technical notes..." class="w-full bg-transparent text-xs text-fg focus:outline-none placeholder:text-fg-3 rounded-lg" oninput="handleCommandSearch(this.value)" onkeydown="if(event.key === 'Escape') toggleCommandPalette(false)">
+        <button type="button" onclick="toggleCommandPalette(false)" class="btn btn--icon btn--pill shrink-0" aria-label="Close search" title="Close (Esc)"><i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i></button>
+        </div>
+        <div class="flex items-center space-x-2 shrink-0">
+          </div>
+      </div>
+      <div id="cmd-results" class="max-h-80 overflow-y-auto p-2 text-xs space-y-1">
+<div onclick="navigateSection('overview')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>👤 Developer Profile & Focus</span>
+          <span class="text-xs text-fg-3">#overview</span>
+        </div>
+
+        <div onclick="navigateSection('projects')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>📁 Featured Projects & Architecture</span>
+          <span class="text-xs text-fg-3">#projects</span>
+        </div>
+
+        <div onclick="navigateSection('activity')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>⚡ Live Developer Activity & Heatmap</span>
+          <span class="text-xs text-fg-3">#activity</span>
+        </div>
+
+        <div onclick="navigateSection('experience')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>🎓 Experience, Education & Credentials</span>
+          <span class="text-xs text-fg-3">#experience</span>
+        </div>
+
+        <div onclick="navigateSection('contributions')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>🤝 Contribution Stories (Why I Contributed)</span>
+          <span class="text-xs text-fg-3">#contributions</span>
+        </div>
+
+        <div onclick="navigateSection('coding')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>💻 Coding Journey & DSA Problem Notes</span>
+          <span class="text-xs text-fg-3">#coding</span>
+        </div>
+
+        <div onclick="navigateSection('research')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>📄 Research Hub</span>
+          <span class="text-xs text-fg-3">#research</span>
+        </div>
+
+        <div onclick="navigateSection('lab')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>🔬 Engineering Lab (Experiments)</span>
+          <span class="text-xs text-fg-3">#lab</span>
+        </div>
+
+        <div onclick="navigateSection('writing')" class="p-2 rounded hover:bg-raised cursor-pointer flex justify-between items-center text-fg hover:text-fg">
+          <span>✍️ Technical Writing & Engineering Notes</span>
+          <span class="text-xs text-fg-3">#writing</span>
+        </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- Secret Admin Authentication Modal (Ctrl+Shift+A or Secret Keyword) -->
+  <div id="admin-auth-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Admin Access">
+    <div class="w-full max-w-sm bg-card border border-indigo-500/40 rounded-xl shadow-xl p-5 space-y-3.5 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-line pb-2.5">
+        <div class="flex items-center space-x-2 text-indigo-400">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+          <span class="text-xs font-bold tracking-wider uppercase">Admin Access</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="admin-cred-updated-badge" class="text-xs text-emerald-400">DB Synced</span>
+          <kbd onclick="closeAdminAuthModal()" class="text-xs px-1.5 py-0.5 rounded bg-raised text-fg-2 border border-line cursor-pointer hover:text-fg">ESC</kbd>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="admin-auth-form" onsubmit="handleAdminLogin(event)" autocomplete="off" class="space-y-3">
+        <div>
+          <label class="block text-xs text-fg-2 mb-1">USERNAME</label>
+          <input id="admin-auth-username" name="admin_user_id_manual" type="text" value="" placeholder="Username" class="w-full px-3 py-2 rounded-lg bg-canvas border border-line text-xs text-fg focus:outline-none focus:border-indigo-500" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div>
+          <label class="block text-xs text-fg-2 mb-1">PASSWORD</label>
+          <input id="admin-auth-password" name="admin_pass_manual" type="password" value="" placeholder="Password" class="w-full px-3 py-2 rounded-lg bg-canvas border border-line text-xs text-fg focus:outline-none focus:border-indigo-500" autocomplete="new-password" required>
+        </div>
+
+        <div id="admin-auth-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-2.5 py-1.5 rounded flex items-center space-x-1.5 font-sans">
+          <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="admin-auth-error-msg">Invalid credentials.</span>
+        </div>
+
+        <div class="flex items-center justify-between pt-0.5">
+          <button type="button" onclick="toggleForgotAdminPanel(true)" class="text-xs text-indigo-400 hover:underline rounded-lg">
+            Forgot credentials?
+          </button>
+        </div>
+
+        <div class="flex items-center justify-end space-x-2 pt-2 border-t border-line">
+          <button type="button" onclick="closeAdminAuthModal()" class="px-3 py-1.5 rounded-lg bg-raised hover:bg-raised border border-line text-xs text-fg">
+            Cancel
+          </button>
+          <button id="admin-auth-submit-btn" type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs flex items-center space-x-1.5">
+            <i data-lucide="key" class="w-3.5 h-3.5"></i>
+            <span>Sign In</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Clean 2-Step OTP Reset Form (OTP stored ONLY, never shown on screen) -->
+      <form id="admin-forgot-otp-form" onsubmit="handleResetAdminWithOtp(event)" autocomplete="off" class="hidden space-y-3">
+        <!-- Step 1: Verify Email & Mobile to Generate OTP in DB -->
+        <div id="forgot-step-1" class="space-y-2.5">
+          <div>
+            <label class="block text-xs text-fg-2 mb-1">REGISTERED EMAIL</label>
+            <input id="forgot-admin-email" type="email" value="" placeholder="Email address" class="w-full px-3 py-2 rounded-lg bg-canvas border border-line text-xs text-fg focus:outline-none focus:border-indigo-500" autocomplete="off" required>
+          </div>
+          <div>
+            <label class="block text-xs text-fg-2 mb-1">MOBILE NUMBER</label>
+            <input id="forgot-admin-mobile" type="text" value="" placeholder="10-digit mobile" class="w-full px-3 py-2 rounded-lg bg-canvas border border-line text-xs text-fg focus:outline-none focus:border-indigo-500" autocomplete="off" required>
+          </div>
+          <button type="button" id="btn-request-forgot-otp" onclick="handleRequestForgotOtp()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors">
+            Send OTP to Database
+          </button>
+        </div>
+
+        <!-- Step 2: Shown only after OTP is generated -->
+        <div id="forgot-step-2" class="hidden space-y-2.5">
+          <div id="forgot-otp-status-box" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
+            ✓ OTP saved. Enter code below.
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-fg-2 mb-1">DATABASE OTP</label>
+              <input id="forgot-admin-otp" type="text" maxlength="6" placeholder="6-digit OTP" class="w-full px-2.5 py-2 rounded-lg bg-canvas border border-line text-xs text-amber-300 font-bold tracking-widest focus:outline-none focus:border-amber-400" autocomplete="off">
+            </div>
+            <div>
+              <label class="block text-xs text-fg-2 mb-1">NEW USERNAME</label>
+              <input id="forgot-new-username" type="text" placeholder="Username" class="w-full px-2.5 py-2 rounded-lg bg-canvas border border-line text-xs text-fg focus:outline-none focus:border-indigo-500" autocomplete="off">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-fg-2 mb-1">NEW PASSWORD</label>
+              <input id="forgot-new-password" type="password" minlength="6" placeholder="New password" class="w-full px-2.5 py-2 rounded-lg bg-canvas border border-line text-xs text-fg focus:outline-none focus:border-indigo-500" autocomplete="new-password">
+            </div>
+            <div>
+              <label class="block text-xs text-fg-2 mb-1">CONFIRM</label>
+              <input id="forgot-confirm-password" type="password" minlength="6" placeholder="Confirm" class="w-full px-2.5 py-2 rounded-lg bg-canvas border border-line text-xs text-fg focus:outline-none focus:border-indigo-500" autocomplete="new-password">
+            </div>
+          </div>
+          <button id="btn-submit-forgot-reset" type="submit" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-colors">
+            Update Credentials
+          </button>
+        </div>
+
+        <div id="forgot-admin-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-1.5 rounded font-sans"></div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-line">
+          <button type="button" onclick="toggleForgotAdminPanel(false)" class="text-xs text-fg-2 hover:text-fg rounded-lg">
+            ← Back to Sign In
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Sticky Navigation Bar -->
+  </div>
+  <a href="#standard-view" class="skip-link">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header__bar">
+      <a href="#" class="brand" title="Raviranjan.OS" aria-label="Raviranjan.OS home">
+        <span class="brand__mark" aria-hidden="true">R</span>
+        <span class="brand__name max-[359px]:hidden">Raviranjan.OS</span>
+      </a>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#projects" class="nav-link">Projects</a>
+        <a href="#activity" class="nav-link">Activity</a>
+        <a href="#experience" class="nav-link">Experience</a>
+        <a href="#coding" class="nav-link">Coding</a>
+        <a href="#research" class="nav-link">Research</a>
+        <a href="#about" class="nav-link">Contact</a>
+      </nav>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="toggleCommandPalette()" class="btn btn--pill hidden 2xl:inline-flex" aria-label="Open search" aria-keyshortcuts="Control+K Meta+K">
+          <i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Search</span>
+          <kbd class="kbd">⌘K</kbd>
+        </button>
+        <button onclick="toggleCommandPalette()" class="btn btn--icon btn--pill 2xl:hidden max-[399px]:hidden" aria-label="Open search">
+          <i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+        <span class="hidden" aria-hidden="true"><button id="theme-toggle-btn" tabindex="-1" onclick="toggleTheme()"><i id="theme-icon" data-lucide="sun"></i></button></span>
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button type="button" data-theme-set="light" aria-pressed="false" aria-label="Light theme"><i data-lucide="sun" aria-hidden="true"></i></button>
+          <button type="button" data-theme-set="dark" aria-pressed="true" aria-label="Dark theme"><i data-lucide="moon" aria-hidden="true"></i></button>
+        </div>
+        <button onclick="toggleRecruiterMode()" class="btn btn--icon btn--pill hidden lg:inline-flex 2xl:hidden" aria-label="Recruiter mode" title="Recruiter mode">
+          <i data-lucide="briefcase" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+        <button onclick="toggleRecruiterMode()" class="btn btn--pill hidden 2xl:inline-flex">
+          <i data-lucide="briefcase" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Recruiter</span>
+        </button>
+        <button onclick="togglePublicAiDrawer()" class="btn btn--cta max-[479px]:!w-10 max-[479px]:!px-0" aria-label="Ask AI assistant">
+          <i data-lucide="sparkles" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="max-[479px]:hidden">Ask AI</span>
+        </button>
+        <button id="mobile-nav-btn" onclick="toggleMobileNavMenu()" class="btn btn--icon btn--pill lg:hidden" aria-label="Toggle navigation menu" aria-controls="mobile-nav-menu" aria-expanded="false">
+          <i data-lucide="menu" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-nav-menu" class="hidden lg:hidden mobile-menu">
+      <nav class="mobile-menu__grid" aria-label="Mobile">
+        <a href="#overview" onclick="toggleMobileNavMenu(false)" class="mobile-link">Home</a>
+        <a href="#projects" onclick="toggleMobileNavMenu(false)" class="mobile-link">Projects</a>
+        <a href="#activity" onclick="toggleMobileNavMenu(false)" class="mobile-link">Activity</a>
+        <a href="#experience" onclick="toggleMobileNavMenu(false)" class="mobile-link">Experience &amp; Education</a>
+        <a href="#contributions" onclick="toggleMobileNavMenu(false)" class="mobile-link">Contributions</a>
+        <a href="#coding" onclick="toggleMobileNavMenu(false)" class="mobile-link">Coding &amp; DSA</a>
+        <a href="#research" onclick="toggleMobileNavMenu(false)" class="mobile-link">Research</a>
+        <a href="#lab" onclick="toggleMobileNavMenu(false)" class="mobile-link">Lab</a>
+        <a href="#writing" onclick="toggleMobileNavMenu(false)" class="mobile-link">Writing</a>
+        <a href="#about" onclick="toggleMobileNavMenu(false)" class="mobile-link">Contact</a>
+        <button type="button" onclick="toggleRecruiterMode(); toggleMobileNavMenu(false)" class="mobile-link">Recruiter mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Top Technical Status Bar (Factual & Honest) -->
+  <div class="status-strip w-full border-b border-line bg-subtle">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between text-xs text-fg-2 gap-2">
+      <div data-hide-empty class="flex items-center space-x-2">
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        </span>
+        <span id="hero-availability-status" class="text-fg font-medium"></span>
+      </div>
+      <div class="flex items-center space-x-3 text-fg-3">
+        <span data-status-pill hidden class="data-status" role="status" aria-live="polite"><span class="data-status__dot" aria-hidden="true"></span><span data-status-text></span><span data-status-time></span></span>
+          <span id="hero-updated-date" data-hide-empty></span>
+                <span id="hero-profile-location" data-hide-empty></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECRUITER MODE VIEW (Hidden by default, toggled via /recruiter) -->
+  <section id="recruiter-view" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-10 animate-fade-in space-y-8">
+    <div class="p-6 rounded-xl bg-card border border-emerald-500/30 shadow-xl space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">RECRUITER 1-MINUTE BRIEF</span>
+            <span class="text-xs text-fg-2">Executive Summary for Hiring Teams</span>
+          </div>
+          <h2 id="recruiter-profile-name" class="text-2xl font-bold text-fg mt-1"></h2>
+          <p id="recruiter-profile-headline" class="text-xs text-fg"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="#contact" class="px-3.5 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-semibold text-xs transition-colors flex items-center gap-1.5">
+            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+            <span>Get in Touch</span>
+          </a>
+          <button onclick="openResumeModal()" class="px-3.5 py-1.5 rounded-lg bg-raised hover:bg-raised border border-line text-xs text-fg transition-colors flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span>Download Resume</span>
+          </button>
+          <button onclick="toggleRecruiterMode(false)" class="p-1.5 text-fg-2 hover:text-fg rounded-lg" title="Close Recruiter View">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-line text-xs">
+        <div class="space-y-1">
+          <span class="text-fg-3">CORE FOCUS & STRENGTHS</span>
+          <p id="recruiter-profile-bio" class="text-fg font-sans">Full-stack software development, REST API engineering, AI/LLM integration, clean database design, and algorithmic problem solving.</p>
+        </div>
+        <div class="space-y-1">
+          <span class="text-fg-3">PRIMARY TECHNOLOGIES</span>
+          <div id="recruiter-skills-cloud" class="flex flex-wrap gap-1"></div>
+        </div>
+        <div class="space-y-1">
+          <span class="text-fg-3">EDUCATION & AVAILABILITY</span>
+          <p class="text-fg">Bachelor of Computer Applications (BCA)</p>
+          <p id="recruiter-availability" data-hide-empty class="text-emerald-400"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN PUBLIC CONTENT -->
+  <main id="standard-view" class="space-y-16">
+
+    <!-- 1. HERO SECTION (Modern Full-Width Editorial Hero over 3D Ambient Background + Bento Grid) -->
+    <section id="overview" class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-12 space-y-8">
+      <div class="max-w-4xl space-y-5">
+        <!-- Status & Rotating Role Pills -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="inline-flex items-center gap-2 text-xs px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 glass-pill">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="hero-profile-name"></span>
+          </span>
+          <span data-hide-empty class="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 glass-pill">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span id="hero-role-rotator" class="hero-role-fade font-semibold"></span>
+          </span>
+        </div>
+
+        <!-- Dynamic Animated Headline (Editable by Admin) -->
+        <div class="min-h-[56px] sm:min-h-[76px] flex items-center">
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-fg leading-[1.1] font-heading">
+            <span id="hero-animated-headline" class="hero-gradient-headline">Building AI-native software.</span><span id="hero-headline-cursor" class="hero-cursor-blink text-indigo-400 ml-0.5">|</span>
+          </h1>
+        </div>
+
+        <p id="hero-profile-bio" class="text-sm text-fg font-sans max-w-xl leading-relaxed"></p>
+
+        <!-- Action Buttons (High-Contrast in both Dark & Light Mode) -->
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a href="#projects" class="px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-all flex items-center gap-2 shadow-md accent-bg-btn">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+            <span>View Projects</span>
+          </a>
+          <a id="hero-github-btn" target="_blank" rel="noopener noreferrer" class="hero-secondary-btn px-4 py-2.5 rounded-lg bg-raised hover:bg-raised border border-line text-xs text-fg transition-all flex items-center gap-2 hidden">
+            <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+            <span>GitHub</span>
+          </a>
+          <button onclick="openResumeModal()" class="hero-secondary-btn px-4 py-2.5 rounded-lg bg-raised hover:bg-raised border border-line text-xs text-fg transition-all flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-indigo-400"></i>
+            <span>Resume</span>
+          </button>
+          <a href="#contact" class="hero-secondary-btn px-4 py-2.5 rounded-lg bg-raised hover:bg-raised border border-line text-xs text-fg transition-all flex items-center gap-2">
+            <i data-lucide="mail" class="w-4 h-4 text-emerald-400"></i>
+            <span>Contact</span>
+          </a>
+          <button onclick="togglePublicAiDrawer()" class="px-4 py-2.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 text-xs transition-all flex items-center gap-2">
+            <i data-lucide="bot" class="w-4 h-4"></i>
+            <span>Ask AI</span>
+          </button>
+        </div>
+
+        <!-- Interactive Developer Terminal Query (Editable by Admin, Clean in Dark & Light Mode) -->
+        <div class="hero-terminal-bar p-3.5 rounded-xl bg-card border border-line max-w-2xl flex items-center justify-between text-xs text-fg shadow-sm">
+          <div class="flex items-center space-x-2.5 overflow-x-auto">
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+            </span>
+            <span class="text-indigo-400 font-bold">$</span>
+            <span id="hero-curl-command" class="whitespace-nowrap text-fg font-medium"></span>
+          </div>
+          <button onclick="copyCurlCommand()" class="text-fg-2 hover:text-fg shrink-0 ml-3 px-2 py-1 rounded-lg hover:bg-raised transition-colors" title="Copy command">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- AI Prompts (Editable by Admin) -->
+        <div class="flex flex-wrap items-center gap-2 text-xs pt-1">
+          <span class="text-fg-2 flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i>Ask the AI:</span>
+          <div id="hero-ai-prompts-list" class="flex flex-wrap items-center gap-2">
+            <button onclick="openAiWithQuery('What projects are featured here?')" class="hero-prompt-chip px-3 py-1.5 rounded-lg bg-card border border-line text-fg hover:border-indigo-500/40 hover:text-fg transition-colors">"What projects are featured?"</button>
+            <button onclick="openAiWithQuery('Which skills and technologies are listed?')" class="hero-prompt-chip px-3 py-1.5 rounded-lg bg-card border border-line text-fg hover:border-indigo-500/40 hover:text-fg transition-colors">"Skills &amp; technologies"</button>
+            <button onclick="openAiWithQuery('Tell me about the experience and education.')" class="hero-prompt-chip px-3 py-1.5 rounded-lg bg-card border border-line text-fg hover:border-indigo-500/40 hover:text-fg transition-colors">"Experience"</button>
+            <button onclick="openAiWithQuery('How can I get in touch?')" class="hero-prompt-chip px-3 py-1.5 rounded-lg bg-card border border-line text-fg hover:border-indigo-500/40 hover:text-fg transition-colors">"Get in touch"</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. BENTO GRID: DEVELOPER PROFILE, CORE TECH CAPABILITIES & AVAILABILITY -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-4 bento-grid-overview">
+        <!-- Bento Card 1: Identity & Focus (4 Cols) -->
+        <div class="md:col-span-4 saas-card bento-card p-5 flex flex-col justify-between space-y-3">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">01 · IDENTITY</span>
+              <i data-lucide="user-check" class="w-4 h-4 text-indigo-400"></i>
+            </div>
+            <div>
+              <h3 id="overview-profile-name" class="text-lg font-bold text-fg"></h3>
+              <p id="overview-profile-headline" class="text-xs text-fg-2 mt-0.5"></p>
+            </div>
+            <p id="overview-profile-bio" class="text-xs text-fg leading-relaxed font-sans"></p>
+          </div>
+          </div>
+
+        <!-- Bento Card 2: Core Tech Stack & AI Capabilities Matrix (5 Cols) -->
+        <div class="md:col-span-5 saas-card bento-card p-5 flex flex-col justify-between space-y-3">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">02 · CORE TECH MATRIX</span>
+              <i data-lucide="cpu" class="w-4 h-4 text-indigo-400"></i>
+            </div>
+            <div id="skills-cloud" class="flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
+          <p id="overview-focus-note" class="text-xs text-fg-2 pt-2 border-t border-line"></p>
+        </div>
+
+        <!-- Bento Card 3: Availability & Direct Links (3 Cols) -->
+        <div class="md:col-span-3 saas-card bento-card p-5 flex flex-col justify-between space-y-3">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">03 · AVAILABILITY</span>
+              <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <div>
+              <div id="availability-card-title" class="text-sm font-bold text-fg"></div>
+              <p id="availability-card-subtitle" data-hide-empty class="text-xs text-fg-2 mt-1 leading-relaxed"></p>
+            </div>
+          </div>
+          <div id="availability-social-links" class="pt-2 border-t border-line grid grid-cols-2 gap-2 text-xs">
+            <a id="avail-link-github" target="_blank" rel="noopener noreferrer" class="text-fg hover:text-fg flex items-center gap-1.5 hidden">
+              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg> GitHub
+            </a>
+            <a id="avail-link-linkedin" target="_blank" rel="noopener noreferrer" class="text-fg hover:text-fg flex items-center gap-1.5 hidden">
+              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg> LinkedIn
+            </a>
+            <a id="avail-link-leetcode" target="_blank" rel="noopener noreferrer" class="text-fg hover:text-fg flex items-center gap-1.5 hidden">
+              <i data-lucide="code" class="w-3.5 h-3.5 text-amber-400"></i> LeetCode
+            </a>
+            <a id="avail-link-gfg" target="_blank" rel="noopener noreferrer" class="text-fg hover:text-fg flex items-center gap-1.5 hidden">
+              <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i> GFG
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FEATURED PROJECTS -->
+    <section id="projects" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-fg">Featured Projects</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">PRODUCTION BUILDS</span>
+          </div>
+          <p class="text-xs text-fg-2 mt-1">Production systems with architecture & milestone telemetry.</p>
+        </div>
+        <div class="flex items-center space-x-2 text-xs">
+          <button onclick="filterProjects('all')" class="proj-filter px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 active">All</button>
+          <button onclick="filterProjects('ai')" class="proj-filter px-2.5 py-1 rounded-lg bg-card text-fg-2 hover:text-fg">AI / ML</button>
+          <button onclick="filterProjects('backend')" class="proj-filter px-2.5 py-1 rounded-lg bg-card text-fg-2 hover:text-fg">Backend</button>
+          <button onclick="filterProjects('web')" class="proj-filter px-2.5 py-1 rounded-lg bg-card text-fg-2 hover:text-fg">Full-Stack</button>
+        </div>
+      </div>
+
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="col-span-2 p-8 text-center text-xs text-fg-3">Loading projects from CMS...</div>
+      </div>
+    </section>
+
+    <!-- 3. LIVE DEVELOPER ACTIVITY (Clearly marked DEMO data during development) -->
+    <section id="activity" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-fg">Developer Activity</h2>
+          </div>
+          <span class="text-xs text-fg-3">Activity synchronized from connected platforms</span>
+        </div>
+        <p class="text-xs text-fg-2 mt-1">Live coding & repository metrics.</p>
+      </div>
+
+      <!-- Provider Telemetry Cards (Dynamic Telemetry Stream) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- GitHub Card -->
+        <div class="saas-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+              <span class="text-sm font-semibold text-fg">GitHub</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <span class="text-fg-3 text-xs">Contributions</span>
+              <div id="gh-contributions-count" class="text-lg font-bold text-fg mt-0.5">542+</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Repositories</span>
+              <div id="gh-repos-count" class="text-lg font-bold text-fg mt-0.5">18</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Pull Requests</span>
+              <div id="gh-prs-count" class="text-lg font-bold text-fg mt-0.5">27</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Active Repos</span>
+              <div id="gh-stars-count" class="text-lg font-bold text-fg mt-0.5">14</div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-line flex flex-col space-y-1 text-xs text-fg-3">
+            <div><span class="text-fg-2">Data Source:</span> GitHub</div>
+            <div class="flex items-center justify-between">
+              <span id="gh-last-sync"></span>
+              <span id="gh-health-status" class="text-emerald-400 flex items-center gap-1"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- LeetCode Card -->
+        <div class="saas-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="code" class="w-4 h-4 text-amber-400"></i>
+              <span class="text-sm font-semibold text-fg">LeetCode</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <span class="text-fg-3 text-xs">Solved Total</span>
+              <div id="lc-solved-total" class="text-lg font-bold text-amber-400 mt-0.5">348</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Current Streak</span>
+              <div id="lc-streak-days" class="text-lg font-bold text-fg mt-0.5">—</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Problem Ratio</span>
+              <div id="lc-med-hard" class="text-fg mt-0.5">Med / Hard</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Status</span>
+              <div id="lc-ranking" class="text-fg mt-0.5">Synchronized</div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-line flex flex-col space-y-1 text-xs text-fg-3">
+            <div><span class="text-fg-2">Data Source:</span> LeetCode GraphQL Adapter</div>
+            <div class="flex items-center justify-between">
+              <span id="lc-last-sync"></span>
+              <span id="lc-health-status" class="text-emerald-400 flex items-center gap-1"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GeeksforGeeks Card -->
+        <div class="saas-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
+              <span class="text-sm font-semibold text-fg">GeeksforGeeks</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <span class="text-fg-3 text-xs">Coding Score</span>
+              <div id="gfg-score" class="text-lg font-bold text-emerald-400 mt-0.5">1,420</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Problems Solved</span>
+              <div id="gfg-problems" class="text-lg font-bold text-fg mt-0.5">428</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Articles / Notes</span>
+              <div id="gfg-articles" class="text-fg mt-0.5">—</div>
+            </div>
+            <div>
+              <span class="text-fg-3 text-xs">Status</span>
+              <div id="gfg-rank" class="text-fg mt-0.5">Synchronized</div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-line flex flex-col space-y-1 text-xs text-fg-3">
+            <div><span class="text-fg-2">Data Source:</span> GFG Adapter</div>
+            <div class="flex items-center justify-between">
+              <span id="gfg-last-sync"></span>
+              <span id="gfg-health-status" class="text-emerald-400 flex items-center gap-1"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- GitHub Heatmap Component -->
+      <div class="saas-card p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-fg uppercase tracking-wider">GitHub Contribution Heatmap</span>
+            <span class="text-xs px-1.5 py-0.5 rounded bg-raised text-fg-2 border border-line">GitHub contribution calendar</span>
+          </div>
+          <div class="flex items-center space-x-3 text-xs text-fg-2">
+            <span id="gh-heatmap-year-label">GitHub contribution calendar</span>
+            <div id="gh-year-buttons" class="hidden flex items-center gap-1 bg-card p-0.5 rounded border border-line"></div>
+          </div>
+        </div>
+
+        <!-- 52-Week Grid -->
+        <div class="overflow-x-auto pb-2">
+          <div id="gh-heatmap-grid" class="flex gap-1 min-w-[700px]">
+            <!-- Generated via main_app.js -->
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-fg-3 pt-1">
+          <span>Source: GitHub contribution data</span>
+          <div class="flex items-center space-x-1.5">
+            <span>Less</span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-raised"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-heat-1"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-heat-2"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-heat-3"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-heat-4"></span>
+            <span>More</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. UNIFIED ACTIVITY TIMELINE -->
+      <div class="saas-card p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-line pb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-fg uppercase tracking-wider">Recent Developer Activity</h3>
+            <span class="text-xs text-fg-3">Cross-Platform Feed</span>
+          </div>
+          <span class="text-xs text-fg-2">From connected platforms</span>
+        </div>
+
+        <div id="activity-timeline-container" class="space-y-3 text-xs">
+          <div class="p-6 text-center text-xs text-fg-3">Streaming developer telemetry...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5B. INTERNSHIPS, EXPERIENCE, EDUCATION, ACHIEVEMENTS & CERTIFICATIONS (100% Neon DB) -->
+    <section id="experience" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-fg">Internships, Experience & Credentials</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">NEON DB VERIFIED</span>
+          </div>
+          <p class="text-xs text-fg-2 mt-1">Verified industrial internships, offer letters, completion certificates, academic background, and achievements.</p>
+        </div>
+
+      </div>
+
+      <!-- Dedicated Internships Panel (Full Width) -->
+      <div class="saas-card p-5 space-y-4 border border-indigo-500/20">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+          <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="badge-check" class="w-4 h-4"></i> Internships & Industrial Training
+          </span>
+          <span class="text-xs text-fg-2">Offer Letters & Completion Certificates Verified</span>
+        </div>
+        <div id="public-internships-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="col-span-2 p-4 text-center text-fg-3">Loading verified internships...</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Work Experience -->
+        <div class="saas-card p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-line pb-2">
+            <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="briefcase" class="w-3.5 h-3.5"></i> Work Experience & Roles
+            </span>
+            <span class="text-xs text-fg-3">Career Timeline</span>
+          </div>
+          <div id="public-experience-list" class="space-y-3 text-xs">
+            <div class="p-4 text-center text-fg-3">Loading work experience...</div>
+          </div>
+        </div>
+
+        <!-- Education -->
+        <div class="saas-card p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-line pb-2">
+            <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i> Education & Academic Degrees
+            </span>
+            <span class="text-xs text-fg-3">Academic Record</span>
+          </div>
+          <div id="public-education-list" class="space-y-3 text-xs">
+            <div class="p-4 text-center text-fg-3">Loading education...</div>
+          </div>
+        </div>
+
+        <!-- Achievements -->
+        <div class="saas-card p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-line pb-2">
+            <span class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Achievements & Honors
+            </span>
+            <span class="text-xs text-fg-3">Verified Milestones</span>
+          </div>
+          <div id="public-achievements-list" class="space-y-2.5 text-xs">
+            <div class="p-4 text-center text-fg-3">Loading achievements...</div>
+          </div>
+        </div>
+
+        <!-- Certifications -->
+        <div class="saas-card p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-line pb-2">
+            <span class="text-xs font-bold text-purple-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="award" class="w-3.5 h-3.5"></i> Certifications & Credentials
+            </span>
+            <span class="text-xs text-fg-3">Accreditations</span>
+          </div>
+          <div id="public-certifications-list" class="space-y-2.5 text-xs">
+            <div class="p-4 text-center text-fg-3">Loading certifications...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CONTRIBUTION STORIES ("Why I Contributed") -->
+    <section id="contributions" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 class="text-xl font-bold text-fg">Contribution Stories</h2>
+          <span class="text-xs px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">WHY I CONTRIBUTED</span>
+        </div>
+        <p class="text-xs text-fg-2 mt-1">Key engineering takeaways from open-source work.</p>
+      </div>
+
+      <div id="contributions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="col-span-2 p-8 text-center text-xs text-fg-3">Loading contribution stories...</div>
+      </div>
+    </section>
+
+    <!-- 7. CODING JOURNEY & DSA PROBLEM NOTES -->
+    <section id="coding" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-fg">Coding Journey & DSA Notes</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">ALGORITHMIC MASTERY</span>
+          </div>
+          <p class="text-xs text-fg-2 mt-1">Algorithmic patterns & complexity notes.</p>
+        </div>
+        <div class="flex items-center space-x-2 text-xs text-fg-2">
+          <span>LeetCode + GeeksforGeeks Telemetry</span>
+        </div>
+      </div>
+
+      <!-- Problem Notes Explorer -->
+      <div class="saas-card p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+          <span class="text-xs font-bold text-fg uppercase tracking-wider">Featured Algorithmic Case Notes</span>
+          <div id="dsa-tabs-bar" class="flex flex-wrap items-center gap-1 text-xs">
+            <span class="text-fg-3 text-xs">Loading notes...</span>
+          </div>
+        </div>
+
+        <!-- Note Content Container -->
+        <div id="dsa-note-container" class="space-y-4 text-xs">
+          <!-- Populated via main_app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. RESEARCH HUB -->
+    <section id="research" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-fg">Research Hub</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">INVESTIGATIONS & PAPERS</span>
+          </div>
+          <p class="text-xs text-fg-2 mt-1">Systems architecture & AI pipeline notes.</p>
+        </div>
+      </div>
+
+      <div id="research-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="col-span-2 p-8 text-center text-xs text-fg-3">Loading research publications...</div>
+      </div>
+    </section>
+
+    <!-- 9. ENGINEERING LAB -->
+    <section id="lab" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-fg">Engineering Lab</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">EXPERIMENTAL BUILDS</span>
+          </div>
+          <p class="text-xs text-fg-2 mt-1">Rapid prototypes & technical experiments.</p>
+        </div>
+      </div>
+
+      <div id="lab-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="col-span-3 p-8 text-center text-xs text-fg-3">Loading engineering lab prototypes...</div>
+      </div>
+    </section>
+
+    <!-- 10. TECHNICAL WRITING -->
+    <section id="writing" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+      <div class="flex items-center justify-between border-b border-line pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-fg">Engineering Notes & Writing</h2>
+            <span class="text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">TECHNICAL ESSAYS</span>
+          </div>
+          <p class="text-xs text-fg-2 mt-1">Concise essays on backend & system design.</p>
+        </div>
+      </div>
+
+      <div id="articles-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="col-span-2 p-8 text-center text-xs text-fg-3">Loading published engineering notes...</div>
+      </div>
+    </section>
+
+    <!-- 11. ABOUT & CONTACT -->
+    <section id="about" class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-20 border-t border-line">
+      <div id="contact" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+          <h2 id="about-contact-heading" class="text-2xl font-bold text-fg">Let's Connect</h2>
+          <p id="about-contact-description" class="text-xs sm:text-sm text-fg font-sans leading-relaxed">
+            Send a message and I will get back to you.
+          </p>
+
+          <div class="space-y-2 text-xs text-fg">
+            <div data-hide-empty class="flex items-center space-x-3 p-2.5 rounded bg-card border border-line">
+              <i data-lucide="mail" class="w-4 h-4 text-indigo-400"></i>
+              <span id="about-profile-email"></span>
+            </div>
+            <div data-hide-empty class="flex items-center space-x-3 p-2.5 rounded bg-card border border-line">
+              <i data-lucide="map-pin" class="w-4 h-4 text-emerald-400"></i>
+              <span id="about-profile-location"></span>
+            </div>
+            <div id="about-phone-row" data-hide-empty class="flex items-center space-x-3 p-2.5 rounded bg-card border border-line">
+              <i data-lucide="phone" class="w-4 h-4 text-amber-400"></i>
+              <span id="about-profile-phone"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact Form -->
+        <div class="saas-card p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-fg uppercase tracking-wider">Send Direct Inquiry</h3>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">AI Moderated · Rate Protected</span>
+          </div>
+          <div id="contact-feedback-alert" class="hidden p-3 rounded-lg text-xs"></div>
+          <form id="contact-form" onsubmit="handleContactSubmit(event)" class="space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-fg-2 mb-1">Your Name *</label>
+                <input type="text" id="contact-name" required minlength="2" maxlength="80" placeholder="Alice Smith" class="w-full p-2.5 rounded-lg bg-card border border-line text-fg focus:outline-none focus:border-indigo-400">
+              </div>
+              <div>
+                <label class="block text-fg-2 mb-1">Email Address *</label>
+                <input type="email" id="contact-email" required maxlength="254" placeholder="alice@company.com" class="w-full p-2.5 rounded-lg bg-card border border-line text-fg focus:outline-none focus:border-indigo-400">
+              </div>
+            </div>
+            <div>
+              <label class="block text-fg-2 mb-1">Company / Organization (Optional)</label>
+              <input type="text" id="contact-company" maxlength="150" placeholder="e.g. Infosys, Google, Startup / University" class="w-full p-2.5 rounded-lg bg-card border border-line text-fg focus:outline-none focus:border-indigo-400">
+            </div>
+            <div>
+              <label class="block text-fg-2 mb-1">Message *</label>
+              <textarea id="contact-message" rows="3" required minlength="2" maxlength="5000" placeholder="Write your message…" class="w-full p-2.5 rounded-lg bg-card border border-line text-fg focus:outline-none focus:border-indigo-400"></textarea>
+            </div>
+            <div class="p-2.5 rounded bg-card border border-line text-xs text-fg-2 space-y-1.5 font-sans">
+              <div class="flex items-start justify-between gap-2">
+                <span><strong class="text-fg">Security & Privacy Notice:</strong> To protect against spam and automated abuse, submissions are rate-limited (max 3 per 10 minutes per IP) and screened by AI moderation. Client IP, approximate city/country, and User-Agent are stored strictly for abuse prevention and automatically scrubbed after 90 days.</span>
+              </div>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs text-fg-2 pt-0.5">
+                <input type="checkbox" id="contact-browser-optout" class="rounded-lg border-line bg-raised">
+                <span>Opt out of optional browser correlation signal (privacy mode)</span>
+              </label>
+            </div>
+            <button id="contact-submit-btn" type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors shadow-md">
+              Submit Inquiry to CRM
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Project Detail Modal (14 Sections) -->
+  <div id="project-detail-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Project Case Study">
+    <div class="w-full max-w-4xl max-h-[90vh] bg-card border border-line rounded-xl shadow-xl overflow-y-auto p-6 space-y-6 text-xs">
+      <div class="flex items-center justify-between border-b border-line pb-4">
+        <div>
+          <span id="modal-project-badge" class="text-xs px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">CASE STUDY</span>
+          <h2 id="modal-project-title" class="text-xl font-bold text-fg mt-1">Project Title</h2>
+        </div>
+        <button onclick="closeProjectDetail()" class="p-1 rounded-lg hover:bg-raised text-fg-2 hover:text-fg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="modal-project-body" class="space-y-6 text-fg font-sans">
+        <!-- Rendered dynamically via main_app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Live Resume Preview & PDF Download Modal (Synced) -->
+  <div id="resume-preview-modal" onclick="if(event.target === this) closeResumeModal()" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Interactive Developer Resume">
+    <div class="w-full max-w-4xl max-h-[92vh] bg-card border border-line rounded-2xl shadow-xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <!-- Top Modal Action Bar -->
+      <div class="p-4 border-b border-line bg-subtle flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-7 h-7 rounded bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <span class="font-bold text-fg text-sm">Curriculum Vitae</span>
+            <span class="text-xs text-emerald-400 block">● Auto-Synced with Admin Profile, Projects, Skills & Education</span>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button type="button" onclick="downloadResumePdf()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors flex items-center gap-1.5 shadow-md">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Download PDF</span>
+          </button>
+          <a id="resume-external-link-btn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-raised hover:bg-raised border border-line text-fg text-xs flex items-center gap-1">
+            <i data-lucide="external-link" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span>External PDF Link</span>
+          </a>
+          <button type="button" onclick="closeResumeModal()" class="p-1.5 rounded-lg hover:bg-raised text-fg-2 hover:text-fg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Resume Document Body -->
+      <div id="resume-printable-sheet" class="flex-1 overflow-y-auto p-6 sm:p-10 bg-subtle text-fg font-sans space-y-6">
+        <div class="text-center text-xs text-fg-2 py-8">Loading live resume...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Assistant Query Drawer (Ask AI) -->
+  <div id="ai-drawer" class="fixed inset-y-0 right-0 z-50 w-full sm:w-[480px] bg-card border-l border-line shadow-xl transform translate-x-full transition-transform duration-300 flex flex-col" role="dialog" aria-modal="true" aria-label="Ask AI">
+    <!-- Drawer Header -->
+    <div class="p-4 border-b border-line flex items-center justify-between bg-canvas">
+      <div class="flex items-center gap-3">
+        <span class="orb" aria-hidden="true"></span>
+        <div>
+          <div class="font-bold text-sm text-fg">Ask AI</div>
+          <div class="text-xs text-fg-3">RAG Assistant · Portfolio Grounded</div>
+        </div>
+      </div>
+      <button onclick="togglePublicAiDrawer()" class="p-1 rounded-lg text-fg-2 hover:text-fg hover:bg-raised">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Language Selector & Suggested Question Chips -->
+    <div class="p-3 border-b border-line bg-subtle space-y-2 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-fg-2">Reply Language:</span>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="setPublicAiLanguage('AUTO')" id="ai-lang-AUTO" class="px-3 py-1.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 text-xs">Auto</button>
+          <button type="button" onclick="setPublicAiLanguage('HINGLISH')" id="ai-lang-HINGLISH" class="px-3 py-1.5 rounded-full bg-raised text-fg-2 border border-line text-xs hover:text-fg">🇮🇳 Hinglish</button>
+          <button type="button" onclick="setPublicAiLanguage('HINDI')" id="ai-lang-HINDI" class="px-3 py-1.5 rounded-full bg-raised text-fg-2 border border-line text-xs hover:text-fg">🇮🇳 हिंदी</button>
+          <button type="button" onclick="setPublicAiLanguage('ENGLISH')" id="ai-lang-ENGLISH" class="px-3 py-1.5 rounded-full bg-raised text-fg-2 border border-line text-xs hover:text-fg">🇬🇧 English</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="sendAiMessage('What projects are featured here?')" class="px-3 py-1.5 rounded-full bg-raised hover:bg-raised text-fg border border-line">"Projects"</button>
+        <button onclick="sendAiMessage('Which skills and technologies are listed?')" class="px-3 py-1.5 rounded-full bg-raised hover:bg-raised text-indigo-300 border border-indigo-500/30">"Skills"</button>
+        <button onclick="sendAiMessage('Tell me about the experience and education.')" class="px-3 py-1.5 rounded-full bg-raised hover:bg-raised text-amber-300 border border-amber-500/30">"Experience"</button>
+        <button onclick="sendAiMessage('How can I get in touch?')" class="px-3 py-1.5 rounded-full bg-raised hover:bg-raised text-fg border border-line">"Contact"</button>
+      </div>
+    </div>
+
+    <!-- Chat Messages -->
+    <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+      <div class="p-3 rounded-xl bg-raised border border-line text-fg leading-relaxed font-sans">
+        Hi! Ask me about the projects, skills, experience and education shown on this site. I answer only from the published portfolio.
+      </div>
+    </div>
+
+    <!-- Chat Input Form -->
+    <div class="p-3 border-t border-line bg-canvas">
+      <form onsubmit="handleAiInput(event)" class="composer">
+        <input type="text" id="ai-user-query" placeholder="Send a message…" aria-label="Message the AI assistant" autocomplete="off">
+        <button type="submit" class="send" aria-label="Send message">
+          <i data-lucide="arrow-up" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div class="site-footer__grid">
+        <div class="site-footer__brand">
+          <a href="#" class="brand" aria-label="Raviranjan.OS home"><span class="brand__mark" aria-hidden="true">R</span><span class="brand__name">Raviranjan.OS</span></a>
+          <p>Personal developer platform: projects, live coding telemetry and an AI assistant.</p>
+        </div>
+        <nav aria-label="Explore">
+          <h3>Explore</h3>
+          <ul>
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#projects">Projects</a></li>
+            <li><a href="#activity">Activity</a></li>
+            <li><a href="#experience">Experience</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Work">
+          <h3>Work</h3>
+          <ul>
+            <li><a href="#coding">Coding</a></li>
+            <li><a href="#research">Research</a></li>
+            <li><a href="#lab">Lab</a></li>
+            <li><a href="#writing">Writing</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Elsewhere">
+          <h3>Elsewhere</h3>
+          <ul id="footer-social"></ul>
+          <ul><li><a href="#about">Contact</a></li></ul>
+        </nav>
+      </div>
+      <div class="site-footer__bottom">
+        <span>© <span id="footer-year"></span> <span id="footer-name"></span></span>
+        <span data-status-pill hidden class="data-status" role="status" aria-live="polite"><span class="data-status__dot" aria-hidden="true"></span><span data-status-text></span><span data-status-time></span></span>
+      </div>
+    </div>
+  </footer>
+  <nav class="bottom-nav bottom-nav--public" aria-label="Quick navigation">
+    <a href="#overview" class="bottom-nav__item" data-spy="overview" aria-label="Home"><i data-lucide="house" aria-hidden="true"></i><span>Home</span></a>
+    <a href="#projects" class="bottom-nav__item" data-spy="projects" aria-label="Projects"><i data-lucide="layout-grid" aria-hidden="true"></i><span>Projects</span></a>
+    <a href="#activity" class="bottom-nav__item" data-spy="activity" aria-label="Activity"><i data-lucide="activity" aria-hidden="true"></i><span>Activity</span></a>
+    <a href="#coding" class="bottom-nav__item" data-spy="coding" aria-label="Coding"><i data-lucide="code-xml" aria-hidden="true"></i><span>Coding</span></a>
+    <a href="#about" class="bottom-nav__item" data-spy="about" aria-label="Contact"><i data-lucide="mail" aria-hidden="true"></i><span>Contact</span></a>
+  </nav>
+  
+
+  <script src="/data-layer.js?v=21"></script>
+  
+
+  <script src="/main_app.js?v=21"></script>
+  <script src="/design-system.js?v=21" defer></script>
+</body>
+</html>

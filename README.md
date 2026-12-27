@@ -1,1 +1,97 @@
-# developer-os
+# Shilp — Craft your proof of work
+
+Shilp is a multi-user portfolio SaaS being built from
+[raviranjan-os](https://github.com/raviranjankrmaurya/raviranjan-os) by
+Raviranjan Kumar. The original single-user portfolio design becomes
+**Template #1**; the platform around it is new.
+
+> **Status (2026-12-27): Phase 1 — security baseline — complete on branch
+> `feat/shilp-multiuser-foundation`.** Multi-user accounts, dashboards and
+> public `/u/{username}` pages are Phase 2–4 and are **not built yet**. What
+> runs today is still the single-owner portfolio + admin CMS, hardened.
+
+## Product shape
+
+```
+ /                  public landing page (login / sign up)          [Phase 3]
+ /signup, /login    account creation + email verification          [Phase 2]
+ /dashboard         per-user dashboard, fill in details, no code   [Phase 3]
+ /u/{username}      public page, published data only, per template [Phase 4]
+ /super-admin       platform owner: users, templates, billing      [Phase 5+]
+```
+
+### Modules (one account, one dataset)
+
+| Module | What it is | Status |
+|---|---|---|
+| **Showcase** | Public portfolio at `/u/{username}`, templates, publish/unpublish | Template #1 exists (single-user); multi-user in Phase 2–4 |
+| Resume Studio | Resume builder/PDF from the same profile data | Planned |
+| Writing | Articles/blog on the public page | Backend exists (articles), per-user later |
+| Lab | Experiments, DSA/coding notes, research | Backend exists, per-user later |
+| Signals | GitHub / LeetCode / GFG integrations + activity | Exists (single-user), per-user later |
+| Inbox | Contact inquiries from the public page | Exists (single-user), per-user later |
+| AI Studio | Bio/project/resume suggestions, user-approved only | AI assistant exists; studio later |
+| Templates | Free + one-time purchase + subscription templates | Planned (Phase 5–6) |
+| Analytics | Real views/referrers per user | Events exist; per-user later |
+
+## Stack (verified from code)
+
+- **Backend:** Java 21, Spring Boot 3.3.4, Spring Security + JWT, Spring Data
+  JPA, PostgreSQL, Redis, Flyway (present, currently disabled — see
+  `docs/DATABASE_ARCHITECTURE.md`), Actuator, springdoc/OpenAPI.
+- **Frontend today:** static HTML/CSS/JS (`frontend/public/`) served by a small
+  Node server with Vercel API proxy/cache functions. There is no React/Next
+  app yet; landing/auth/dashboard will be a new Next.js + TypeScript app in
+  Phase 3, preserving the current design as Template #1.
+
+## Run locally
+
+Prerequisites: Docker + Docker Compose.
+
+```bash
+cp config.env.example .env   # fill in POSTGRES_PASSWORD at minimum
+docker compose up --build
+```
+
+- Public site: http://localhost:3000
+- Admin CMS: http://localhost:3000/admin
+- API / Swagger UI: http://localhost:8080/swagger-ui.html
+
+The compose stack runs the `dev` profile, so a missing `JWT_SECRET` gets an
+ephemeral random secret (logins don't survive restarts). Any real deployment
+must set `JWT_SECRET` (`openssl rand -base64 48`) and run the default `prod`
+profile, which refuses to start without a strong secret.
+
+## First super-admin
+
+There is **no default admin account or password**. When no admin exists, the
+backend bootstraps one from the environment, once:
+
+```bash
+SHILP_ADMIN_USERNAME=you
+SHILP_ADMIN_EMAIL=you@example.com
+SHILP_ADMIN_PASSWORD=<at least 12 characters>
+# optional, for credential recovery:
+SHILP_ADMIN_RECOVERY_EMAIL=you@example.com
+SHILP_ADMIN_MOBILE=<mobile number>
+```
+
+Restart once, log in at `/admin`, then **remove `SHILP_ADMIN_PASSWORD` from
+the environment**. Existing admins are never modified by the seeder.
+
+## Documentation
+
+- `docs/PRODUCT_ARCHITECTURE.md` — product, modules, routes, tenancy model
+- `docs/IMPLEMENTATION_PLAN.md` — phases 0–8, what is done, what is next
+- `docs/DESIGN_SYSTEM.md` — design direction and rules
+- `docs/DATABASE_ARCHITECTURE.md` — current schema, ownership design, migrations
+- `docs/SECURITY_ARCHITECTURE.md` — auth, secrets, Phase 1 fixes, rotation guide
+- `docs/API_REFERENCE.md` — current endpoints and planned multi-user API
+- `docs/DEPLOYMENT_GUIDE.md` — env vars, Render/Vercel/Neon/Redis, rollback
+
+## Attribution
+
+Based on **raviranjan-os** by Raviranjan Kumar
+(https://github.com/raviranjankrmaurya/raviranjan-os), imported 2026-12-27
+with credentials scrubbed on import. The original portfolio content and design
+are Raviranjan's and ship as Shilp Template #1.
