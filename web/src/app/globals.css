@@ -230,3 +230,21 @@ button, input, select, textarea, nav, label { font-family: var(--font-sans), sys
   --accent-ink: 248 250 252;
   --accent-soft: 226 232 240;
 }
+
+/* Resume Studio print: only the resume sheet reaches paper/PDF. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .resume-sheet,
+  .resume-sheet * {
+    visibility: visible;
+  }
+  .resume-sheet {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

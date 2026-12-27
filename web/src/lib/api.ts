@@ -45,6 +45,12 @@ export interface Me {
     achievements: number;
     certifications: number;
     socialLinks: number;
+    /** Phase 10 module counts; absent on older backends. */
+    articles?: number;
+    labExperiments?: number;
+    research?: number;
+    dsaProblems?: number;
+    stories?: number;
   };
 }
 
@@ -261,6 +267,159 @@ export const achievementsApi = collectionApi<Entity>("achievements");
 export const certificationsApi = collectionApi<Entity>("certifications");
 export const socialLinksApi = collectionApi<Entity>("social-links");
 
+/* --------------------------------------- Phase 10: modules + integrations */
+
+/**
+ * Owner-scoped module entities (Writing, Lab, Research, DSA, Stories).
+ * Field names follow the Phase 10 backend contract exactly; nullable
+ * fields come back as null, so everything except identity/title is
+ * optional here and forms only send filled fields (see compact()).
+ */
+
+export type ArticleStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
+export interface Article extends Entity {
+  slug?: string | null;
+  title: string;
+  summary?: string | null;
+  content?: string | null;
+  coverImageUrl?: string | null;
+  status?: ArticleStatus | string;
+  publishedAt?: string | null;
+  readingTimeMinutes?: number | null;
+}
+
+export type LabStatus = "ACTIVE" | "COMPLETED" | "SHELVED";
+export interface LabExperiment extends Entity {
+  slug?: string | null;
+  title: string;
+  objective?: string | null;
+  description?: string | null;
+  technologies?: string | null;
+  status?: LabStatus | string;
+  /** 0–100. */
+  progress?: number | null;
+  results?: string | null;
+  githubUrl?: string | null;
+  demoUrl?: string | null;
+  lessonsLearned?: string | null;
+  conductedAt?: string | null;
+}
+
+export type ResearchStatus = "IN_PROGRESS" | "SUBMITTED" | "PUBLISHED" | "ARCHIVED";
+export interface ResearchEntry extends Entity {
+  slug?: string | null;
+  title: string;
+  abstractText?: string | null;
+  authors?: string | null;
+  status?: ResearchStatus | string;
+  publication?: string | null;
+  doi?: string | null;
+  pdfUrl?: string | null;
+  githubUrl?: string | null;
+  methodology?: string | null;
+  results?: string | null;
+  publishedDate?: string | null;
+}
+
+export interface DsaProblem extends Entity {
+  platform?: string | null;
+  externalId?: string | null;
+  title: string;
+  slug?: string | null;
+  difficulty?: string | null;
+  problemUrl?: string | null;
+}
+
+export interface DsaNote extends Entity {
+  problemId?: number | string | null;
+  pattern?: string | null;
+  timeComplexity?: string | null;
+  spaceComplexity?: string | null;
+  solutionCode?: string | null;
+  explanation?: string | null;
+}
+
+export interface ContributionStory extends Entity {
+  repository?: string | null;
+  title: string;
+  whatIContributed?: string | null;
+  whyIContributed?: string | null;
+  problem?: string | null;
+  whatILearned?: string | null;
+  impact?: string | null;
+  technologies?: string | null;
+  contributionDate?: string | null;
+  prUrl?: string | null;
+  issueUrl?: string | null;
+}
+
+export const articlesApi = collectionApi<Article>("articles");
+export const labApi = collectionApi<LabExperiment>("lab");
+export const researchApi = collectionApi<ResearchEntry>("research");
+export const dsaProblemsApi = collectionApi<DsaProblem>("dsa-problems");
+export const dsaNotesApi = collectionApi<DsaNote>("dsa-notes");
+export const storiesApi = collectionApi<ContributionStory>("stories");
+
+export type IntegrationProvider = "GITHUB" | "LEETCODE" | "GFG";
+
+export interface Integration {
+  id?: number | string;
+  provider: IntegrationProvider | string;
+  accountIdentifier: string;
+  enabled: boolean;
+  profileUrl?: string | null;
+  lastSyncAt?: string | null;
+}
+
+export const integrationsApi = {
+  list: () => apiFetch<Integration[]>("/api/v1/me/integrations"),
+  /** Connect/update one provider by username; returns the saved row. */
+  put: (provider: IntegrationProvider, body: { accountIdentifier: string; enabled: boolean }) =>
+    apiFetch<Integration>(`/api/v1/me/integrations/${provider}`, json("PUT", body)),
+  remove: (provider: IntegrationProvider) =>
+    apiFetch<unknown>(`/api/v1/me/integrations/${provider}`, json("DELETE")),
+};
+
+/**
+ * Backend liveness from Spring Boot Actuator (GET {API_BASE}/actuator/health).
+ * Not an envelope response and needs no auth; a DOWN backend answers 503
+ * with the same JSON body, so the body is parsed regardless of HTTP status.
+ * Network failure / non-JSON resolves to status "UNREACHABLE" — callers
+ * render that honestly instead of guessing.
+ */
+export interface BackendHealth {
+  status: string;
+  httpStatus: number | null;
+  /** Component statuses (db, redis, …) when Actuator exposes them. */
+  components: { name: string; status: string }[];
+  checkedAt: string;
+}
+
+export const healthApi = {
+  check: async (): Promise<BackendHealth> => {
+    const checkedAt = new Date().toISOString();
+    try {
+      const res = await fetch(`${API_BASE}/actuator/health`, { cache: "no-store" });
+      const body = (await res.json().catch(() => null)) as {
+        status?: unknown;
+        components?: Record<string, { status?: unknown }>;
+      } | null;
+      const components = Object.entries(body?.components ?? {}).map(([name, c]) => ({
+        name,
+        status: typeof c?.status === "string" ? c.status : "UNKNOWN",
+      }));
+      return {
+        status: typeof body?.status === "string" ? body.status : `HTTP ${res.status}`,
+        httpStatus: res.status,
+        components,
+        checkedAt,
+      };
+    } catch {
+      return { status: "UNREACHABLE", httpStatus: null, components: [], checkedAt };
+    }
+  },
+};
+
 /* ------------------------------------------- Phase 4: public portfolio */
 
 /** Owner publication state from GET /api/v1/me/portfolio. */
@@ -365,6 +524,88 @@ export interface PublicSocialLink {
   displayOrder: number;
 }
 
+/* Phase 10 public module entries (snapshot additions; all optional —
+   snapshots published before Phase 10 simply lack these keys). */
+
+export interface PublicArticle {
+  slug: string | null;
+  title: string;
+  summary: string | null;
+  content: string | null;
+  coverImageUrl: string | null;
+  status: string | null;
+  publishedAt: string | null;
+  readingTimeMinutes: number | null;
+}
+
+export interface PublicLabExperiment {
+  slug: string | null;
+  title: string;
+  objective: string | null;
+  description: string | null;
+  technologies: string | null;
+  status: string | null;
+  progress: number | null;
+  results: string | null;
+  githubUrl: string | null;
+  demoUrl: string | null;
+  lessonsLearned: string | null;
+  conductedAt: string | null;
+}
+
+export interface PublicResearch {
+  slug: string | null;
+  title: string;
+  abstractText: string | null;
+  authors: string | null;
+  status: string | null;
+  publication: string | null;
+  doi: string | null;
+  pdfUrl: string | null;
+  githubUrl: string | null;
+  methodology: string | null;
+  results: string | null;
+  publishedDate: string | null;
+}
+
+export interface PublicDsaNote {
+  pattern: string | null;
+  timeComplexity: string | null;
+  spaceComplexity: string | null;
+  solutionCode: string | null;
+  explanation: string | null;
+}
+
+export interface PublicDsaProblem {
+  platform: string | null;
+  externalId: string | null;
+  title: string;
+  slug: string | null;
+  difficulty: string | null;
+  problemUrl: string | null;
+  notes?: PublicDsaNote[] | null;
+}
+
+export interface PublicStory {
+  repository: string | null;
+  title: string;
+  whatIContributed: string | null;
+  whyIContributed: string | null;
+  problem: string | null;
+  whatILearned: string | null;
+  impact: string | null;
+  technologies: string | null;
+  contributionDate: string | null;
+  prUrl: string | null;
+  issueUrl: string | null;
+}
+
+export interface PublicIntegration {
+  provider: string;
+  accountIdentifier: string;
+  profileUrl: string | null;
+}
+
 /**
  * Public Showcase payload. Returned by GET /api/v1/public/u/{username}
  * (published snapshot) and GET /api/v1/me/portfolio/preview (current
@@ -384,6 +625,13 @@ export interface PublicPortfolio {
   achievements: PublicAchievement[];
   certifications: PublicCertification[];
   socialLinks: PublicSocialLink[];
+  /** Phase 10 modules — optional: pre-Phase-10 snapshots lack them. */
+  articles?: PublicArticle[] | null;
+  labExperiments?: PublicLabExperiment[] | null;
+  research?: PublicResearch[] | null;
+  dsaProblems?: PublicDsaProblem[] | null;
+  stories?: PublicStory[] | null;
+  integrations?: PublicIntegration[] | null;
 }
 
 export const portfolioApi = {

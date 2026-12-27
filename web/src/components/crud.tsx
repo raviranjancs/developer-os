@@ -10,12 +10,21 @@ export interface FieldDef {
   key: string;
   label: string;
   type?: "text" | "textarea" | "url" | "date" | "number" | "checkbox" | "select";
-  options?: string[];
+  /** Plain values, or {value,label} pairs (e.g. a problem picker). */
+  options?: (string | { value: string; label: string })[];
   placeholder?: string;
   required?: boolean;
   hint?: string;
   /** Render at half width on wider screens. */
   half?: boolean;
+  /** Preselected value when adding a new entry (e.g. status DRAFT). */
+  defaultValue?: string;
+  /** Textarea height in rows (default 4). */
+  rows?: number;
+  /** Monospace textarea/input — for code and complexity notation. */
+  mono?: boolean;
+  /** Send select/text values as numbers (e.g. a foreign-key id). */
+  valueType?: "number";
 }
 
 interface Props {
@@ -28,6 +37,10 @@ interface Props {
   subtitleKeys?: string[];
   addLabel: string;
   emptyText: string;
+  /** Called after the list loads or changes (e.g. to refresh a picker). */
+  onChanged?: () => void;
+  /** Status-view filter (sub-tabs): only matching entries are listed. */
+  filter?: (item: Entity) => boolean;
 }
 
 type Draft = Record<string, string | boolean>;
@@ -37,7 +50,11 @@ function toDraft(item: Entity | null, fields: FieldDef[]): Draft {
   for (const f of fields) {
     const v = item?.[f.key];
     draft[f.key] =
-      f.type === "checkbox" ? Boolean(v) : v === null || v === undefined ? "" : String(v).slice(0, f.type === "date" ? 10 : undefined);
+      f.type === "checkbox"
+        ? Boolean(v)
+        : v === null || v === undefined
+          ? (item === null ? (f.defaultValue ?? "") : "")
+          : String(v).slice(0, f.type === "date" ? 10 : undefined);
   }
   return draft;
 }
@@ -47,7 +64,8 @@ function toBody(draft: Draft, fields: FieldDef[]): Record<string, unknown> {
   for (const f of fields) {
     const v = draft[f.key];
     if (f.type === "checkbox") body[f.key] = Boolean(v);
-    else if (f.type === "number") body[f.key] = v === "" ? "" : Number(v);
+    else if (f.type === "number" || f.valueType === "number")
+      body[f.key] = v === "" ? "" : Number(v);
     else body[f.key] = typeof v === "string" ? v.trim() : v;
   }
   return compact(body); // send only filled fields
@@ -71,6 +89,8 @@ export function CrudSection({
   subtitleKeys = [],
   addLabel,
   emptyText,
+  onChanged,
+  filter,
 }: Props) {
   const api = collectionApi<Entity>(segment);
   const [items, setItems] = useState<Entity[] | null>(null);
@@ -87,6 +107,7 @@ export function CrudSection({
       const data = await api.list();
       setItems(Array.isArray(data) ? data : []);
       setError(null);
+      onChanged?.();
     } catch (e) {
       setItems([]);
       setError(e instanceof Error ? e.message : "Could not load this section.");
@@ -138,6 +159,8 @@ export function CrudSection({
       setDeleting(false);
     }
   }
+
+  const visibleItems = items === null ? null : filter ? items.filter(filter) : items;
 
   return (
     <section aria-label={title}>
@@ -200,12 +223,12 @@ export function CrudSection({
                         <textarea
                           id={id}
                           aria-describedby={f.hint ? `${id}-hint` : undefined}
-                          rows={4}
+                          rows={f.rows ?? 4}
                           required={f.required}
                           placeholder={f.placeholder}
                           value={String(value ?? "")}
                           onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                          className="input resize-y"
+                          className={`input resize-y ${f.mono ? "font-mono text-[13px] leading-relaxed" : ""}`}
                         />
                       ) : f.type === "select" ? (
                         <select
@@ -217,9 +240,13 @@ export function CrudSection({
                           className="input"
                         >
                           <option value="">Select…</option>
-                          {f.options?.map((o) => (
-                            <option key={o} value={o}>{o}</option>
-                          ))}
+                          {f.options?.map((o) =>
+                            typeof o === "string" ? (
+                              <option key={o} value={o}>{o}</option>
+                            ) : (
+                              <option key={o.value} value={o.value}>{o.label}</option>
+                            ),
+                          )}
                         </select>
                       ) : (
                         <input
@@ -230,7 +257,7 @@ export function CrudSection({
                           placeholder={f.placeholder}
                           value={String(value ?? "")}
                           onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                          className="input"
+                          className={`input ${f.mono ? "font-mono text-[13px]" : ""}`}
                         />
                       )}
                       {f.hint && (
@@ -256,18 +283,21 @@ export function CrudSection({
       )}
 
       <div className="mt-5">
-        {items === null ? (
+        {visibleItems === null ? (
           <Spinner label={`Loading ${title.toLowerCase()}…`} />
-        ) : items.length === 0 ? (
+        ) : visibleItems.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line px-5 py-8 text-center text-sm text-muted">
             {emptyText}
           </div>
         ) : (
           <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
-            {items.map((item, i) => {
+            {visibleItems.map((item, i) => {
               const subtitle = subtitleKeys
                 .map((k) => item[k])
-                .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+                .filter(
+                  (v): v is string | number =>
+                    (typeof v === "string" && v.trim().length > 0) || typeof v === "number",
+                )
                 .join(" · ");
               return (
                 <li key={String(item.id ?? i)} className="flex items-start justify-between gap-4 px-5 py-4">

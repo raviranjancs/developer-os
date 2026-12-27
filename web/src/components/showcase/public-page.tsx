@@ -21,6 +21,7 @@ import type {
   PublicSocialLink,
 } from "@/lib/api";
 import { ContactForm } from "./contact-form";
+import { ModuleSections } from "@/components/templates/module-sections";
 
 /**
  * Showcase Template #1 renderer (Phase 4).
@@ -618,6 +619,8 @@ export function ShowcasePage({
       <Education data={data} />
       <Achievements data={data} />
       <Certifications data={data} />
+      {/* Phase 10 modules; each section omitted when the snapshot has none. */}
+      <ModuleSections data={data} variant="showcase" />
       <Contact data={data} preview={preview} />
     </div>
   );

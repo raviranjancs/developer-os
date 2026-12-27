@@ -26,15 +26,22 @@ import com.raviranjan.os.exception.GlobalExceptionHandler;
 import com.raviranjan.os.exception.ResourceNotFoundException;
 import com.raviranjan.os.repository.AchievementRepository;
 import com.raviranjan.os.repository.AnalyticsEventRepository;
+import com.raviranjan.os.repository.ArticleRepository;
 import com.raviranjan.os.repository.AuditLogRepository;
 import com.raviranjan.os.repository.CertificationRepository;
 import com.raviranjan.os.repository.ContactInquiryRepository;
+import com.raviranjan.os.repository.ContributionStoryRepository;
+import com.raviranjan.os.repository.DsaNoteRepository;
+import com.raviranjan.os.repository.DsaProblemRepository;
 import com.raviranjan.os.repository.EducationRepository;
 import com.raviranjan.os.repository.ExperienceRepository;
+import com.raviranjan.os.repository.IntegrationAccountRepository;
+import com.raviranjan.os.repository.LabExperimentRepository;
 import com.raviranjan.os.repository.PortfolioPublicationRepository;
 import com.raviranjan.os.repository.PortfolioRepository;
 import com.raviranjan.os.repository.ProfileRepository;
 import com.raviranjan.os.repository.ProjectRepository;
+import com.raviranjan.os.repository.ResearchRepository;
 import com.raviranjan.os.repository.SkillRepository;
 import com.raviranjan.os.repository.SocialLinkRepository;
 import com.raviranjan.os.repository.TemplateRepository;
@@ -100,6 +107,13 @@ class TemplateServiceTest {
     @Mock AchievementRepository achievementRepository;
     @Mock CertificationRepository certificationRepository;
     @Mock SocialLinkRepository socialLinkRepository;
+    @Mock ArticleRepository articleRepository;
+    @Mock LabExperimentRepository labRepository;
+    @Mock ResearchRepository researchRepository;
+    @Mock DsaProblemRepository dsaProblemRepository;
+    @Mock DsaNoteRepository dsaNoteRepository;
+    @Mock ContributionStoryRepository storyRepository;
+    @Mock IntegrationAccountRepository integrationRepository;
     @Mock ContactModerationService moderationService;
     @Mock TemplateRepository templateRepository;
     @Mock TemplateVersionRepository templateVersionRepository;
@@ -235,7 +249,9 @@ class TemplateServiceTest {
                                 org.mockito.Mockito.mock(com.raviranjan.os.repository.SubscriptionRepository.class)));
         PortfolioSnapshotBuilder builder = new PortfolioSnapshotBuilder(
                 projectRepository, experienceRepository, educationRepository, skillRepository,
-                achievementRepository, certificationRepository, socialLinkRepository);
+                achievementRepository, certificationRepository, socialLinkRepository,
+                articleRepository, labRepository, researchRepository, dsaProblemRepository,
+                dsaNoteRepository, storyRepository, integrationRepository);
         portfolioService = new PortfolioService(
                 userRepository, profileRepository, portfolioRepository, publicationRepository,
                 contactInquiryRepository, analyticsEventRepository, builder,
@@ -581,8 +597,9 @@ class TemplateServiceTest {
         TemplateSeeder seeder = new TemplateSeeder(templateRepository, templateVersionRepository);
         seeder.run();
         seeder.run();
-        assertEquals(5, templates.size());
-        assertEquals(5, versions.size());
+        // 5 Phase 5 templates + oneaios-developer (Phase 9).
+        assertEquals(6, templates.size());
+        assertEquals(6, versions.size());
         assertTrue(templates.values().stream()
                 .allMatch(t -> t.getStatus() == TemplateStatus.PUBLISHED));
         assertEquals(new BigDecimal("499.00"), templates.get("editorial").getPriceAmount());
@@ -593,7 +610,7 @@ class TemplateServiceTest {
         seeder.run();
         assertEquals(TemplateStatus.ARCHIVED, templates.get("editorial").getStatus(),
                 "restart must not resurrect an archived template");
-        assertEquals(5, templates.size());
+        assertEquals(6, templates.size());
     }
 
     @Test

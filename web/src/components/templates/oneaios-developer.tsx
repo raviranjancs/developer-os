@@ -16,6 +16,7 @@ import {
   groupSkills,
   safeUrl,
 } from "./shared";
+import { ModuleSections, countModuleSections } from "./module-sections";
 
 /**
  * OneAIOS Developer (free, Phase 9) — inspired by the owner's legacy
@@ -85,6 +86,11 @@ export function OneaiosDeveloperTemplate({
     ["Roles", data.experiences.length],
     ["Achievements", data.achievements.length],
     ["Certifications", data.certifications.length],
+    ["Articles", (data.articles ?? []).length],
+    ["Lab experiments", (data.labExperiments ?? []).length],
+    ["Research", (data.research ?? []).length],
+    ["DSA problems", (data.dsaProblems ?? []).length],
+    ["Stories", (data.stories ?? []).length],
   ];
   const stats = allStats.filter(([, v]) => v > 0);
 
@@ -362,10 +368,15 @@ export function OneaiosDeveloperTemplate({
           </Section>
         )}
 
+        {/* Phase 10 modules: Writing, Lab, Research, DSA, Stories, profiles.
+            Numbering continues from the sections above; the contact index
+            skips however many module sections actually render. */}
+        <ModuleSections data={data} variant="oneaios" startIndex={n} />
+
         <ContactSection
           data={data}
           preview={preview}
-          eyebrow={`${next()} · Contact`}
+          eyebrow={`${String(n + countModuleSections(data) + 1).padStart(2, "0")} · Contact`}
           eyebrowClassName="font-mono text-[11px] uppercase tracking-[0.22em] text-sky-400"
           headingClassName="mt-2 font-heading text-3xl font-semibold tracking-tight text-slate-50"
         />

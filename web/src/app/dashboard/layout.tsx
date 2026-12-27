@@ -6,20 +6,25 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Award,
   BarChart3,
+  BookOpen,
   Briefcase,
+  Code2,
   CreditCard,
   Eye,
   FileText,
   FlaskConical,
+  GitPullRequest,
   GraduationCap,
   Inbox,
   LayoutDashboard,
+  LayoutGrid,
   LayoutTemplate,
   LogOut,
   PenLine,
-  Activity,
-  BookOpen,
+  Plug,
   Radio,
+  ScrollText,
+  Server,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -38,38 +43,45 @@ interface NavItem {
 
 interface NavGroup { label: string; items: NavItem[] }
 
-// Phase 9: OneAIOS admin-panel grouping. Extra module tabs (Activity,
-// Writing, Lab, Research) are real routes with honest module pages.
+// Two menubars (user structure):
+// 1) Admin Panel — same as the cloned raviranjan-os admin panel:
+//    all portfolio content modules.
+// 2) Extra Tools — another menubar for things not related to the
+//    portfolio: Resume Builder, Integrations, Platform, Workspace.
+// Module pages live as Workspace sections (deep-linked); the menubar
+// entries above are the navigation the user sees.
 const navGroups: NavGroup[] = [
-  { label: "Operating System", items: [
+  { label: "Admin Panel", items: [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/showcase", label: "Showcase", icon: Briefcase },
     { href: "/dashboard/preview", label: "Preview", icon: Eye },
     { href: "/dashboard/templates", label: "Templates", icon: LayoutTemplate },
-  ]},
-  { label: "Engineering", items: [
-    { href: "/dashboard/activity", label: "Activity", icon: Activity },
-    { href: "/dashboard/writing", label: "Writing", icon: PenLine },
-    { href: "/dashboard/lab", label: "Lab", icon: FlaskConical },
-    { href: "/dashboard/research", label: "Research", icon: BookOpen },
-    { href: "/dashboard/ai-studio", label: "AI Studio", icon: Sparkles },
-    { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
-    { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
-  ]},
-  { label: "Knowledge & Career", items: [
+    { href: "/dashboard/workspace?section=writing", label: "Writing", icon: PenLine },
+    { href: "/dashboard/workspace?section=lab", label: "Engineering Lab", icon: FlaskConical },
+    { href: "/dashboard/workspace?section=research", label: "Research", icon: BookOpen },
+    { href: "/dashboard/workspace?section=dsa", label: "DSA", icon: Code2 },
+    { href: "/dashboard/workspace?section=stories", label: "Contribution Stories", icon: GitPullRequest },
     { href: "/dashboard/experience", label: "Experience", icon: FileText },
     { href: "/dashboard/education", label: "Education", icon: GraduationCap },
     { href: "/dashboard/skills", label: "Skills", icon: Wrench },
     { href: "/dashboard/achievements", label: "Achievements", icon: Award },
+    { href: "/dashboard/ai-studio", label: "AI Studio", icon: Sparkles },
+    { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
+    { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
   ]},
-  { label: "Platform", items: [
+  { label: "Extra Tools", items: [
+    { href: "/dashboard/workspace", label: "Workspace", icon: LayoutGrid },
+    { href: "/dashboard/workspace?section=resume", label: "Resume Builder", icon: ScrollText },
+    { href: "/dashboard/workspace?section=integrations", label: "Integrations", icon: Plug },
+    { href: "/dashboard/workspace?section=platform", label: "Platform / Deploy", icon: Server },
+  ]},
+  { label: "Account", items: [
     { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
     { href: "/dashboard/settings", label: "Settings", icon: Settings },
   ]},
 ];
 
 const comingSoon: { label: string; icon: LucideIcon }[] = [
-  { label: "Resume Studio", icon: FileText },
   { label: "Signals", icon: Radio },
 ];
 
@@ -90,13 +102,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+  const isActive = (href: string) => {
+    const path = href.split("?")[0];
+    return path === "/dashboard" ? pathname === path : pathname.startsWith(path);
+  };
 
   // Only link to /super-admin when the session already says this user is
   // a super-admin; the page itself still lets the server decide (403).
   const groups: NavGroup[] = isSuperAdmin(user.roles)
-    ? [...navGroups, { label: "Platform", items: [{ href: "/super-admin", label: "Super admin", icon: ShieldCheck }] }]
+    ? [...navGroups, { label: "Admin", items: [{ href: "/super-admin", label: "Super admin", icon: ShieldCheck }] }]
     : navGroups;
 
   return (

@@ -7,6 +7,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,4 +17,14 @@ public interface LabExperimentRepository extends JpaRepository<LabExperiment, UU
     Optional<LabExperiment> findBySlug(String slug);
     Page<LabExperiment> findByStatus(LabStatus status, Pageable pageable);
     boolean existsBySlug(String slug);
+
+    // Phase 10 owner-scoped (Lab module + public snapshot).
+    List<LabExperiment> findByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
+
+    Optional<LabExperiment> findByIdAndOwnerId(UUID id, UUID ownerId);
+
+    List<LabExperiment> findByOwnerIdAndStatusInOrderByCreatedAtDesc(
+            UUID ownerId, Collection<LabStatus> statuses);
+
+    boolean existsBySlugAndIdNot(String slug, UUID id);
 }

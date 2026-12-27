@@ -1,13 +1,24 @@
 package com.raviranjan.os.service;
 
+import com.raviranjan.os.domain.entity.DsaNote;
 import com.raviranjan.os.domain.entity.Profile;
 import com.raviranjan.os.domain.entity.User;
+import com.raviranjan.os.domain.enums.ArticleStatus;
+import com.raviranjan.os.domain.enums.LabStatus;
+import com.raviranjan.os.domain.enums.ResearchStatus;
 import com.raviranjan.os.dto.showcase.PublicPortfolioDto;
 import com.raviranjan.os.repository.AchievementRepository;
+import com.raviranjan.os.repository.ArticleRepository;
 import com.raviranjan.os.repository.CertificationRepository;
+import com.raviranjan.os.repository.ContributionStoryRepository;
+import com.raviranjan.os.repository.DsaNoteRepository;
+import com.raviranjan.os.repository.DsaProblemRepository;
 import com.raviranjan.os.repository.EducationRepository;
 import com.raviranjan.os.repository.ExperienceRepository;
+import com.raviranjan.os.repository.IntegrationAccountRepository;
+import com.raviranjan.os.repository.LabExperimentRepository;
 import com.raviranjan.os.repository.ProjectRepository;
+import com.raviranjan.os.repository.ResearchRepository;
 import com.raviranjan.os.repository.SkillRepository;
 import com.raviranjan.os.repository.SocialLinkRepository;
 import org.springframework.stereotype.Component;
@@ -16,6 +27,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Builds the public Showcase payload from one owner's draft content
@@ -23,6 +35,13 @@ import java.util.UUID;
  * (see {@link PublicPortfolioDto} for the exclusions). All of the owner's
  * non-deleted projects are included: user projects are always DRAFT at
  * row level, the portfolio publish snapshot is the public gate.
+ *
+ * <p>Phase 10 modules follow their own visibility: articles only when
+ * PUBLISHED (and not soft-deleted), lab ACTIVE/COMPLETED (SHELVED stays
+ * private), research except ARCHIVED, DSA problems with their notes
+ * (explanation only, never solutionCode), all contribution stories, and
+ * enabled GITHUB/LEETCODE/GFG integrations (provider + handle + derived
+ * profile URL, never credentials).
  */
 @Component
 public class PortfolioSnapshotBuilder {
@@ -34,6 +53,13 @@ public class PortfolioSnapshotBuilder {
     private final AchievementRepository achievementRepository;
     private final CertificationRepository certificationRepository;
     private final SocialLinkRepository socialLinkRepository;
+    private final ArticleRepository articleRepository;
+    private final LabExperimentRepository labRepository;
+    private final ResearchRepository researchRepository;
+    private final DsaProblemRepository dsaProblemRepository;
+    private final DsaNoteRepository dsaNoteRepository;
+    private final ContributionStoryRepository storyRepository;
+    private final IntegrationAccountRepository integrationRepository;
 
     public PortfolioSnapshotBuilder(ProjectRepository projectRepository,
                                     ExperienceRepository experienceRepository,
@@ -41,7 +67,14 @@ public class PortfolioSnapshotBuilder {
                                     SkillRepository skillRepository,
                                     AchievementRepository achievementRepository,
                                     CertificationRepository certificationRepository,
-                                    SocialLinkRepository socialLinkRepository) {
+                                    SocialLinkRepository socialLinkRepository,
+                                    ArticleRepository articleRepository,
+                                    LabExperimentRepository labRepository,
+                                    ResearchRepository researchRepository,
+                                    DsaProblemRepository dsaProblemRepository,
+                                    DsaNoteRepository dsaNoteRepository,
+                                    ContributionStoryRepository storyRepository,
+                                    IntegrationAccountRepository integrationRepository) {
         this.projectRepository = projectRepository;
         this.experienceRepository = experienceRepository;
         this.educationRepository = educationRepository;
@@ -49,6 +82,13 @@ public class PortfolioSnapshotBuilder {
         this.achievementRepository = achievementRepository;
         this.certificationRepository = certificationRepository;
         this.socialLinkRepository = socialLinkRepository;
+        this.articleRepository = articleRepository;
+        this.labRepository = labRepository;
+        this.researchRepository = researchRepository;
+        this.dsaProblemRepository = dsaProblemRepository;
+        this.dsaNoteRepository = dsaNoteRepository;
+        this.storyRepository = storyRepository;
+        this.integrationRepository = integrationRepository;
     }
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey, Instant publishedAt) {
@@ -95,8 +135,83 @@ public class PortfolioSnapshotBuilder {
                         .stream().map(c -> new PublicPortfolioDto.Certification(
                                 c.getTitle(), c.getIssuer(), c.getIssueDate(), c.getExpiryDate(),
                                 c.getCredentialUrl(), c.isFeatured(), c.getDisplayOrder())).toList(),
-                socialLinks(profile)
+                socialLinks(profile),
+                articles(ownerId),
+                labExperiments(ownerId),
+                research(ownerId),
+                dsaProblems(ownerId),
+                stories(ownerId),
+                integrations(ownerId)
         );
+    }
+
+    private List<PublicPortfolioDto.Article> articles(UUID ownerId) {
+        return articleRepository
+                .findByOwnerIdAndStatusAndDeletedAtIsNullOrderByPublishedAtDescCreatedAtDesc(
+                        ownerId, ArticleStatus.PUBLISHED)
+                .stream().map(a -> new PublicPortfolioDto.Article(
+                        a.getSlug(), a.getTitle(), a.getSummary(), a.getContent(),
+                        a.getCoverImageUrl(), a.getPublishedAt(),
+                        a.getReadingTimeMinutes())).toList();
+    }
+
+    private List<PublicPortfolioDto.LabExperiment> labExperiments(UUID ownerId) {
+        return labRepository.findByOwnerIdAndStatusInOrderByCreatedAtDesc(
+                        ownerId, List.of(LabStatus.ACTIVE, LabStatus.COMPLETED))
+                .stream().map(e -> new PublicPortfolioDto.LabExperiment(
+                        e.getSlug(), e.getTitle(), e.getObjective(), e.getDescription(),
+                        e.getTechnologies(),
+                        e.getStatus() != null ? e.getStatus().name() : null,
+                        e.getProgress(), e.getResults(), e.getGithubUrl(), e.getDemoUrl(),
+                        e.getLessonsLearned(), e.getConductedAt())).toList();
+    }
+
+    private List<PublicPortfolioDto.Research> research(UUID ownerId) {
+        return researchRepository.findByOwnerIdAndStatusInOrderByCreatedAtDesc(
+                        ownerId, List.of(ResearchStatus.IN_PROGRESS,
+                                ResearchStatus.SUBMITTED, ResearchStatus.PUBLISHED))
+                .stream().map(r -> new PublicPortfolioDto.Research(
+                        r.getSlug(), r.getTitle(), r.getAbstractText(), r.getAuthors(),
+                        r.getStatus() != null ? r.getStatus().name() : null,
+                        r.getPublication(), r.getDoi(), r.getPdfUrl(), r.getGithubUrl(),
+                        r.getMethodology(), r.getResults(), r.getPublishedDate())).toList();
+    }
+
+    private List<PublicPortfolioDto.DsaProblem> dsaProblems(UUID ownerId) {
+        Map<UUID, List<DsaNote>> notesByProblem = dsaNoteRepository
+                .findByOwnerIdOrderByCreatedAtAsc(ownerId).stream()
+                .filter(n -> n.getProblem() != null && n.getProblem().getId() != null)
+                .collect(Collectors.groupingBy(n -> n.getProblem().getId()));
+        return dsaProblemRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId)
+                .stream().map(p -> new PublicPortfolioDto.DsaProblem(
+                        p.getPlatform(), p.getExternalId(), p.getTitle(), p.getSlug(),
+                        p.getDifficulty(), p.getProblemUrl(),
+                        notesByProblem.getOrDefault(p.getId(), List.of()).stream()
+                                .map(n -> new PublicPortfolioDto.DsaNote(
+                                        n.getPattern(), n.getTimeComplexity(),
+                                        n.getSpaceComplexity(), n.getExplanation()))
+                                .toList()))
+                .toList();
+    }
+
+    private List<PublicPortfolioDto.ContributionStory> stories(UUID ownerId) {
+        return storyRepository.findByOwnerIdOrderByContributionDateDescCreatedAtDesc(ownerId)
+                .stream().map(s -> new PublicPortfolioDto.ContributionStory(
+                        s.getRepository(), s.getTitle(), s.getWhatIContributed(),
+                        s.getWhyIContributed(), s.getProblem(), s.getWhatILearned(),
+                        s.getImpact(), s.getTechnologies(), s.getContributionDate(),
+                        s.getPrUrl(), s.getIssueUrl())).toList();
+    }
+
+    private List<PublicPortfolioDto.Integration> integrations(UUID ownerId) {
+        return integrationRepository.findByOwnerIdAndEnabledTrueOrderByProviderAsc(ownerId)
+                .stream()
+                .filter(a -> IntegrationProfileUrls.isUserConnectable(a.getProvider()))
+                .map(a -> new PublicPortfolioDto.Integration(
+                        a.getProvider().name(), a.getAccountIdentifier(),
+                        IntegrationProfileUrls.profileUrl(
+                                a.getProvider(), a.getAccountIdentifier())))
+                .toList();
     }
 
     private PublicPortfolioDto.Profile profileDto(User user, Profile profile) {

@@ -14,8 +14,11 @@ public class IntegrationAccount extends BaseEntity {
     @Column(name = "owner_id")
     private java.util.UUID ownerId;
 
+    // Unique per owner (V16 index); legacy rows have owner_id null and stay
+    // unique among themselves. Was globally unique pre-Phase 10, which made
+    // a second user's GitHub/LeetCode/GFG account impossible.
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(nullable = false, length = 50)
     private ProviderType provider;
 
     @Column(name = "account_identifier", nullable = false, length = 150)
