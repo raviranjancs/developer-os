@@ -8,6 +8,9 @@ import java.util.UUID;
 @Table(name = "audit_logs")
 public class AuditLog {
 
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -59,4 +62,6 @@ public class AuditLog {
     public void setUserAgent(String userAgent) { this.userAgent = userAgent; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

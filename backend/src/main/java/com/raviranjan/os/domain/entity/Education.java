@@ -8,6 +8,10 @@ import java.time.LocalDate;
 @Table(name = "education")
 public class Education extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false, length = 200)
     private String institution;
 
@@ -48,4 +52,6 @@ public class Education extends BaseEntity {
     public void setDescription(String description) { this.description = description; }
     public int getDisplayOrder() { return displayOrder; }
     public void setDisplayOrder(int displayOrder) { this.displayOrder = displayOrder; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

@@ -63,10 +63,12 @@ Modular monolith, shared database, row-level ownership:
 
 ## Current state vs target
 
-Today (Phase 1 complete): single-owner portfolio + admin CMS, hardened.
-There is no public registration, no `users` table, and content entities
-have no owner yet. Phase 2 adds identity + ownership, Phase 3 the user
-dashboard, Phase 4 the public engine. See `IMPLEMENTATION_PLAN.md`.
+Today (Phase 2 complete): registration/login/refresh, email verification
+and password-reset APIs, `users` + `owner_id` ownership, and an
+owner-scoped `/api/v1/me/profile` + `/api/v1/me/projects` API. Dashboard
+UI is Phase 3, the public `/u/{username}` engine Phase 4; the public site
+still serves the single-owner portfolio. Auth email is dev log-only until
+Phase 3 wires a provider. See `IMPLEMENTATION_PLAN.md`.
 
 ## Architecture
 

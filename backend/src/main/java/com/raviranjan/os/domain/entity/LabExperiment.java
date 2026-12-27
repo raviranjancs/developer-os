@@ -9,6 +9,10 @@ import java.time.LocalDate;
 @Table(name = "lab_experiments")
 public class LabExperiment extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false, unique = true, length = 150)
     private String slug;
 
@@ -80,4 +84,6 @@ public class LabExperiment extends BaseEntity {
     public void setFutureWork(String futureWork) { this.futureWork = futureWork; }
     public LocalDate getConductedAt() { return conductedAt; }
     public void setConductedAt(LocalDate conductedAt) { this.conductedAt = conductedAt; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

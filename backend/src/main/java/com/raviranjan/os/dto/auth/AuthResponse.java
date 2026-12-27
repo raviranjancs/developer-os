@@ -10,6 +10,9 @@ public class AuthResponse {
     private String username;
     private String email;
     private List<String> roles;
+    private String userId;
+    private String principalType;
+    private Boolean emailVerified;
 
     public AuthResponse(String accessToken, String refreshToken, String username, String email, List<String> roles) {
         this.accessToken = accessToken;
@@ -25,4 +28,10 @@ public class AuthResponse {
     public String getUsername() { return username; }
     public String getEmail() { return email; }
     public List<String> getRoles() { return roles; }
+    public String getUserId() { return userId; }
+    public void setUserId(String userId) { this.userId = userId; }
+    public String getPrincipalType() { return principalType; }
+    public void setPrincipalType(String principalType) { this.principalType = principalType; }
+    public Boolean getEmailVerified() { return emailVerified; }
+    public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
 }

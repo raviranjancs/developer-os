@@ -11,6 +11,10 @@ import java.util.Set;
 @Table(name = "research")
 public class Research extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false, unique = true, length = 150)
     private String slug;
 
@@ -92,4 +96,6 @@ public class Research extends BaseEntity {
     public void setPublishedDate(LocalDate publishedDate) { this.publishedDate = publishedDate; }
     public Set<ResearchTag> getTags() { return tags; }
     public void setTags(Set<ResearchTag> tags) { this.tags = tags; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

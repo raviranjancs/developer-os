@@ -8,6 +8,10 @@ import java.time.LocalDate;
 @Table(name = "contribution_stories")
 public class ContributionStory extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false)
     private String repository;
 
@@ -74,4 +78,6 @@ public class ContributionStory extends BaseEntity {
     public void setPrUrl(String prUrl) { this.prUrl = prUrl; }
     public String getIssueUrl() { return issueUrl; }
     public void setIssueUrl(String issueUrl) { this.issueUrl = issueUrl; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

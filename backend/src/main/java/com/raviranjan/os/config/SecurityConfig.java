@@ -86,7 +86,12 @@ public class SecurityConfig {
                     "/error",
                     "/favicon.ico",
                     "/api/v1/auth/login",
+                    "/api/v1/auth/register",
                     "/api/v1/auth/refresh",
+                    "/api/v1/auth/logout",
+                    "/api/v1/auth/verify-email",
+                    "/api/v1/auth/forgot-password",
+                    "/api/v1/auth/reset-password",
                     "/api/v1/auth/request-otp",
                     "/api/v1/auth/reset-credentials",
                     "/api/projects/**",
@@ -116,6 +121,9 @@ public class SecurityConfig {
                 // Admin API: a valid admin JWT is always required. There is no
                 // kill-switch; debug login problems with logs, not by opening the API.
                 auth.requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN");
+                // User-scoped dashboard API: platform users only. The admin
+                // account manages legacy content via /api/admin/**.
+                auth.requestMatchers("/api/v1/me/**").hasRole("USER");
                 // Default-deny: anything not explicitly public above needs authentication.
                 auth.anyRequest().authenticated();
             });

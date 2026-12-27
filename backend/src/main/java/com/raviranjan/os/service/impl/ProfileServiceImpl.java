@@ -36,7 +36,8 @@ public class ProfileServiceImpl implements ProfileService {
     @Transactional(readOnly = true)
     @Cacheable(value = "profile")
     public ProfileDto getProfile() {
-        Profile profile = profileRepository.findAll().stream().findFirst()
+        // Legacy platform-owner profile only (owner_id null); user profiles are /api/v1/me/profile.
+        Profile profile = profileRepository.findFirstByOwnerIdIsNullOrderByCreatedAtAsc()
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not initialized"));
         return mapper.toDto(profile);
     }
@@ -44,7 +45,7 @@ public class ProfileServiceImpl implements ProfileService {
     @Override
     @CacheEvict(value = "profile", allEntries = true)
     public ProfileDto updateProfile(ProfileDto dto) {
-        Profile profile = profileRepository.findAll().stream().findFirst()
+        Profile profile = profileRepository.findFirstByOwnerIdIsNullOrderByCreatedAtAsc()
                 .orElseGet(Profile::new);
 
         String oldState = String.format(

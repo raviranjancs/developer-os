@@ -9,6 +9,10 @@ import java.util.List;
 @Table(name = "profiles")
 public class Profile extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(name = "full_name", nullable = false, length = 150)
     private String fullName;
 
@@ -70,4 +74,6 @@ public class Profile extends BaseEntity {
     public void setSystemStatus(String systemStatus) { this.systemStatus = systemStatus; }
     public List<SocialLink> getSocialLinks() { return socialLinks; }
     public void setSocialLinks(List<SocialLink> socialLinks) { this.socialLinks = socialLinks; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

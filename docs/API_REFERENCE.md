@@ -24,8 +24,14 @@ Auth is `Authorization: Bearer <JWT>` unless marked public.
 | `POST /api/ai/chat`, `POST /api/ai/ask`, `POST /api/ai/chat/stream` | Portfolio AI assistant |
 | `POST /api/integrations/webhook/github` | GitHub webhook; signature mandatory |
 | `GET /actuator/health` | Health check |
-| `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh` | Admin auth |
-| `POST /api/v1/auth/request-otp`, `POST /api/v1/auth/reset-credentials` | Credential recovery (Phase 2: replaced by emailed reset tokens) |
+| `POST /api/v1/auth/register` | Create Shilp user (always `ROLE_USER`; client role fields ignored). 201 + tokens |
+| `POST /api/v1/auth/login` | User or admin login. Generic errors, rate-limited |
+| `POST /api/v1/auth/refresh` | Rotate opaque refresh token (reuse revokes the family) |
+| `POST /api/v1/auth/logout` | Revoke refresh-token family |
+| `POST /api/v1/auth/verify-email` | Single-use verification token |
+| `POST /api/v1/auth/forgot-password` | Generic response; reset token emailed when account exists |
+| `POST /api/v1/auth/reset-password` | Single-use reset token; revokes all sessions |
+| `POST /api/v1/auth/request-otp`, `POST /api/v1/auth/reset-credentials` | Legacy admin credential recovery (OTP) |
 
 Everything not listed as public requires authentication (default-deny).
 
@@ -33,9 +39,11 @@ Everything not listed as public requires authentication (default-deny).
 
 | Endpoint | Notes |
 |---|---|
-| `GET /api/v1/auth/me` | Current admin identity |
-| `GET /api/v1/auth/credential-metadata` | Credential update metadata |
-| `POST /api/v1/auth/change-password` | Current password required (or OTP flow) |
+| `GET /api/v1/auth/me` | Current principal: id, username, email, principalType, roles |
+| `GET /api/v1/auth/credential-metadata` | Admin only |
+| `POST /api/v1/auth/change-password` | User or admin; current password required; revokes refresh tokens |
+| `GET/PUT /api/v1/me/profile` | Own profile (`ROLE_USER`); created on first access |
+| `GET/POST /api/v1/me/projects`, `GET/PUT/DELETE /api/v1/me/projects/{id}` | Own projects only; cross-user id = 404; always DRAFT in Phase 2 |
 
 ## Admin (`SUPER_ADMIN` / `ADMIN` role required)
 
@@ -50,13 +58,10 @@ cleanup), `notifications` (+ SSE stream, unread count), `integrations`
 
 ## Planned multi-user API (Phase 2–4, not built yet)
 
-- `POST /api/v1/auth/register`, `POST /api/v1/auth/verify-email`,
-  `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`,
-  `POST /api/v1/auth/logout` (refresh-token revocation).
-- User-scoped dashboard CRUD: `/api/v1/me/profile`, `/api/v1/me/projects`,
-  `/api/v1/me/experiences`, … — owner derived from the JWT, never from the
-  request body. Draft + `POST /api/v1/me/portfolio/publish|unpublish`,
-  `GET /api/v1/me/portfolio/preview`.
+- Remaining user-scoped dashboard CRUD: `/api/v1/me/experiences`, skills,
+  education, achievements, social links, media (Phase 3). Draft +
+  `POST /api/v1/me/portfolio/publish|unpublish`,
+  `GET /api/v1/me/portfolio/preview` (Phase 4).
 - Public: `GET /api/v1/public/u/{username}` (published snapshot only) and
   the HTML route `/u/{username}` with SEO/OG metadata.
 - Templates/billing: `GET /api/v1/templates`, `POST /api/v1/me/template`,

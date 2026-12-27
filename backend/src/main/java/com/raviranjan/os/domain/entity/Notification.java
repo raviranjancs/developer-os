@@ -7,6 +7,10 @@ import jakarta.persistence.*;
 @Table(name = "notifications")
 public class Notification extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false, length = 200)
     private String title;
 
@@ -62,4 +66,6 @@ public class Notification extends BaseEntity {
     public void setEmailDispatched(boolean emailDispatched) { this.emailDispatched = emailDispatched; }
     public boolean isWhatsappDispatched() { return whatsappDispatched; }
     public void setWhatsappDispatched(boolean whatsappDispatched) { this.whatsappDispatched = whatsappDispatched; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

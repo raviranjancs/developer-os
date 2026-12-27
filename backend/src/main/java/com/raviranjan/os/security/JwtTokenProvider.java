@@ -59,23 +59,16 @@ public class JwtTokenProvider {
                 .claim("username", userPrincipal.getUsername())
                 .claim("email", userPrincipal.getEmail())
                 .claim("roles", roles)
+                .claim("principal_type", userPrincipal.getPrincipalType())
+                .claim("token_use", "access")
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)
                 .compact();
     }
 
-    public String generateRefreshToken(UserPrincipal userPrincipal) {
-        Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + refreshExpirationMs);
 
-        return Jwts.builder()
-                .subject(userPrincipal.getId().toString())
-                .issuedAt(now)
-                .expiration(expiryDate)
-                .signWith(key)
-                .compact();
-    }
+    public long getRefreshExpirationMs() { return refreshExpirationMs; }
 
     public String getUserIdFromJWT(String token) {
         return getUserIdFromToken(token);
@@ -89,6 +82,16 @@ public class JwtTokenProvider {
                 .getPayload();
 
         return claims.getSubject();
+    }
+
+    /** Parses and verifies a token, returning claims or null if invalid/expired. */
+    public Claims getClaims(String token) {
+        try {
+            return Jwts.parser().verifyWith(key).build()
+                    .parseSignedClaims(token).getPayload();
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     public boolean validateToken(String authToken) {

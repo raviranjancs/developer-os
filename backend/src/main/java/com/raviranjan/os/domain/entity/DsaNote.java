@@ -7,6 +7,10 @@ import jakarta.persistence.*;
 @Table(name = "dsa_notes")
 public class DsaNote extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "problem_id", nullable = false)
     private DsaProblem problem;
@@ -38,4 +42,6 @@ public class DsaNote extends BaseEntity {
     public void setSolutionCode(String solutionCode) { this.solutionCode = solutionCode; }
     public String getExplanation() { return explanation; }
     public void setExplanation(String explanation) { this.explanation = explanation; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

@@ -218,7 +218,7 @@ public class AiChatEngine {
     }
 
     private PortfolioFacts.ProfileFact profile() {
-        Profile p = profileRepository.findAll().stream().findFirst().orElse(null);
+        Profile p = profileRepository.findFirstByOwnerIdIsNullOrderByCreatedAtAsc().orElse(null);
         return p == null ? null : new PortfolioFacts.ProfileFact(p.getFullName(), p.getHeadline(), p.getBio());
     }
 

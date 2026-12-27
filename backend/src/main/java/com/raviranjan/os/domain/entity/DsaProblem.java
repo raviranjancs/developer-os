@@ -7,6 +7,10 @@ import jakarta.persistence.*;
 @Table(name = "dsa_problems")
 public class DsaProblem extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @Column(nullable = false, length = 50)
     private String platform;
 
@@ -37,4 +41,6 @@ public class DsaProblem extends BaseEntity {
     public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
     public String getProblemUrl() { return problemUrl; }
     public void setProblemUrl(String problemUrl) { this.problemUrl = problemUrl; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

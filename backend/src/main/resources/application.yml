@@ -50,8 +50,15 @@ spring:
 app:
   jwt:
     secret: ${JWT_SECRET:}
-    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
-    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+    expiration-ms: ${JWT_EXPIRATION_MS:900000} # 15 min access tokens (Phase 2)
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000} # legacy, unused: refresh is opaque (app.auth)
+  auth:
+    refresh-token-days: ${SHILP_REFRESH_TOKEN_DAYS:30}
+    password-reset-token-hours: ${SHILP_PASSWORD_RESET_TOKEN_HOURS:1}
+    email-verification-token-hours: ${SHILP_EMAIL_VERIFICATION_TOKEN_HOURS:24}
+    mail:
+      # Dev only: log raw auth tokens. NEVER enable in production.
+      log-tokens: ${SHILP_AUTH_MAIL_LOG_TOKENS:false}
   security:
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8080}

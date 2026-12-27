@@ -48,14 +48,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String jwt = getJwtFromRequest(request);
             UserDetails userDetails = null;
 
-            if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
-                String userId = tokenProvider.getUserIdFromJWT(jwt);
-                try {
-                    userDetails = customUserDetailsService.loadUserById(UUID.fromString(userId));
-                } catch (Throwable ignored) {
+            if (StringUtils.hasText(jwt)) {
+                io.jsonwebtoken.Claims claims = tokenProvider.getClaims(jwt);
+                if (claims != null && !"refresh".equals(claims.get("token_use", String.class))) {
                     try {
-                        userDetails = customUserDetailsService.loadPrimaryAdmin();
-                    } catch (Throwable ignored2) {}
+                        // Principal type decides the table; NO fallback to
+                        // any other account (pre-Phase-2 code fell back to
+                        // the primary admin, which would have made every
+                        // user token a super-admin).
+                        userDetails = customUserDetailsService.loadUserById(
+                                UUID.fromString(claims.getSubject()),
+                                claims.get("principal_type", String.class));
+                        if (!userDetails.isEnabled()) {
+                            userDetails = null;
+                        }
+                    } catch (Throwable ignored) {
+                        userDetails = null;
+                    }
                 }
             }
 
@@ -72,6 +81,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             // Native GET /api/__tunnel handler in Spring Boot (works on both Port 8080 and Port 3000)
             if (uri != null && uri.startsWith("/api/__tunnel")) {
+                // The tunnel forwards internally and would bypass the
+                // authorization filter, so enforce the same rules here:
+                // admin targets need an admin principal, /me and other
+                // non-public targets need an authenticated principal.
+                String target = request.getParameter("p");
+                String targetPath = target == null ? "" :
+                        (target.contains("?") ? target.substring(0, target.indexOf('?')) : target);
+                boolean isAdmin = userDetails != null && userDetails.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN")
+                                || a.getAuthority().equals("ROLE_ADMIN"));
+                if (targetPath.startsWith("/api/admin/") && !isAdmin) {
+                    response.setStatus(userDetails == null ? 401 : 403);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"success\":false,\"message\":\"Admin access required\"}");
+                    return;
+                }
+                if ((targetPath.startsWith("/api/v1/me/") || targetPath.startsWith("/api/v1/auth/me")
+                        || targetPath.startsWith("/api/v1/auth/change-password")
+                        || targetPath.startsWith("/api/v1/auth/credential-metadata"))
+                        && userDetails == null) {
+                    response.setStatus(401);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"success\":false,\"message\":\"Unauthorized\"}");
+                    return;
+                }
                 handleGetTunnel(request, response);
                 return;
             }

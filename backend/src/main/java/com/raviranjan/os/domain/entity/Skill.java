@@ -10,6 +10,10 @@ import java.util.Set;
 @Table(name = "skills")
 public class Skill extends BaseEntity {
 
+    /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     private SkillCategory category;
@@ -56,4 +60,6 @@ public class Skill extends BaseEntity {
     public void setYearsExperience(BigDecimal yearsExperience) { this.yearsExperience = yearsExperience; }
     public Set<Project> getRelatedProjects() { return relatedProjects; }
     public void setRelatedProjects(Set<Project> relatedProjects) { this.relatedProjects = relatedProjects; }
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }
