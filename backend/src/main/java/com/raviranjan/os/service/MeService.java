@@ -27,15 +27,29 @@ import java.util.UUID;
 @Transactional
 public class MeService {
 
+    /** Avatar upload cap: 2MB image (stored as a base64 data URL). */
+    public static final int MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+
     private final UserRepository userRepository;
     private final ProfileRepository profileRepository;
     private final ProjectRepository projectRepository;
+    /** Phase 13 audit; null in unit tests using the legacy constructor. */
+    private final OwnerNotificationService ownerNotificationService;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public MeService(UserRepository userRepository, ProfileRepository profileRepository,
-                     ProjectRepository projectRepository) {
+                     ProjectRepository projectRepository,
+                     OwnerNotificationService ownerNotificationService) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.projectRepository = projectRepository;
+        this.ownerNotificationService = ownerNotificationService;
+    }
+
+    /** Legacy constructor (pre-Phase-13 unit tests): no audit entries. */
+    public MeService(UserRepository userRepository, ProfileRepository profileRepository,
+                     ProjectRepository projectRepository) {
+        this(userRepository, profileRepository, projectRepository, null);
     }
 
     public MeProfileDto getProfile(UUID ownerId) {
@@ -47,14 +61,116 @@ public class MeService {
         if (dto.getFullName() != null && !dto.getFullName().isBlank()) profile.setFullName(dto.getFullName().trim());
         if (dto.getHeadline() != null) profile.setHeadline(dto.getHeadline().trim());
         if (dto.getBio() != null) profile.setBio(dto.getBio());
-        if (dto.getAvatarUrl() != null) profile.setAvatarUrl(blankToNull(dto.getAvatarUrl()));
+        if (dto.getAvatarUrl() != null) profile.setAvatarUrl(validateAvatarUrl(dto.getAvatarUrl()));
         if (dto.getLocation() != null) profile.setLocation(blankToNull(dto.getLocation()));
         if (dto.getEmail() != null) profile.setEmail(blankToNull(dto.getEmail()));
         if (dto.getEmailPublic() != null) profile.setEmailPublic(dto.getEmailPublic());
         if (dto.getAvailableForHire() != null) profile.setAvailableForHire(dto.getAvailableForHire());
         if (dto.getCurrentFocus() != null) profile.setCurrentFocus(blankToNull(dto.getCurrentFocus()));
         if (dto.getResumeUrl() != null) profile.setResumeUrl(blankToNull(dto.getResumeUrl()));
+        Profile saved = profileRepository.save(profile);
+        if (ownerNotificationService != null) {
+            ownerNotificationService.audit(ownerId,
+                    userRepository.findById(ownerId).map(User::getUsername).orElse("user"),
+                    "UPDATE", "Profile", saved.getId().toString());
+        }
+        return toDto(saved, ownerId);
+    }
+
+    /**
+     * PUT-profile avatarUrl rules: a plain URL must be <=500 chars; a
+     * data URL must be a jpeg/png/webp image within the upload cap.
+     * Anything else points the client at the upload endpoint instead of
+     * silently truncating.
+     */
+    static String validateAvatarUrl(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String value = raw.trim();
+        if (value.startsWith("data:")) {
+            boolean okType = value.startsWith("data:image/jpeg;base64,")
+                    || value.startsWith("data:image/png;base64,")
+                    || value.startsWith("data:image/webp;base64,");
+            // base64 expands bytes by ~4/3; cap the encoded length.
+            int maxEncoded = (MAX_AVATAR_BYTES / 3 + 1) * 4 + 64;
+            if (!okType || value.length() > maxEncoded) {
+                throw new BadRequestException("Avatar data URL must be a JPEG, PNG or WebP "
+                        + "image up to 2MB. Use POST /api/v1/me/profile/avatar to upload.");
+            }
+            return value;
+        }
+        if (value.length() > 500) {
+            throw new BadRequestException("avatarUrl must be at most 500 characters. "
+                    + "Use POST /api/v1/me/profile/avatar to upload an image.");
+        }
+        return value;
+    }
+
+    /**
+     * POST /api/v1/me/profile/avatar: store the uploaded image as a
+     * data URL on the profile. Declared content type must match the
+     * magic bytes; jpeg/png/webp only, max {@link #MAX_AVATAR_BYTES}.
+     */
+    public MeProfileDto uploadAvatar(UUID ownerId, byte[] bytes, String contentType) {
+        String mime = validateAvatarImage(bytes, contentType);
+        Profile profile = profileOrCreate(ownerId);
+        profile.setAvatarUrl("data:" + mime + ";base64,"
+                + java.util.Base64.getEncoder().encodeToString(bytes));
+        Profile saved = profileRepository.save(profile);
+        if (ownerNotificationService != null) {
+            ownerNotificationService.audit(ownerId,
+                    userRepository.findById(ownerId).map(User::getUsername).orElse("user"),
+                    "UPDATE", "ProfileAvatar", saved.getId().toString());
+        }
+        return toDto(saved, ownerId);
+    }
+
+    /** DELETE /api/v1/me/profile/avatar: clear the avatar. */
+    public MeProfileDto deleteAvatar(UUID ownerId) {
+        Profile profile = profileOrCreate(ownerId);
+        profile.setAvatarUrl(null);
         return toDto(profileRepository.save(profile), ownerId);
+    }
+
+    /** Returns the verified mime type or throws BadRequest. */
+    static String validateAvatarImage(byte[] bytes, String contentType) {
+        if (bytes == null || bytes.length == 0) {
+            throw new BadRequestException("Avatar file is empty");
+        }
+        if (bytes.length > MAX_AVATAR_BYTES) {
+            throw new BadRequestException("Avatar image must be at most 2MB");
+        }
+        String detected = detectImageMime(bytes);
+        if (detected == null) {
+            throw new BadRequestException(
+                    "Avatar must be a JPEG, PNG or WebP image");
+        }
+        String declared = contentType == null ? ""
+                : contentType.split(";")[0].trim().toLowerCase(java.util.Locale.ROOT);
+        if (!declared.equals(detected)) {
+            throw new BadRequestException("Avatar content type '" + declared
+                    + "' does not match the file content (" + detected + ")");
+        }
+        return detected;
+    }
+
+    /** Magic-byte sniffing for jpeg/png/webp; null for anything else. */
+    static String detectImageMime(byte[] b) {
+        if (b.length >= 3
+                && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        if (b.length >= 8
+                && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G'
+                && (b[4] & 0xFF) == 0x0D && (b[5] & 0xFF) == 0x0A
+                && (b[6] & 0xFF) == 0x1A && (b[7] & 0xFF) == 0x0A) {
+            return "image/png";
+        }
+        if (b.length >= 12
+                && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
+            return "image/webp";
+        }
+        return null;
     }
 
     private Profile profileOrCreate(UUID ownerId) {

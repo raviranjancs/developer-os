@@ -10,4 +10,7 @@ import java.util.UUID;
 @Repository
 public interface HomepageSectionRepository extends JpaRepository<HomepageSection, UUID> {
     List<HomepageSection> findByVisibleTrueOrderByDisplayOrderAsc();
+
+    // Phase 13 owner-scoped
+    List<HomepageSection> findByOwnerIdOrderByDisplayOrderAscCreatedAtAsc(UUID ownerId);
 }

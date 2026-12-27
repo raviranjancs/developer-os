@@ -22,7 +22,9 @@ public class Profile extends BaseEntity {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String bio;
 
-    @Column(name = "avatar_url", length = 500)
+    // TEXT since Phase 13: may hold an uploaded avatar as a data URL
+    // (<=2MB image, see MeService.uploadAvatar); V18 alters the column.
+    @Column(name = "avatar_url", columnDefinition = "TEXT")
     private String avatarUrl;
 
     @Column(length = 150)

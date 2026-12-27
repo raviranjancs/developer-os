@@ -150,6 +150,9 @@ public class SecurityConfig {
                 // sitemap usernames and per-user contact intake only.
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll();
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/public/u/*/contact").permitAll();
+                // Phase 13 public "Ask AI" chat: published snapshots only,
+                // rate-limited in MeAiAgentService; unpublished = 404.
+                auth.requestMatchers(HttpMethod.POST, "/api/v1/public/u/*/ai/chat").permitAll();
                 // Phase 5 public template catalogue: published templates only
                 // (enforced in TemplateService); read-only, GET only.
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/templates", "/api/v1/templates/*").permitAll();

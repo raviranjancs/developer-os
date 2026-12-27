@@ -51,7 +51,8 @@ public record PublicPortfolioDto(
         List<ContributionStory> stories,
         List<Integration> integrations,
         String portfolioSlug,
-        String portfolioName
+        String portfolioName,
+        List<HomepageSection> homepageSections
 ) {
     /** Pre-Phase-11 constructor (default portfolio). */
     public PublicPortfolioDto(String username, String templateKey,
@@ -65,7 +66,23 @@ public record PublicPortfolioDto(
         this(username, templateKey, themeOptions, publishedAt, profile, projects,
                 experiences, education, skills, achievements, certifications,
                 socialLinks, articles, labExperiments, research, dsaProblems,
-                stories, integrations, null, null);
+                stories, integrations, null, null, List.of());
+    }
+
+    /** Pre-Phase-13 constructor (no homepage sections in snapshot). */
+    public PublicPortfolioDto(String username, String templateKey,
+            Map<String, String> themeOptions, Instant publishedAt, Profile profile,
+            List<Project> projects, List<Experience> experiences, List<Education> education,
+            List<Skill> skills, List<Achievement> achievements,
+            List<Certification> certifications, List<SocialLink> socialLinks,
+            List<Article> articles, List<LabExperiment> labExperiments,
+            List<Research> research, List<DsaProblem> dsaProblems,
+            List<ContributionStory> stories, List<Integration> integrations,
+            String portfolioSlug, String portfolioName) {
+        this(username, templateKey, themeOptions, publishedAt, profile, projects,
+                experiences, education, skills, achievements, certifications,
+                socialLinks, articles, labExperiments, research, dsaProblems,
+                stories, integrations, portfolioSlug, portfolioName, List.of());
     }
 
     public PublicPortfolioDto {
@@ -87,7 +104,17 @@ public record PublicPortfolioDto(
         dsaProblems = dsaProblems == null ? List.of() : dsaProblems;
         stories = stories == null ? List.of() : stories;
         integrations = integrations == null ? List.of() : integrations;
+        homepageSections = homepageSections == null ? List.of() : homepageSections;
     }
+
+    /** Phase 13 homepage builder order/visibility (canonical section keys). */
+    public record HomepageSection(
+            String sectionKey,
+            String title,
+            String subtitle,
+            int displayOrder,
+            boolean visible
+    ) {}
 
     public record Profile(
             String fullName,

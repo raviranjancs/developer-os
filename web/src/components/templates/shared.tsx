@@ -39,6 +39,17 @@ export function safeUrl(url: string | null | undefined): string | null {
   return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
 
+/**
+ * Image sources additionally allow data:image/ URIs — uploaded profile
+ * pictures are stored that way (Phase 13 avatar upload). Never use this
+ * for links: only for <img src>.
+ */
+export function safeImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed) ? trimmed : null;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Format an ISO LocalDate (yyyy-MM-dd) as "Jan 2024" without TZ shifting. */
@@ -119,7 +130,7 @@ export function Avatar({
   className?: string;
 }) {
   const name = displayName(data);
-  const avatar = safeUrl(data.profile.avatarUrl);
+  const avatar = safeImageUrl(data.profile.avatarUrl);
   if (avatar) {
     return (
       // Plain <img>: avatar hosts are user-supplied, so next/image remote

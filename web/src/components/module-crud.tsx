@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Github,
   Plug,
+  RefreshCw,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
@@ -529,10 +530,9 @@ export function IntegrationsSection({ provider }: { provider: IntegrationProvide
         </span>
         <p className="text-sm leading-relaxed text-muted">
           <span className="font-semibold text-ink">Honest scope:</span> connecting a
-          username today only publishes a verified profile link — Shilp does not yet
-          sync stars, streaks, ratings, or solved counts from these platforms, and
-          nothing is estimated. Your DSA problems and contribution stories are the
-          proof of work until sync ships.
+          username publishes a verified profile link. Sync Now asks the server to
+          refresh platform data; if sync is not available for a provider yet, the
+          server says so and nothing is estimated.
         </p>
       </div>
 
@@ -570,6 +570,7 @@ function ProviderCard({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   // Keep the form in step with the saved row after load/save/remove.
   useEffect(() => {
@@ -599,6 +600,24 @@ function ProviderCard({
       setError(err instanceof Error ? err.message : "Could not save. Please try again.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function onSync() {
+    setSyncing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = (await integrationsApi.sync(meta.provider)) as
+        | { message?: string; status?: string }
+        | null;
+      setNotice(result?.message ?? result?.status ?? `${meta.name} sync completed.`);
+      await onChanged();
+    } catch (err) {
+      // Includes an honest 501 when provider sync is not implemented yet.
+      setError(err instanceof Error ? err.message : "Sync failed. Please try again.");
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -685,6 +704,17 @@ function ProviderCard({
           <button type="submit" className="btn-primary px-4 py-2" disabled={busy}>
             {busy ? "Saving…" : saved ? "Update" : "Connect"}
           </button>
+          {saved && (
+            <button
+              type="button"
+              onClick={() => void onSync()}
+              disabled={syncing || busy}
+              className="btn-ghost px-4 py-2 disabled:opacity-50"
+            >
+              <RefreshCw size={15} aria-hidden className={syncing ? "animate-spin" : ""} />
+              {syncing ? "Syncing…" : "Sync Now"}
+            </button>
+          )}
           {saved &&
             (confirmingRemove ? (
               <>

@@ -12,6 +12,10 @@ public class AiQueryLog {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    /** Portfolio owner the question was asked about; null = legacy global assistant. */
+    @Column(name = "owner_id")
+    private UUID ownerId;
+
     @Column(name = "session_id", length = 100)
     private String sessionId;
 
@@ -67,6 +71,8 @@ public class AiQueryLog {
     private Instant createdAt = Instant.now();
 
     public UUID getId() { return id; }
+    public UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(UUID ownerId) { this.ownerId = ownerId; }
     public void setId(UUID id) { this.id = id; }
     public String getSessionId() { return sessionId; }
     public void setSessionId(String sessionId) { this.sessionId = sessionId; }

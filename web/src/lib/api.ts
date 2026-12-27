@@ -154,7 +154,11 @@ async function rawFetch<T>(path: string, init: RequestInit): Promise<T> {
     res = await fetch(`${API_BASE}${path}`, {
       ...init,
       headers: {
-        "Content-Type": "application/json",
+        // FormData bodies (avatar upload) must let the browser set the
+        // multipart Content-Type with its boundary.
+        ...(init.body instanceof FormData
+          ? {}
+          : { "Content-Type": "application/json" }),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...init.headers,
       },
@@ -245,6 +249,37 @@ export const meApi = {
   getProfile: () => apiFetch<Profile>("/api/v1/me/profile"),
   putProfile: (profile: Partial<Profile>) =>
     apiFetch<Profile>("/api/v1/me/profile", json("PUT", profile)),
+  /** Multipart profile-picture upload; returns the updated profile. */
+  uploadAvatar: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return apiFetch<Profile>("/api/v1/me/profile/avatar", { method: "POST", body });
+  },
+  deleteAvatar: () => apiFetch<Profile>("/api/v1/me/profile/avatar", json("DELETE")),
+};
+
+/** Phase 13: account identity (username + email verification). */
+export interface UsernameChangeResult {
+  username: string;
+  previousUsername?: string;
+  publicUrl?: string;
+  notice?: string;
+}
+
+export interface ResendVerificationResult {
+  emailVerified?: boolean;
+  verificationSent?: boolean;
+  notice?: string;
+}
+
+export const accountApi = {
+  resendVerification: () =>
+    apiFetch<ResendVerificationResult>(
+      "/api/v1/me/account/resend-verification",
+      json("POST"),
+    ),
+  changeUsername: (username: string) =>
+    apiFetch<UsernameChangeResult>("/api/v1/me/account/username", json("PUT", { username })),
 };
 
 /** CRUD for owner-scoped collections under /api/v1/me/*. */
@@ -260,6 +295,24 @@ export function collectionApi<T extends Entity>(segment: string) {
 }
 
 export const projectsApi = collectionApi<Project & Entity>("projects");
+
+/** Phase 13 legacy Project Editor sub-resources. */
+export interface ProjectSubresource extends Entity {
+  title?: string;
+  description?: string | null;
+  status?: string | null;
+  releaseSummary?: string | null;
+  [key: string]: unknown;
+}
+
+export const projectSubresourcesApi = {
+  list: (projectId: string, kind: string) =>
+    apiFetch<ProjectSubresource[]>(`/api/v1/me/projects/${projectId}/${kind}`),
+  create: (projectId: string, kind: string, body: Record<string, unknown>) =>
+    apiFetch<ProjectSubresource>(`/api/v1/me/projects/${projectId}/${kind}`, json("POST", body)),
+  remove: (projectId: string, kind: string, id: string) =>
+    apiFetch<unknown>(`/api/v1/me/projects/${projectId}/${kind}/${id}`, json("DELETE")),
+};
 export const experiencesApi = collectionApi<Entity>("experiences");
 export const educationApi = collectionApi<Entity>("education");
 export const skillsApi = collectionApi<Entity>("skills");
@@ -378,6 +431,12 @@ export const integrationsApi = {
     apiFetch<Integration>(`/api/v1/me/integrations/${provider}`, json("PUT", body)),
   remove: (provider: IntegrationProvider) =>
     apiFetch<unknown>(`/api/v1/me/integrations/${provider}`, json("DELETE")),
+  /**
+   * Phase 13: trigger a provider sync. The backend may answer 501 with
+   * an honest "not implemented" message — callers surface it verbatim.
+   */
+  sync: (provider: IntegrationProvider) =>
+    apiFetch<unknown>(`/api/v1/me/integrations/${provider}/sync`, json("POST")),
 };
 
 /**
@@ -636,6 +695,13 @@ export interface PublicPortfolio {
   dsaProblems?: PublicDsaProblem[] | null;
   stories?: PublicStory[] | null;
   integrations?: PublicIntegration[] | null;
+  /**
+   * Phase 13: homepage section order/visibility captured in the
+   * snapshot. Optional — snapshots published before Phase 13 (or a
+   * backend that does not include it) render in the default legacy
+   * order.
+   */
+  homepageSections?: HomepageSection[] | null;
 }
 
 export const portfolioApi = {
@@ -1163,3 +1229,126 @@ export function compact(body: Record<string, unknown>): Record<string, unknown> 
     Object.entries(body).filter(([, v]) => v !== "" && v !== null && v !== undefined),
   );
 }
+
+/* --------------------------------- Phase 13: full legacy functionality */
+
+/** One notification in the dashboard bell drawer (legacy admin panel). */
+export interface NotificationItem {
+  id: number | string;
+  title: string;
+  message?: string | null;
+  level?: string | null;
+  priority?: string | null;
+  type?: string | null;
+  actionUrl?: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
+export const notificationsApi = {
+  list: () => apiFetch<NotificationItem[]>("/api/v1/me/notifications"),
+  unreadCount: () =>
+    apiFetch<{ unreadCount: number }>("/api/v1/me/notifications/unread-count"),
+  markRead: (id: number | string) =>
+    apiFetch<unknown>(
+      `/api/v1/me/notifications/${encodeURIComponent(String(id))}/read`,
+      json("POST"),
+    ),
+  markAllRead: () => apiFetch<unknown>("/api/v1/me/notifications/read-all", json("POST")),
+  remove: (id: number | string) =>
+    apiFetch<unknown>(
+      `/api/v1/me/notifications/${encodeURIComponent(String(id))}`,
+      json("DELETE"),
+    ),
+};
+
+export interface AuditLogEntry {
+  id: number | string;
+  principal?: string | null;
+  action: string;
+  entityName?: string | null;
+  entityId?: string | number | null;
+  createdAt: string;
+}
+
+export const auditLogsApi = {
+  list: () => apiFetch<AuditLogEntry[]>("/api/v1/me/audit-logs"),
+};
+
+/** Homepage Builder section row: order + visibility on the public page. */
+export interface HomepageSection {
+  sectionKey: string;
+  title?: string | null;
+  subtitle?: string | null;
+  displayOrder: number;
+  visible: boolean;
+}
+
+export const homepageSectionsApi = {
+  list: () => apiFetch<HomepageSection[]>("/api/v1/me/homepage-sections"),
+  /** Replace the full ordered list; returns the saved rows. */
+  save: (sections: HomepageSection[]) =>
+    apiFetch<HomepageSection[]>("/api/v1/me/homepage-sections", json("PUT", sections)),
+};
+
+export interface SiteSetting {
+  settingKey: string;
+  settingValue: string | null;
+  settingGroup?: string | null;
+}
+
+/**
+ * The contract shape is [{settingKey, settingValue, settingGroup}],
+ * but the backend currently answers a plain key-value map
+ * ({theme, accent, siteTitle, siteDescription}) — normalise both so
+ * the editor works either way. PUT sends the array shape, which the
+ * backend's parser accepts.
+ */
+function normalizeSiteSettings(raw: unknown): SiteSetting[] {
+  if (Array.isArray(raw)) return raw as SiteSetting[];
+  if (raw && typeof raw === "object") {
+    return Object.entries(raw as Record<string, unknown>).map(([settingKey, value]) => ({
+      settingKey,
+      settingValue: value == null ? "" : String(value),
+      settingGroup: null,
+    }));
+  }
+  return [];
+}
+
+export const siteSettingsApi = {
+  list: async (): Promise<SiteSetting[]> =>
+    normalizeSiteSettings(await apiFetch<unknown>("/api/v1/me/site-settings")),
+  save: async (settings: SiteSetting[]): Promise<SiteSetting[]> =>
+    normalizeSiteSettings(
+      await apiFetch<unknown>("/api/v1/me/site-settings", json("PUT", settings)),
+    ),
+};
+
+/** Legacy AI Assistant Config (owner's public Ask-AI assistant). */
+export interface AiConfig {
+  enabled: boolean;
+  systemPrompt?: string | null;
+  modelName?: string | null;
+  temperature?: number | null;
+  maxTokens?: number | null;
+}
+
+export const aiConfigApi = {
+  get: () => apiFetch<AiConfig>("/api/v1/me/ai-config"),
+  save: (config: AiConfig) => apiFetch<AiConfig>("/api/v1/me/ai-config", json("PUT", config)),
+};
+
+export interface PublicAiChatResult {
+  available: boolean;
+  answer: string;
+}
+
+/** Public Ask-AI chat on /u/{username}; no auth, grounded in the snapshot. */
+export const publicAiApi = {
+  chat: (username: string, message: string) =>
+    apiFetch<PublicAiChatResult>(
+      `/api/v1/public/u/${encodeURIComponent(username)}/ai/chat`,
+      json("POST", { message }),
+    ),
+};

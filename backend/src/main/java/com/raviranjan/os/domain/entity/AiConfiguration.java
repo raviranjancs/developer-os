@@ -4,8 +4,15 @@ import com.raviranjan.os.common.BaseEntity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "ai_configurations")
+@Table(name = "ai_configurations",
+        uniqueConstraints = @UniqueConstraint(
+                name = "ux_ai_configurations_owner",
+                columnNames = {"owner_id"}))
 public class AiConfiguration extends BaseEntity {
+
+    /** Owning Shilp user; null = legacy platform-owner configuration. */
+    @Column(name = "owner_id")
+    private java.util.UUID ownerId;
 
     @Column(name = "is_enabled", nullable = false)
     private boolean enabled = true;
@@ -28,6 +35,8 @@ public class AiConfiguration extends BaseEntity {
     @Column(name = "enabled_sources", columnDefinition = "TEXT")
     private String enabledSources;
 
+    public java.util.UUID getOwnerId() { return ownerId; }
+    public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public String getSystemPrompt() { return systemPrompt; }

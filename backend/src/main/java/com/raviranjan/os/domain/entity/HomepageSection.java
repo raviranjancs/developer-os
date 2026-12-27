@@ -4,14 +4,21 @@ import com.raviranjan.os.common.BaseEntity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "homepage_sections")
+@Table(name = "homepage_sections",
+        uniqueConstraints = @UniqueConstraint(
+                name = "ux_homepage_sections_owner_key",
+                columnNames = {"owner_id", "section_key"}))
 public class HomepageSection extends BaseEntity {
 
     /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
     @Column(name = "owner_id")
     private java.util.UUID ownerId;
 
-    @Column(name = "section_key", nullable = false, unique = true, length = 50)
+    // Unique per owner (V18 drops the legacy global unique constraint).
+    // Owner rows store "CANONICAL#<ownerId>" so they cannot collide with
+    // legacy/other-owner rows even before V18 is applied; the API only
+    // ever exposes the canonical key. See MeSiteService.
+    @Column(name = "section_key", nullable = false, length = 100)
     private String sectionKey;
 
     @Column(nullable = false, length = 100)

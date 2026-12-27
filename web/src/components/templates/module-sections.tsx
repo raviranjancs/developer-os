@@ -429,15 +429,44 @@ function Integrations({ items, styles }: { items: PublicIntegration[]; styles: S
 
 /* ------------------------------------------------------------------- main */
 
+export type ModuleSectionKey =
+  | "contributions"
+  | "coding"
+  | "research"
+  | "lab"
+  | "writing"
+  | "profiles";
+
+/** Whether one module section has anything to render (Phase 13 ordering). */
+export function hasModuleSection(data: PublicPortfolio, key: ModuleSectionKey): boolean {
+  switch (key) {
+    case "contributions":
+      return (data.stories ?? []).length > 0;
+    case "coding":
+      return (data.dsaProblems ?? []).length > 0;
+    case "research":
+      return visibleResearch(data).length > 0;
+    case "lab":
+      return (data.labExperiments ?? []).length > 0;
+    case "writing":
+      return visibleArticles(data).length > 0;
+    case "profiles":
+      return (data.integrations ?? []).length > 0;
+  }
+}
+
 export function ModuleSections({
   data,
   variant,
   startIndex = 0,
+  only,
 }: {
   data: PublicPortfolio;
   variant: ModuleVariant;
   /** OneAIOS section numbering continues from this offset. */
   startIndex?: number;
+  /** Phase 13: render just this module section (homepage ordering). */
+  only?: ModuleSectionKey;
 }) {
   const styles = stylesFor(variant);
   const articles = visibleArticles(data);
@@ -468,11 +497,12 @@ export function ModuleSections({
   if (integrations.length > 0)
     sections.push({ id: "profiles", eyebrow: "Connected Platforms", title: "Connected Profiles", body: <Integrations items={integrations} styles={styles} /> });
 
-  if (sections.length === 0) return null;
+  const visible = only ? sections.filter((section) => section.id === only) : sections;
+  if (visible.length === 0) return null;
 
   return (
     <>
-      {sections.map((section) => (
+      {visible.map((section) => (
         <section key={section.id} id={section.id} aria-label={section.title} className="scroll-mt-24">
           {styles.sectionHead(nextIndex(), section.eyebrow, section.title)}
           <div className={variant === "oneaios" ? "mt-6" : "mt-8"}>{section.body}</div>

@@ -4,12 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye } from "lucide-react";
 import { portfolioApi, type PublicPortfolio } from "@/lib/api";
-import { Alert, Spinner } from "@/components/ui";
+import { Alert, PageHeading, Spinner } from "@/components/ui";
+import { HomepageSectionsEditor } from "@/components/homepage-sections-editor";
+import { PublishControls } from "@/components/publish-controls";
 import { TemplateRenderer } from "@/components/templates";
 
 /**
- * Draft preview: renders the one clone public-panel design with the unpublished preview payload, so what you see is
- * what publishes.
+ * Phase 13 — legacy Homepage Builder: section order/visibility
+ * editor, publish controls, and the draft preview (the one clone
+ * public-panel design with the unpublished preview payload, so what
+ * you see is what publishes).
  */
 export default function DashboardPreviewPage() {
   const [data, setData] = useState<PublicPortfolio | null>(null);
@@ -26,6 +30,13 @@ export default function DashboardPreviewPage() {
 
   return (
     <div className="space-y-8">
+      <PageHeading
+        eyebrow="Admin Panel"
+        title="Homepage Builder"
+        description="Arrange the sections of your public page, preview the draft, then publish."
+      />
+      <HomepageSectionsEditor />
+      <PublishControls />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent-soft px-5 py-4">
         <div className="flex items-start gap-3">
           <Eye size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden />

@@ -1,161 +1,157 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { BadgeCheck, MailWarning } from "lucide-react";
-import { authApi, meApi, type Me } from "@/lib/api";
+import { siteSettingsApi, type SiteSetting } from "@/lib/api";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
 
+/**
+ * Phase 13 — legacy Site Settings: the owner's site key-value
+ * settings (theme, site title, site description, plus any other
+ * rows the backend returns) via GET/PUT /api/v1/me/site-settings.
+ * Account identity (username, email verification, password) moved
+ * to the separate Account tab.
+ */
+
+const KNOWN: { key: string; label: string; hint: string; group: string }[] = [
+  { key: "theme", label: "Theme", hint: "Public page theme, e.g. dark or light.", group: "appearance" },
+  { key: "accent", label: "Accent color", hint: "Accent color for your public page, e.g. #38bdf8.", group: "appearance" },
+  { key: "siteTitle", label: "Site title", hint: "Browser / search title for your public page.", group: "seo" },
+  { key: "siteDescription", label: "Site description", hint: "Short description used in search and link previews.", group: "seo" },
+];
+
+function labelFor(key: string): string {
+  return (
+    KNOWN.find((k) => k.key === key)?.label ??
+    key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())
+  );
+}
+
 export default function SettingsPage() {
-  const [me, setMe] = useState<Me | null>(null);
+  const [settings, setSettings] = useState<SiteSetting[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [displayName, setDisplayName] = useState("");
-  const [nameState, setNameState] = useState<{ busy: boolean; error: string | null; notice: string | null }>({
-    busy: false, error: null, notice: null,
-  });
-  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
-  const [pwState, setPwState] = useState<{ busy: boolean; error: string | null; notice: string | null }>({
-    busy: false, error: null, notice: null,
-  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    meApi
-      .get()
+    siteSettingsApi
+      .list()
       .then((data) => {
-        setMe(data);
-        setDisplayName(data.displayName ?? "");
+        const rows = Array.isArray(data) ? [...data] : [];
+        // Always offer the legacy theme/title/description rows, even
+        // before the backend has stored values for them.
+        for (const known of KNOWN) {
+          if (!rows.some((r) => r.settingKey === known.key)) {
+            rows.push({ settingKey: known.key, settingValue: "", settingGroup: known.group });
+          }
+        }
+        setSettings(rows);
       })
       .catch((e: unknown) =>
-        setLoadError(e instanceof Error ? e.message : "Could not load your account."),
+        setLoadError(e instanceof Error ? e.message : "Could not load site settings."),
       );
   }, []);
 
-  async function saveName(e: FormEvent) {
+  async function onSave(e: FormEvent) {
     e.preventDefault();
-    setNameState({ busy: true, error: null, notice: null });
+    if (!settings) return;
+    setSaving(true);
+    setError(null);
+    setNotice(null);
     try {
-      const updated = await meApi.patch(displayName.trim());
-      setMe(updated);
-      setNameState({ busy: false, error: null, notice: "Display name saved." });
+      const saved = await siteSettingsApi.save(
+        settings.map((s) => ({
+          settingKey: s.settingKey,
+          settingValue: s.settingValue ?? "",
+          settingGroup: s.settingGroup ?? null,
+        })),
+      );
+      if (Array.isArray(saved) && saved.length > 0) setSettings(saved);
+      setNotice("Site settings saved. Re-publish from Homepage Builder to apply them publicly.");
     } catch (err) {
-      setNameState({
-        busy: false,
-        error: err instanceof Error ? err.message : "Could not save your display name.",
-        notice: null,
-      });
+      setError(err instanceof Error ? err.message : "Could not save site settings.");
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function changePassword(e: FormEvent) {
-    e.preventDefault();
-    if (pw.next !== pw.confirm) {
-      setPwState({ busy: false, error: "The new passwords do not match.", notice: null });
-      return;
-    }
-    setPwState({ busy: true, error: null, notice: null });
-    try {
-      await authApi.changePassword(pw.current, pw.next);
-      setPw({ current: "", next: "", confirm: "" });
-      setPwState({ busy: false, error: null, notice: "Password changed." });
-    } catch (err) {
-      setPwState({
-        busy: false,
-        error: err instanceof Error ? err.message : "Could not change your password.",
-        notice: null,
-      });
-    }
+  const groups = new Map<string, SiteSetting[]>();
+  for (const setting of settings ?? []) {
+    const group = setting.settingGroup?.trim() || "general";
+    groups.set(group, [...(groups.get(group) ?? []), setting]);
   }
-
-  if (loadError) return <Alert kind="error">{loadError}</Alert>;
-  if (!me) return <Spinner label="Loading settings…" />;
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-10">
       <PageHeading
         eyebrow="Admin Panel"
         title="Site Settings"
-        description="Your account identity and security. Profile content lives in Profile & Bio."
+        description="Theme, title, and description for your public page. Username, email verification, and password live in the Account tab."
       />
 
-      <section className="card p-6" aria-label="Account summary">
-        <h2 className="font-serif text-2xl tracking-tight">Account</h2>
-        <dl className="mt-5 space-y-3.5 text-sm">
-          <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-3.5">
-            <dt className="text-muted">Username</dt>
-            <dd className="font-mono">@{me.username}</dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-3.5">
-            <dt className="text-muted">Public page</dt>
-            <dd className="font-mono">/u/{me.username}</dd>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
-            <dt className="text-muted">Email</dt>
-            <dd className="flex items-center gap-2">
-              {me.email}
-              {me.emailVerified ? (
-                <span className="inline-flex items-center gap-1 text-success">
-                  <BadgeCheck size={15} aria-hidden /> Verified
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-accent">
-                  <MailWarning size={15} aria-hidden /> Not verified
-                </span>
-              )}
-            </dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt className="text-muted">Roles</dt>
-            <dd className="flex gap-1.5">
-              {(me.roles?.length ? me.roles : ["USER"]).map((r) => (
-                <span key={r} className="badge">{r}</span>
-              ))}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section aria-label="Display name">
-        <h2 className="font-serif text-2xl tracking-tight">Display name</h2>
-        <p className="mt-1 text-sm text-muted">Shown across your dashboard and, later, your public page.</p>
-        <form onSubmit={saveName} className="card mt-4 space-y-4 p-5 sm:p-6">
-          {nameState.error && <Alert kind="error">{nameState.error}</Alert>}
-          {nameState.notice && <Alert kind="success">{nameState.notice}</Alert>}
-          <Field label="Display name" htmlFor="displayName">
-            <input
-              id="displayName"
-              required
-              autoComplete="name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="input"
-              placeholder="Your full name"
-            />
-          </Field>
-          <button type="submit" className="btn-primary" disabled={nameState.busy}>
-            {nameState.busy ? "Saving…" : "Save display name"}
+      {loadError ? (
+        <Alert kind="error">{loadError}</Alert>
+      ) : !settings ? (
+        <Spinner label="Loading site settings…" />
+      ) : (
+        <form onSubmit={onSave} className="space-y-8">
+          {error && <Alert kind="error">{error}</Alert>}
+          {notice && <Alert kind="success">{notice}</Alert>}
+          {[...groups.entries()].map(([group, rows]) => (
+            <section key={group} aria-label={`${group} settings`} className="card space-y-4 p-5 sm:p-6">
+              <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-faint">
+                {group}
+              </h2>
+              {rows.map((row) => {
+                const known = KNOWN.find((k) => k.key === row.settingKey);
+                const id = `setting-${row.settingKey}`;
+                const multiline = row.settingKey.toLowerCase().includes("description");
+                return (
+                  <Field key={row.settingKey} label={labelFor(row.settingKey)} htmlFor={id} hint={known?.hint}>
+                    {multiline ? (
+                      <textarea
+                        id={id}
+                        rows={3}
+                        value={row.settingValue ?? ""}
+                        onChange={(e) =>
+                          setSettings((prev) =>
+                            (prev ?? []).map((s) =>
+                              s.settingKey === row.settingKey
+                                ? { ...s, settingValue: e.target.value }
+                                : s,
+                            ),
+                          )
+                        }
+                        className="input resize-y"
+                      />
+                    ) : (
+                      <input
+                        id={id}
+                        value={row.settingValue ?? ""}
+                        onChange={(e) =>
+                          setSettings((prev) =>
+                            (prev ?? []).map((s) =>
+                              s.settingKey === row.settingKey
+                                ? { ...s, settingValue: e.target.value }
+                                : s,
+                            ),
+                          )
+                        }
+                        className="input"
+                        autoComplete="off"
+                      />
+                    )}
+                    <p className="mt-1 font-mono text-[11px] text-faint">{row.settingKey}</p>
+                  </Field>
+                );
+              })}
+            </section>
+          ))}
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? "Saving…" : "Save site settings"}
           </button>
         </form>
-      </section>
-
-      <section aria-label="Change password">
-        <h2 className="font-serif text-2xl tracking-tight">Change password</h2>
-        <p className="mt-1 text-sm text-muted">You will stay signed in on this device.</p>
-        <form onSubmit={changePassword} className="card mt-4 space-y-4 p-5 sm:p-6">
-          {pwState.error && <Alert kind="error">{pwState.error}</Alert>}
-          {pwState.notice && <Alert kind="success">{pwState.notice}</Alert>}
-          <Field label="Current password" htmlFor="currentPassword">
-            <input id="currentPassword" type="password" autoComplete="current-password" required value={pw.current} onChange={(e) => setPw((s) => ({ ...s, current: e.target.value }))} className="input" placeholder="••••••••" />
-          </Field>
-          <Field label="New password" htmlFor="newPassword" hint="At least 8 characters.">
-            <input id="newPassword" type="password" autoComplete="new-password" required minLength={8} value={pw.next} onChange={(e) => setPw((s) => ({ ...s, next: e.target.value }))} className="input" placeholder="••••••••" />
-          </Field>
-          <Field label="Confirm new password" htmlFor="confirmPassword">
-            <input id="confirmPassword" type="password" autoComplete="new-password" required minLength={8} value={pw.confirm} onChange={(e) => setPw((s) => ({ ...s, confirm: e.target.value }))} className="input" placeholder="••••••••" />
-          </Field>
-          <button type="submit" className="btn-primary" disabled={pwState.busy}>
-            {pwState.busy ? "Changing…" : "Change password"}
-          </button>
-        </form>
-      </section>
+      )}
     </div>
   );
 }

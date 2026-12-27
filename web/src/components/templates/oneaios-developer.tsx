@@ -16,7 +16,11 @@ import {
   groupSkills,
   safeUrl,
 } from "./shared";
-import { ModuleSections, countModuleSections } from "./module-sections";
+import {
+  ModuleSections,
+  hasModuleSection,
+  type ModuleSectionKey,
+} from "./module-sections";
 
 /**
  * Phase 12: THE public panel — clone of the legacy raviranjan-os public
@@ -25,7 +29,11 @@ import { ModuleSections, countModuleSections } from "./module-sections";
  * Projects, Developer Activity, Internships/Experience & Credentials,
  * then Contribution Stories, DSA, Research, Lab, Writing, contact.
  * One design for every user; the snapshot's old templateKey/theme are
- * ignored. Every number is counted from the published snapshot itself
+ * ignored. Phase 13: when the snapshot carries homepageSections
+ * (Homepage Builder order/visibility), blocks render in that order
+ * and hidden blocks are omitted; snapshots without it use the
+ * default legacy order below. Every number is counted from the
+ * published snapshot itself
  * — no external GitHub/LeetCode figures are invented, and sections
  * with no data are omitted.
  */
@@ -60,6 +68,94 @@ function Panel({ children, className = "" }: { children: ReactNode; className?: 
       {children}
     </div>
   );
+}
+
+
+/* ------------------------------------------- Phase 13 section ordering */
+
+type BlockKey =
+  | "hero"
+  | "identity"
+  | "projects"
+  | "activity"
+  | "skills"
+  | "experience"
+  | ModuleSectionKey
+  | "contact";
+
+const DEFAULT_ORDER: BlockKey[] = [
+  "hero",
+  "identity",
+  "projects",
+  "activity",
+  "skills",
+  "experience",
+  "contributions",
+  "coding",
+  "research",
+  "lab",
+  "writing",
+  "profiles",
+  "contact",
+];
+
+/** Backend sectionKeys vary; map the plausible spellings to blocks. */
+const SECTION_ALIASES: Record<string, BlockKey> = {
+  hero: "hero", overview: "hero", header: "hero", intro: "hero",
+  identity: "identity", profile: "identity", about: "identity", bento: "identity", availability: "identity",
+  projects: "projects", project: "projects", featuredprojects: "projects",
+  productionbuilds: "projects", work: "projects",
+  activity: "activity", stats: "activity", developeractivity: "activity", metrics: "activity",
+  skills: "skills", skill: "skills", coretech: "skills", coretechmatrix: "skills",
+  techstack: "skills", skillsmatrix: "skills",
+  experience: "experience", credentials: "experience",
+  internships: "experience", education: "experience",
+  achievements: "experience", certifications: "experience",
+  career: "experience",
+  stories: "contributions", contributions: "contributions",
+  contributionstories: "contributions",
+  dsa: "coding", coding: "coding", codingjourney: "coding", dsanotes: "coding",
+  research: "research", researchpapers: "research", researchhub: "research",
+  lab: "lab", engineeringlab: "lab", experiments: "lab",
+  writing: "writing", articles: "writing", technicalwriting: "writing",
+  engineeringnotes: "writing", blog: "writing",
+  profiles: "profiles", integrations: "profiles", connectedprofiles: "profiles",
+  social: "profiles", sociallinks: "profiles",
+  contact: "contact", getintouch: "contact",
+};
+
+/**
+ * Visible blocks in render order. With no homepageSections in the
+ * snapshot: default legacy order. Otherwise mentioned blocks take
+ * the saved order/visibility (first mention of a block wins) while
+ * unmentioned blocks keep their default slots — so a partial section
+ * list can never push the hero to the bottom or hide content the
+ * owner never touched.
+ */
+function resolveOrder(data: PublicPortfolio): BlockKey[] {
+  const saved = data.homepageSections;
+  if (!saved || saved.length === 0) return DEFAULT_ORDER;
+  const mentioned = new Map<BlockKey, boolean>();
+  const savedOrder: BlockKey[] = [];
+  for (const section of [...saved].sort((a, b) => a.displayOrder - b.displayOrder)) {
+    const key = SECTION_ALIASES[section.sectionKey.toLowerCase().replace(/[^a-z0-9]/g, "")];
+    if (!key || mentioned.has(key)) continue;
+    mentioned.set(key, section.visible);
+    if (section.visible) savedOrder.push(key);
+  }
+  if (mentioned.size === 0) return DEFAULT_ORDER;
+  const queue = [...savedOrder];
+  const result: BlockKey[] = [];
+  for (const key of DEFAULT_ORDER) {
+    if (!mentioned.has(key)) {
+      result.push(key);
+    } else if (mentioned.get(key)) {
+      const nextKey = queue.shift();
+      if (nextKey) result.push(nextKey);
+    }
+    // Hidden mentioned block: its slot renders nothing.
+  }
+  return result;
 }
 
 export function OneaiosDeveloperTemplate({
@@ -100,22 +196,20 @@ export function OneaiosDeveloperTemplate({
   const hasCredentials =
     experiences.length + education.length + achievements.length + certifications.length > 0;
 
-  return (
-    <div className="dark -mx-5 -my-8 bg-[#0a0a12] px-5 py-8 font-body text-slate-200 sm:-mx-8 sm:-my-10 sm:px-8 sm:py-10">
-      {/* Terminal strip */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] border border-[#232938] bg-[#0f0f1a] px-4 py-2.5 font-mono text-xs text-slate-400">
-        <span className="text-indigo-400">$</span>
-        <span>whoami</span>
-        <span aria-hidden className="text-slate-600">|</span>
-        <span className="text-slate-200">@{data.username}</span>
-        {profile.availableForHire && (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-emerald-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
-            AVAILABLE
-          </span>
-        )}
+  const moduleBlock = (key: ModuleSectionKey) => () => {
+    if (!hasModuleSection(data, key)) return null;
+    const startIndex = n;
+    n += 1;
+    return (
+      <div key={key} className="mt-14">
+        <ModuleSections data={data} variant="oneaios" startIndex={startIndex} only={key} />
       </div>
+    );
+  };
 
+  const blocks: Record<BlockKey, () => ReactNode> = {
+    hero: () => (
+      <>
       {/* Hero / identity */}
       <header className="mt-10 flex flex-wrap items-start gap-6">
         <Avatar data={data} className="h-24 w-24 rounded-[10px] text-3xl" />
@@ -151,7 +245,10 @@ export function OneaiosDeveloperTemplate({
           </div>
         </div>
       </header>
-
+      </>
+    ),
+    identity: () => (
+      <>
       {/* 01 Identity / 02 Core tech / 03 Availability */}
       <div className="mt-12 grid gap-4 md:grid-cols-3">
         <Panel>
@@ -209,9 +306,11 @@ export function OneaiosDeveloperTemplate({
           )}
         </Panel>
       </div>
-
-      <div className="mt-14 space-y-14">
-        {projects.length > 0 && (
+      </>
+    ),
+    projects: () =>
+      projects.length === 0 ? null : (
+        <div className="mt-14">
           <div id="projects" className="scroll-mt-24"><Section index={next()} label="Production Builds" title="Featured Projects">
             <div className="grid gap-4 sm:grid-cols-2">
               {projects.map((project) => (
@@ -243,10 +342,11 @@ export function OneaiosDeveloperTemplate({
               ))}
             </div>
           </Section></div>
-        )}
-
-      {/* Developer activity — snapshot counts */}
-      {stats.length > 0 && (
+        </div>
+      ),
+    activity: () =>
+      stats.length === 0 ? null : (
+        <div className="mt-14">
         <div id="activity" className="scroll-mt-24">
           <Section index={next()} label="Live Coding & Repository Metrics" title="Developer Activity">
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[#232938] bg-[#232938] sm:grid-cols-3 lg:grid-cols-5">
@@ -261,10 +361,11 @@ export function OneaiosDeveloperTemplate({
             </dl>
           </Section>
         </div>
-      )}
-
-
-        {skillGroups.length > 0 && (
+        </div>
+      ),
+    skills: () =>
+      skillGroups.length === 0 ? null : (
+        <div className="mt-14">
           <Section index={next()} label="Core Tech" title="Skills">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {skillGroups.map(([category, skills]) => (
@@ -288,9 +389,11 @@ export function OneaiosDeveloperTemplate({
               ))}
             </div>
           </Section>
-        )}
-
-        {hasCredentials && (
+        </div>
+      ),
+    experience: () =>
+      !hasCredentials ? null : (
+        <div className="mt-14">
           <div id="experience" className="scroll-mt-24">
           <Section
             index={next()}
@@ -380,21 +483,48 @@ export function OneaiosDeveloperTemplate({
             </div>
           </Section>
           </div>
-        )}
-        {/* Module sections: Writing, Lab, Research, DSA, Stories, profiles.
-            Numbering continues from the sections above; the contact index
-            skips however many module sections actually render. */}
-        <ModuleSections data={data} variant="oneaios" startIndex={n} />
-
+        </div>
+      ),
+    contributions: moduleBlock("contributions"),
+    coding: moduleBlock("coding"),
+    research: moduleBlock("research"),
+    lab: moduleBlock("lab"),
+    writing: moduleBlock("writing"),
+    profiles: moduleBlock("profiles"),
+    contact: () => (
+      <div className="mt-14">
         <ContactSection
           heading="Let's Connect"
           data={data}
           preview={preview}
-          eyebrow={`${String(n + countModuleSections(data) + 1).padStart(2, "0")} · Contact`}
+          eyebrow={`${next()} · Contact`}
           eyebrowClassName="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400"
           headingClassName="mt-2 font-heading text-3xl font-semibold tracking-tight text-slate-50"
         />
       </div>
+    ),
+  };
+
+  return (
+    <div className="dark -mx-5 -my-8 bg-[#0a0a12] px-5 py-8 font-body text-slate-200 sm:-mx-8 sm:-my-10 sm:px-8 sm:py-10">
+      {/* Terminal strip */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] border border-[#232938] bg-[#0f0f1a] px-4 py-2.5 font-mono text-xs text-slate-400">
+        <span className="text-indigo-400">$</span>
+        <span>whoami</span>
+        <span aria-hidden className="text-slate-600">|</span>
+        <span className="text-slate-200">@{data.username}</span>
+        {profile.availableForHire && (
+          <span className="ml-auto inline-flex items-center gap-1.5 text-emerald-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+            AVAILABLE
+          </span>
+        )}
+      </div>
+      {resolveOrder(data).map((key) => (
+        <div key={key} className="contents">
+          {blocks[key]()}
+        </div>
+      ))}
     </div>
   );
 }
