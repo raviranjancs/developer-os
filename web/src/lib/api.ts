@@ -1,0 +1,262 @@
+/**
+ * Shilp API layer — every backend field name lives in this file so the
+ * contract can be reconciled in one place.
+ *
+ * Token storage tradeoff: the access token is kept only in memory (gone on
+ * reload, not readable by other tabs/scripts via storage), while the refresh
+ * token is kept in localStorage so a session survives reloads. localStorage
+ * is readable by any script running on this origin, so XSS would expose the
+ * refresh token; the backend rotates refresh tokens on every use, which
+ * limits replay. The stronger option — an httpOnly, SameSite cookie set by
+ * the backend — needs backend support and is the planned upgrade.
+ */
+
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8080";
+
+const REFRESH_KEY = "shilp_refresh_token";
+
+/* ------------------------------------------------------------------ types */
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType?: string;
+  username: string;
+  email: string;
+  roles: string[];
+  userId?: number | string;
+  principalType?: string;
+  emailVerified?: boolean;
+}
+
+export interface Me {
+  username: string;
+  email: string;
+  displayName?: string | null;
+  roles: string[];
+  emailVerified: boolean;
+  profileCompletionPercent: number;
+  counts: {
+    projects: number;
+    experiences: number;
+    education: number;
+    skills: number;
+    achievements: number;
+    certifications: number;
+    socialLinks: number;
+  };
+}
+
+export interface Profile {
+  id?: number | string;
+  username?: string;
+  fullName?: string;
+  headline?: string;
+  bio?: string;
+  avatarUrl?: string;
+  location?: string;
+  availableForHire?: boolean;
+  currentFocus?: string;
+  resumeUrl?: string;
+}
+
+export interface Project {
+  id?: number | string;
+  slug?: string;
+  title: string;
+  shortSummary?: string;
+  fullDescription?: string;
+  category?: string;
+  featuredImageUrl?: string;
+  liveDemoUrl?: string;
+  githubRepoUrl?: string;
+  status?: string;
+  featured?: boolean;
+  displayOrder?: number;
+}
+
+/** Generic owner-scoped entity (experience, education, skill, …). */
+export type Entity = { id?: number | string } & Record<string, unknown>;
+
+/* ------------------------------------------------------------- token store */
+
+let accessToken: string | null = null;
+let refreshPromise: Promise<AuthResponse | null> | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+export function getAccessToken() {
+  return accessToken;
+}
+export function setOnUnauthorized(fn: (() => void) | null) {
+  onUnauthorized = fn;
+}
+export function getRefreshToken(): string | null {
+  try {
+    return window.localStorage.getItem(REFRESH_KEY);
+  } catch {
+    return null;
+  }
+}
+export function storeSession(auth: AuthResponse) {
+  accessToken = auth.accessToken;
+  try {
+    window.localStorage.setItem(REFRESH_KEY, auth.refreshToken);
+  } catch {
+    /* storage unavailable — session lasts until reload */
+  }
+}
+export function clearSession() {
+  accessToken = null;
+  try {
+    window.localStorage.removeItem(REFRESH_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/* ------------------------------------------------------------------ fetch */
+
+interface Envelope<T> {
+  success: boolean;
+  message?: string;
+  data: T;
+  timestamp?: string;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function rawFetch<T>(path: string, init: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...init.headers,
+      },
+    });
+  } catch {
+    throw new ApiError("Could not reach the Shilp API. Is the backend running?", 0);
+  }
+  const body = (await res.json().catch(() => null)) as Envelope<T> | null;
+  if (!res.ok || (body && body.success === false)) {
+    throw new ApiError(body?.message || `Request failed (${res.status}).`, res.status);
+  }
+  // Tolerate both the standard envelope and a bare payload.
+  return (body && "data" in body ? body.data : body) as T;
+}
+
+/** Exchange the stored refresh token for a fresh (rotated) session. */
+export function refreshSession(): Promise<AuthResponse | null> {
+  if (refreshPromise) return refreshPromise;
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return Promise.resolve(null);
+  refreshPromise = rawFetch<AuthResponse>("/api/v1/auth/refresh", {
+    method: "POST",
+    body: JSON.stringify({ refreshToken }),
+  })
+    .then((auth) => {
+      if (auth?.accessToken) storeSession(auth);
+      return auth ?? null;
+    })
+    .catch(() => {
+      clearSession();
+      return null;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+  return refreshPromise;
+}
+
+/**
+ * Authenticated fetch. On 401 it tries one refresh-token rotation and
+ * retries; if that fails it clears the session and notifies the auth
+ * provider (which redirects to /login).
+ */
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  try {
+    return await rawFetch<T>(path, init);
+  } catch (err) {
+    const isAuthCall = path.startsWith("/api/v1/auth/");
+    if (err instanceof ApiError && err.status === 401 && !isAuthCall) {
+      const auth = await refreshSession();
+      if (auth?.accessToken) return rawFetch<T>(path, init);
+      clearSession();
+      onUnauthorized?.();
+    }
+    throw err;
+  }
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+});
+
+/* ------------------------------------------------------------------- auth */
+
+export const authApi = {
+  register: (body: { username: string; email: string; password: string; displayName: string }) =>
+    apiFetch<AuthResponse | { message?: string }>("/api/v1/auth/register", json("POST", body)),
+  login: (body: { username: string; password: string }) =>
+    apiFetch<AuthResponse>("/api/v1/auth/login", json("POST", body)),
+  logout: (refreshToken: string | null) =>
+    apiFetch<unknown>("/api/v1/auth/logout", json("POST", { refreshToken })).catch(() => undefined),
+  verifyEmail: (token: string) =>
+    apiFetch<unknown>("/api/v1/auth/verify-email", json("POST", { token })),
+  forgotPassword: (email: string) =>
+    apiFetch<unknown>("/api/v1/auth/forgot-password", json("POST", { email })),
+  resetPassword: (token: string, newPassword: string) =>
+    apiFetch<unknown>("/api/v1/auth/reset-password", json("POST", { token, newPassword })),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    apiFetch<unknown>("/api/v1/auth/change-password", json("POST", { currentPassword, newPassword })),
+};
+
+/* --------------------------------------------------------------------- me */
+
+export const meApi = {
+  get: () => apiFetch<Me>("/api/v1/me"),
+  patch: (displayName: string) => apiFetch<Me>("/api/v1/me", json("PATCH", { displayName })),
+  getProfile: () => apiFetch<Profile>("/api/v1/me/profile"),
+  putProfile: (profile: Partial<Profile>) =>
+    apiFetch<Profile>("/api/v1/me/profile", json("PUT", profile)),
+};
+
+/** CRUD for owner-scoped collections under /api/v1/me/*. */
+export function collectionApi<T extends Entity>(segment: string) {
+  const base = `/api/v1/me/${segment}`;
+  return {
+    list: () => apiFetch<T[]>(base),
+    create: (body: Record<string, unknown>) => apiFetch<T>(base, json("POST", body)),
+    update: (id: number | string, body: Record<string, unknown>) =>
+      apiFetch<T>(`${base}/${id}`, json("PUT", body)),
+    remove: (id: number | string) => apiFetch<unknown>(`${base}/${id}`, json("DELETE")),
+  };
+}
+
+export const projectsApi = collectionApi<Project & Entity>("projects");
+export const experiencesApi = collectionApi<Entity>("experiences");
+export const educationApi = collectionApi<Entity>("education");
+export const skillsApi = collectionApi<Entity>("skills");
+export const achievementsApi = collectionApi<Entity>("achievements");
+export const certificationsApi = collectionApi<Entity>("certifications");
+export const socialLinksApi = collectionApi<Entity>("social-links");
+
+/** Drop empty strings/nulls so forms only send fields the user filled in. */
+export function compact(body: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(body).filter(([, v]) => v !== "" && v !== null && v !== undefined),
+  );
+}

@@ -28,8 +28,8 @@ import java.util.UUID;
  * Platform-user account lifecycle: registration (always ROLE_USER),
  * email verification, forgot/reset password, change password.
  * Reset/verification tokens are opaque, hashed at rest, expiring,
- * single-use. Email delivery is behind AuthMailService (dev log-only
- * implementation in Phase 2 — no delivery is claimed).
+ * single-use. Email delivery is behind AuthMailService (Resend when
+ * configured, otherwise dev log-only — see AuthMailConfig).
  */
 @Service
 @Transactional

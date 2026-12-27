@@ -1,9 +1,10 @@
 package com.raviranjan.os.service;
 
 /**
- * Transactional auth email. The Phase 2 implementation only logs (see
- * LogAuthMailService); a real provider (Resend) is wired in Phase 3.
- * Implementations must never claim delivery they did not perform.
+ * Transactional auth email. AuthMailConfig selects ResendAuthMailService
+ * when RESEND_API_KEY + SHILP_MAIL_FROM are configured, otherwise the
+ * dev-only LogAuthMailService. Implementations must never claim delivery
+ * they did not perform, and must not break the auth flow on failure.
  */
 public interface AuthMailService {
     void sendEmailVerification(String email, String rawToken);

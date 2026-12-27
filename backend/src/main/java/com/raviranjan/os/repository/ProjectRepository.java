@@ -46,4 +46,6 @@ public interface ProjectRepository extends JpaRepository<Project, UUID>, JpaSpec
     Page<Project> findByFeaturedAndOwnerIdIsNullAndDeletedAtIsNull(boolean featured, Pageable pageable);
     Page<Project> findByOwnerIdIsNullAndDeletedAtIsNull(Pageable pageable);
     boolean existsByOwnerIdIsNull();
+
+    long countByOwnerIdAndDeletedAtIsNull(UUID ownerId);
 }

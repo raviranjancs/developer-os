@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 247 244 238;          /* warm off-white */
+  --surface: 255 253 248;
+  --raised: 255 255 255;
+  --ink: 26 22 17;            /* deep ink */
+  --muted: 92 84 72;
+  --faint: 140 131 116;
+  --line: 226 219 205;
+  --accent: 194 65 12;        /* burnt orange */
+  --accent-ink: 255 250 244;
+  --accent-soft: 250 235 224;
+  --danger: 185 28 28;
+  --success: 21 101 52;
+  color-scheme: light;
+}
+.dark {
+  --bg: 18 16 13;
+  --surface: 26 23 19;
+  --raised: 34 30 25;
+  --ink: 240 235 225;
+  --muted: 176 166 150;
+  --faint: 128 119 104;
+  --line: 52 46 38;
+  --accent: 234 110 44;
+  --accent-ink: 24 14 6;
+  --accent-soft: 56 34 20;
+  --danger: 248 113 113;
+  --success: 74 222 128;
+  color-scheme: dark;
+}
+
+html { scroll-behavior: smooth; }
+body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegibility; }
+::selection { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+
+:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-faint transition-colors;
+  }
+  .input:hover { border-color: rgb(var(--faint)); }
+  .input:focus { outline: none; border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.18); }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-ink; }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:border-faint disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded bg-danger px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60;
+  }
+  .card { @apply rounded-xl border border-line bg-surface shadow-card; }
+  .eyebrow { @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-accent; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted; }
+}

@@ -4,16 +4,14 @@ import com.raviranjan.os.service.AuthMailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 
 /**
  * DEV-ONLY mail implementation: no email is actually sent. It logs that a
  * token was issued (recipient domain only). Set
  * app.auth.mail.log-tokens=true in local dev to also log the raw token so
  * the flow can be tested end to end; never enable that in production.
- * Replace with a Resend-backed implementation in Phase 3.
+ * Selected by AuthMailConfig only when Resend is not configured.
  */
-@Service
 public class LogAuthMailService implements AuthMailService {
     private static final Logger log = LoggerFactory.getLogger(LogAuthMailService.class);
     private final boolean logTokens;

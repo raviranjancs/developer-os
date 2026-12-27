@@ -37,13 +37,14 @@ public class SkillServiceImpl implements SkillService {
 
     private SkillCategory resolveCategory(UUID categoryId, String categoryName) {
         if (categoryId != null) {
-            Optional<SkillCategory> byId = categoryRepository.findById(categoryId);
+            Optional<SkillCategory> byId = categoryRepository.findById(categoryId)
+                    .filter(c -> c.getOwnerId() == null);
             if (byId.isPresent()) return byId.get();
         }
         if (categoryName != null && !categoryName.isBlank()) {
             String clean = categoryName.trim();
             String slug = clean.toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
-            Optional<SkillCategory> existing = categoryRepository.findAll().stream()
+            Optional<SkillCategory> existing = categoryRepository.findByOwnerIdIsNullOrderByDisplayOrderAsc().stream()
                     .filter(c -> c.getName().equalsIgnoreCase(clean) || c.getSlug().equalsIgnoreCase(slug) || c.getName().toLowerCase().contains(clean.toLowerCase()))
                     .findFirst();
             if (existing.isPresent()) return existing.get();
@@ -55,7 +56,7 @@ public class SkillServiceImpl implements SkillService {
             created.setDisplayOrder(5);
             return categoryRepository.save(created);
         }
-        return categoryRepository.findAllByOrderByDisplayOrderAsc().stream().findFirst().orElseGet(() -> {
+        return categoryRepository.findByOwnerIdIsNullOrderByDisplayOrderAsc().stream().findFirst().orElseGet(() -> {
             SkillCategory c = new SkillCategory();
             c.setName("Core Engineering");
             c.setSlug("core-engineering");
@@ -80,7 +81,7 @@ public class SkillServiceImpl implements SkillService {
     @Transactional(readOnly = true)
     @Cacheable(value = "skills")
     public List<SkillCategoryDto> getAllCategoriesWithSkills() {
-        return categoryRepository.findAllByOrderByDisplayOrderAsc().stream()
+        return categoryRepository.findByOwnerIdIsNullOrderByDisplayOrderAsc().stream()
                 .map(skillMapper::toCategoryDto)
                 .collect(Collectors.toList());
     }
@@ -89,7 +90,7 @@ public class SkillServiceImpl implements SkillService {
     @CacheEvict(value = "skills", allEntries = true)
     public SkillDto createSkill(SkillDto dto) {
         SkillCategory category = resolveCategory(dto.getCategoryId(), dto.getCategoryName());
-        Skill skill = skillRepository.findByNameIgnoreCase(dto.getName().trim()).orElseGet(Skill::new);
+        Skill skill = skillRepository.findByNameIgnoreCaseAndOwnerIdIsNull(dto.getName().trim()).orElseGet(Skill::new);
         skill.setCategory(category);
         skill.setName(dto.getName().trim());
         skill.setDescription(dto.getDescription() != null ? dto.getDescription() : dto.getName().trim());

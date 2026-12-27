@@ -72,13 +72,28 @@ UI, replacing admin DB-OTP recovery, real email delivery.
 - Enable Flyway (after backup + baseline decision), `ddl-auto=validate`.
 - Replace DB-OTP credential recovery with emailed reset tokens.
 
-## Phase 3 — User dashboard
+## Phase 3 — User dashboard ✅ (2026-12-27, branch `feat/phase3-dashboard`)
 
-Next.js + TypeScript app: landing page, signup/login, dashboard shell
-(sidebar: Overview, Showcase, Profile, Projects, Experience, Education,
-Skills, Achievements, Certifications, Resume, Media, Templates, Analytics,
-AI Studio, Billing, Settings), user-scoped CRUD converted from the admin
-CMS forms, draft/publish, profile-completion from real data.
+Backend: owner-scoped CRUD `/api/v1/me/{experiences,education,skills,
+achievements,certifications,social-links}` (cross-user = 404, PUT = full
+replacement), `GET/PATCH /api/v1/me` account summary with real
+profile-completion + counts, Resend-backed auth email when
+`RESEND_API_KEY` + `SHILP_MAIL_FROM` are set (dev log-only otherwise,
+clearly logged), V10 migration for per-owner skill/category uniqueness
+(Flyway still disabled). Legacy public queries scoped to
+`owner_id IS NULL` so user content cannot leak onto the public site.
+
+Frontend: new `web/` Next.js (App Router) + TypeScript + Tailwind +
+Lucide app — landing, signup/login/forgot/reset/verify, dashboard
+(overview, Showcase profile/projects/social links, experience, education,
+skills, achievements/certifications, settings), refresh-rotation client,
+light/dark, responsive. Coming-soon modules labelled, no fake metrics.
+Existing static Template #1 in `frontend/` untouched.
+
+Tests: backend `mvn test` 81 run / 73 passed / 8 pre-existing WebMvcTest
+errors (baseline 66/58/8; 15 new tests pass). Frontend: `npm install`
+ok, `tsc --noEmit` clean, `next build` succeeds (14 routes).
+Draft/publish and `/u/{username}` remain Phase 4.
 
 ## Phase 4 — Public portfolio engine
 

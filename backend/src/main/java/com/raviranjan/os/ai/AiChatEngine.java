@@ -176,31 +176,31 @@ public class AiChatEngine {
     }
 
     private List<PortfolioFacts.SkillFact> skills() {
-        return skillRepository.findAll().stream()
+        return skillRepository.findByOwnerIdIsNullOrderByDisplayOrderAscNameAsc().stream()
                 .map(s -> new PortfolioFacts.SkillFact(s.getName(), s.getCategory() == null ? null : s.getCategory().getName(), s.isFeatured(), s.getProficiency()))
                 .collect(Collectors.toList());
     }
 
     private List<PortfolioFacts.EducationFact> education() {
-        return educationRepository.findAllByOrderByStartDateDesc().stream()
+        return educationRepository.findByOwnerIdIsNullOrderByStartDateDesc().stream()
                 .map(e -> new PortfolioFacts.EducationFact(e.getDegree(), e.getField(), e.getInstitution(), date(e.getStartDate()), date(e.getEndDate())))
                 .collect(Collectors.toList());
     }
 
     private List<PortfolioFacts.ExperienceFact> experience() {
-        return experienceRepository.findAllByOrderByStartDateDesc().stream()
+        return experienceRepository.findByOwnerIdIsNullOrderByStartDateDesc().stream()
                 .map(e -> new PortfolioFacts.ExperienceFact(e.getRole(), e.getCompany(), e.isCurrent(), date(e.getStartDate()), date(e.getEndDate())))
                 .collect(Collectors.toList());
     }
 
     private List<PortfolioFacts.AchievementFact> achievements() {
-        return achievementRepository.findAllByOrderByDateDesc().stream()
+        return achievementRepository.findByOwnerIdIsNullOrderByDateDesc().stream()
                 .map(a -> new PortfolioFacts.AchievementFact(a.getTitle(), a.getOrganization()))
                 .collect(Collectors.toList());
     }
 
     private List<PortfolioFacts.CertificationFact> certifications() {
-        return certificationRepository.findAllByOrderByIssueDateDesc().stream()
+        return certificationRepository.findByOwnerIdIsNullOrderByIssueDateDesc().stream()
                 .map(c -> new PortfolioFacts.CertificationFact(c.getTitle(), c.getIssuer()))
                 .collect(Collectors.toList());
     }

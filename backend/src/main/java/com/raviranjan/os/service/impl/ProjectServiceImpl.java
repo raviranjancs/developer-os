@@ -88,12 +88,12 @@ public class ProjectServiceImpl implements ProjectService {
             for (String rawName : technologyNames) {
                 if (rawName == null || rawName.isBlank()) continue;
                 String cleanName = rawName.trim();
-                Optional<Skill> existing = skillRepository.findByNameIgnoreCase(cleanName);
+                Optional<Skill> existing = skillRepository.findByNameIgnoreCaseAndOwnerIdIsNull(cleanName);
                 if (existing.isPresent()) {
                     resolved.add(existing.get());
                 } else {
                     if (defaultCat == null) {
-                        defaultCat = skillCategoryRepository.findAll().stream().findFirst().orElseGet(() -> {
+                        defaultCat = skillCategoryRepository.findByOwnerIdIsNullOrderByDisplayOrderAsc().stream().findFirst().orElseGet(() -> {
                             SkillCategory c = new SkillCategory();
                             c.setName("Core Engineering");
                             c.setSlug("core-engineering");
