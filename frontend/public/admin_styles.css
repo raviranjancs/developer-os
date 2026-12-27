@@ -1,0 +1,104 @@
+/* admin_styles.css — component rules only. All colours come from design-system.css tokens. */
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--line));
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--line-strong));
+}
+
+.editor-tab {
+  position: relative;
+  transition: color 150ms ease;
+}
+
+.editor-tab.active {
+  color: rgb(var(--brand-fg));
+}
+
+.editor-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: rgb(var(--brand-fg));
+  border-radius: 2px 2px 0 0;
+}
+
+.gh-cell {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  transition: transform 100ms ease, outline 100ms ease;
+}
+
+.gh-cell:hover {
+  transform: scale(1.3);
+  outline: 1px solid rgb(var(--fg));
+  z-index: 10;
+}
+
+.gh-level-0 { background-color: rgb(var(--heat-0)); }
+
+.gh-level-1 { background-color: rgb(var(--heat-1)); }
+
+.gh-level-2 { background-color: rgb(var(--heat-2)); }
+
+.gh-level-3 { background-color: rgb(var(--heat-3)); }
+
+.gh-level-4 { background-color: rgb(var(--heat-4)); }
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+.skeleton {
+  background: rgb(var(--raised));
+  border-radius: 4px;
+  animation: skeleton-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.view-panel {
+  animation: panel-fade 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes panel-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1023px) {
+  body {
+    overflow-x: hidden;
+  }
+  .admin-modal-box {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+

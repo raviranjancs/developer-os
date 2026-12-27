@@ -1,0 +1,100 @@
+/* styles.css — page component rules. Colours/fonts/radius come from design-system.css. */
+
+/* styles.css — component rules only. All colours come from design-system.css tokens. */
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--line));
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--line-strong));
+}
+
+.gh-cell {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  transition: transform 100ms ease, outline 100ms ease;
+}
+
+.gh-cell:hover {
+  transform: scale(1.3);
+  outline: 1px solid rgb(var(--fg));
+  z-index: 10;
+}
+
+.gh-level-0 { background-color: rgb(var(--heat-0)); }
+
+.gh-level-1 { background-color: rgb(var(--heat-1)); }
+
+.gh-level-2 { background-color: rgb(var(--heat-2)); }
+
+.gh-level-3 { background-color: rgb(var(--heat-3)); }
+
+.gh-level-4 { background-color: rgb(var(--heat-4)); }
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+.skeleton {
+  background: rgb(var(--raised));
+  border-radius: 4px;
+  animation: skeleton-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+#btn-year-2026.year-active,
+#btn-year-2025.year-active,
+.btn-year-active {
+  background-color: rgb(var(--brand)) !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+
+#btn-year-2026.year-inactive,
+#btn-year-2025.year-inactive,
+.btn-year-inactive {
+  background-color: transparent !important;
+  color: rgb(var(--fg-2)) !important;
+}
+
+@keyframes heroCursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.hero-cursor-blink {
+  display: inline-block;
+  animation: heroCursorBlink 1s infinite;
+  font-weight: 400;
+}
+
+.hero-role-fade {
+  display: inline-block;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.hero-role-fade.fade-out {
+  opacity: 0;
+  transform: translateY(-4px);
+}
