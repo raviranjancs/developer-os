@@ -100,6 +100,19 @@ app:
       username: ${GFG_USERNAME:}
     ai:
       gemini-api-key: ${GEMINI_API_KEY:}
+  ai:
+    # Phase 7 AI Studio. Platform key is GEMINI_API_KEY above
+    # (app.integrations.ai.gemini-api-key); without it, generation
+    # returns 503 AI_NOT_CONFIGURED unless the user brings their own
+    # key (BYOK, encrypted at rest, not counted against these limits).
+    # Quota windows are UTC day/month; pro = active subscription.
+    # See docs/AI_STUDIO.md.
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+    free-daily-limit: ${SHILP_AI_FREE_DAILY:10}
+    free-monthly-limit: ${SHILP_AI_FREE_MONTHLY:100}
+    pro-daily-limit: ${SHILP_AI_PRO_DAILY:100}
+    pro-monthly-limit: ${SHILP_AI_PRO_MONTHLY:1000}
+    rate-limit-per-minute: ${SHILP_AI_RATE_PER_MINUTE:10}
   billing:
     # Phase 6 billing. Provider: sandbox|razorpay|stripe; unset = sandbox
     # in dev/test (or SHILP_BILLING_SANDBOX=true outside prod), else

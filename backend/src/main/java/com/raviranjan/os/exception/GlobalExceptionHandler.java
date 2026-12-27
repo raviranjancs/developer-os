@@ -121,6 +121,19 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, ex.getStatus());
     }
 
+    /** AI Studio failure with a stable code (AI_NOT_CONFIGURED, AI_LIMIT_REACHED, AI_PROVIDER_ERROR). */
+    @ExceptionHandler(AiException.class)
+    public ResponseEntity<ErrorResponse> handleAi(AiException ex, HttpServletRequest request) {
+        ErrorResponse error = new ErrorResponse(
+                ex.getStatus().value(),
+                ex.getStatus().getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI(),
+                ex.getCode()
+        );
+        return new ResponseEntity<>(error, ex.getStatus());
+    }
+
     /** Malformed JSON / unknown enum value in the body is a client error, not a 500. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {

@@ -617,6 +617,96 @@ export const billingApi = {
     apiFetch<Subscription>("/api/v1/me/billing/subscription/cancel", json("POST")),
 };
 
+/* --------------------------------------------------- Phase 7: AI Studio */
+
+/**
+ * AI Studio features. Every feature returns suggestions only — nothing
+ * is written to the user's content until they explicitly apply one.
+ */
+export type AiFeature =
+  | "bio-writer"
+  | "headline-generator"
+  | "project-description"
+  | "skill-suggestions"
+  | "portfolio-review"
+  | "seo-suggestions";
+
+export interface AiUsage {
+  /** Platform AI provider configured on the backend. */
+  configured: boolean;
+  provider?: string | null;
+  /** User supplied their own provider key (BYOK). */
+  byokConfigured: boolean;
+  /** Masked form of the stored key, e.g. "sk-…1234". Never the key itself. */
+  byokMasked?: string | null;
+  plan: "free" | "pro" | string;
+  usedToday: number;
+  limitToday: number;
+  usedThisMonth: number;
+  limitThisMonth: number;
+  features: string[];
+}
+
+export interface AiSuggestion {
+  title: string;
+  text: string;
+}
+
+export interface AiReviewCheck {
+  key: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface AiGenerateResult {
+  feature: string;
+  suggestions: AiSuggestion[];
+  model?: string | null;
+  provider?: string | null;
+  usage: {
+    usedToday: number;
+    limitToday: number;
+    usedThisMonth: number;
+    limitThisMonth: number;
+    /** True when this generation ran on the user's own key. */
+    byok: boolean;
+  };
+  /** Present for portfolio-review. */
+  review?: {
+    score: number;
+    checks: AiReviewCheck[];
+  } | null;
+  configured?: boolean;
+}
+
+export interface AiGenerateRequest {
+  projectId?: number | string;
+  tone?: string;
+  instructions?: string;
+}
+
+export const aiApi = {
+  usage: () => apiFetch<AiUsage>("/api/v1/me/ai/usage"),
+  /** Save/replace the user's own provider key; returns refreshed usage. */
+  putKey: (apiKey: string) =>
+    apiFetch<AiUsage>("/api/v1/me/ai/key", json("PUT", { apiKey })),
+  deleteKey: () => apiFetch<AiUsage>("/api/v1/me/ai/key", json("DELETE")),
+  /**
+   * Generate suggestions for one feature. Errors: 503 code
+   * AI_NOT_CONFIGURED (no platform key and no BYOK key), 429 code
+   * AI_LIMIT_REACHED (plan limit hit; BYOK generations are not counted).
+   */
+  generate: (feature: AiFeature, body: AiGenerateRequest) =>
+    apiFetch<AiGenerateResult>(
+      `/api/v1/me/ai/${feature}`,
+      json("POST", compact({ ...body })),
+    ),
+  /** Apply a bio/headline suggestion to the profile; returns the profile. */
+  apply: (field: "bio" | "headline", value: string) =>
+    apiFetch<Profile>("/api/v1/me/ai/apply", json("POST", { field, value })),
+};
+
 /** Drop empty strings/nulls so forms only send fields the user filled in. */
 export function compact(body: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(

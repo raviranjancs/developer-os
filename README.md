@@ -5,9 +5,8 @@ Shilp is a multi-user portfolio SaaS being built from
 Raviranjan Kumar. The original single-user portfolio design becomes
 **Template #1**; the platform around it is new.
 
-> **Status (2026-12-27): Phase 6 — billing core — backend complete
-> on branch `feat/phase6-billing-core`** (Phases 1–5 merged to
-> `main`; billing frontend in progress on the same branch).
+> **Status (2026-12-27): Phase 7 — AI Studio — complete on branch
+> `feat/phase7-ai-studio`** (Phases 1–6 merged to `main`).
 > Publishing is live end to end: owners preview their draft, publish /
 > re-publish / unpublish from the dashboard, and get a public Showcase at
 > `/u/{username}` (server-rendered from the published snapshot, SEO +
@@ -20,7 +19,11 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 > via sandbox (dev/test only, refused in prod), Razorpay or Stripe —
 > granted only from signature-verified webhooks, never from a frontend
 > redirect; checkout is 503 until a real provider's keys are set
-> (see `docs/BILLING.md`).
+> (see `docs/BILLING.md`). Phase 7 adds AI Studio: suggestion-only
+> bio/headline/project/skill/SEO generation + deterministic portfolio
+> review, Gemini provider, encrypted bring-your-own-key, free/pro
+> usage quotas; 503 until `GEMINI_API_KEY` is set or a user adds
+> their own key (see `docs/AI_STUDIO.md`).
 > The Next.js app in `web/` also provides the landing page,
 > signup/login/forgot/reset/verify flows, and the dashboard (overview,
 > Showcase editor, experience, education, skills,
@@ -49,7 +52,7 @@ Raviranjan Kumar. The original single-user portfolio design becomes
 | Lab | Experiments, DSA/coding notes, research | Backend exists, per-user later |
 | Signals | GitHub / LeetCode / GFG integrations + activity | Exists (single-user), per-user later |
 | Inbox | Contact inquiries from the public page | Live (Phase 4): per-user dashboard inbox with status triage |
-| AI Studio | Bio/project/resume suggestions, user-approved only | AI assistant exists; studio later |
+| AI Studio | Bio/headline/project/skill/SEO suggestions + portfolio review, user-approved only | Live (Phase 7): Gemini + BYOK, quotas; platform key pending |
 | Templates | Free + one-time purchase + subscription templates | Backend live (Phases 5–6): registry, catalogue, selection/theme, premium preview, super-admin CRUD, purchases/subscriptions/entitlements/coupons (sandbox + Razorpay/Stripe, keys pending) |
 | Analytics | Real views/referrers per user | Events exist; per-user later |
 
