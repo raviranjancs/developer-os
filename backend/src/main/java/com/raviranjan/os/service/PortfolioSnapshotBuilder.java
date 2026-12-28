@@ -157,6 +157,7 @@ public class PortfolioSnapshotBuilder {
                                 e.getCompany(), e.getRole(), e.getEmploymentType(), e.getLocation(),
                                 e.getStartDate(), e.getEndDate(), e.isCurrent(), e.getDescription(),
                                 e.getResponsibilities(), e.getTechnologies(), e.getAchievements(),
+                                e.getOfferLetterUrl(), e.getCertificateUrl(),
                                 e.getDisplayOrder())).toList(),
                 educationRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId)
                         .stream().map(e -> new PublicPortfolioDto.Education(

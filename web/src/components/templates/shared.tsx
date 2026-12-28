@@ -375,6 +375,7 @@ export function ContactSection({
   data,
   preview,
   heading,
+  description,
   eyebrow = "Contact",
   headingClassName = "mt-2 font-serif text-3xl tracking-tight sm:text-4xl",
   eyebrowClassName = "eyebrow",
@@ -384,6 +385,8 @@ export function ContactSection({
   data: PublicPortfolio;
   preview: boolean;
   heading?: string;
+  /** Phase 18: legacy oneaios contact copy override. */
+  description?: string;
   eyebrow?: string;
   headingClassName?: string;
   eyebrowClassName?: string;
@@ -404,8 +407,12 @@ export function ContactSection({
             centered ? "mx-auto" : ""
           }`}
         >
-          A role, a project, or a question about the work above — send a note and
-          it lands in {name}&rsquo;s private inbox.
+{description ?? (
+            <>
+              A role, a project, or a question about the work above — send a note and
+              it lands in {name}&rsquo;s private inbox.
+            </>
+          )}
         </p>
       </div>
       <div className={`mt-8 max-w-2xl ${centered ? "mx-auto" : ""} ${formClassName}`}>

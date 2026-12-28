@@ -8,6 +8,8 @@ import {
 } from "@/lib/public-portfolio";
 import type { PublicPortfolio } from "@/lib/api";
 import { AskAi } from "./ask-ai";
+import { RecruiterMode } from "./recruiter-mode";
+import { Briefcase } from "lucide-react";
 
 /**
  * Phase 12 public panel: /u/{username} renders the owner's published
@@ -159,6 +161,15 @@ export async function PublicPortfolioPage({
           </nav>
           <div className="flex items-center gap-2">
             <a
+              href="#recruiter"
+              className="inline-flex items-center gap-1.5 rounded-full border border-admin-line px-3 py-2 text-sm font-semibold text-slate-200 transition hover:border-emerald-500/40 hover:text-emerald-300 sm:px-4"
+              aria-label="Recruiter mode"
+              title="Recruiter mode"
+            >
+              <Briefcase size={15} aria-hidden />
+              <span className="hidden min-[640px]:inline">Recruiter</span>
+            </a>
+            <a
               href={`/u/${data.username}/resume`}
               className="hidden rounded-full border border-admin-line px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white min-[420px]:inline-block"
             >
@@ -203,6 +214,33 @@ export async function PublicPortfolioPage({
           // could appear in user-entered text.
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(personJsonLd(data)).replace(/</g, "\\u003c"),
+          }}
+        />
+        <RecruiterMode
+          brief={{
+            username: data.username,
+            name,
+            headline: data.profile.headline,
+            bio: data.profile.bio,
+            skills: data.skills.slice(0, 12).map((skill) => skill.name),
+            education:
+              data.education.length > 0
+                ? [data.education[0].degree, data.education[0].field, data.education[0].institution]
+                    .filter(Boolean)
+                    .join(" · ")
+                : null,
+            availability: data.profile.availableForHire
+              ? "Available for hire — open to roles and projects."
+              : null,
+            location: data.profile.location,
+            email: data.profile.email,
+            topProjects: data.projects.slice(0, 3).map((project) => project.title),
+            roles: data.experiences.slice(0, 3).map((job) => `${job.role} · ${job.company}`),
+            counts: [
+              ["Projects", data.projects.length],
+              ["Skills", data.skills.length],
+              ["Roles", data.experiences.length],
+            ],
           }}
         />
         <div id="overview" className="scroll-mt-24">

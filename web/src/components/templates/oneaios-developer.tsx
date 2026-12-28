@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Award, BadgeCheck, Briefcase, GraduationCap, MapPin } from "lucide-react";
+import { Award, BadgeCheck, Briefcase, GraduationCap, MapPin, Trophy } from "lucide-react";
 import type { PublicPortfolio } from "@/lib/api";
 import {
   Avatar,
@@ -16,6 +16,7 @@ import {
   groupSkills,
   safeUrl,
 } from "./shared";
+import { ProjectFilter } from "./project-filter";
 import {
   ModuleSections,
   hasModuleSection,
@@ -42,11 +43,13 @@ function Section({
   index,
   label,
   title,
+  subtitle,
   children,
 }: {
   index: string;
   label: string;
   title: string;
+  subtitle?: string;
   children: ReactNode;
 }) {
   return (
@@ -57,8 +60,91 @@ function Section({
       <h2 className="mt-2 font-heading text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
         {title}
       </h2>
+      {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
       <div className="mt-6">{children}</div>
     </section>
+  );
+}
+
+function EmptyPanel({ text }: { text: string }) {
+  return (
+    <Panel className="p-8 text-center">
+      <p className="text-sm text-slate-400">{text}</p>
+    </Panel>
+  );
+}
+
+/** Internship / industrial-training entries (legacy dedicated panel). */
+function isInternship(job: PublicPortfolio["experiences"][number]): boolean {
+  return /intern|training/i.test(job.employmentType ?? "") || /intern/i.test(job.role);
+}
+
+function VerificationLinks({ job }: { job: PublicPortfolio["experiences"][number] }) {
+  const offer = safeUrl(job.offerLetterUrl);
+  const certificate = safeUrl(job.certificateUrl);
+  if (!offer && !certificate) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+      {offer && (
+        <a href={offer} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-emerald-400 hover:text-emerald-300">
+          <BadgeCheck size={13} aria-hidden /> Offer Letter ↗
+        </a>
+      )}
+      {certificate && (
+        <a href={certificate} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-emerald-400 hover:text-emerald-300">
+          <BadgeCheck size={13} aria-hidden /> Completion Certificate ↗
+        </a>
+      )}
+    </div>
+  );
+}
+
+function ExperienceEntry({ job }: { job: PublicPortfolio["experiences"][number] }) {
+  return (
+    <div className="border-b border-[#232938] pb-4 last:border-b-0 last:pb-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h4 className="font-heading text-base font-semibold text-slate-50">
+          {job.role} · <span className="text-indigo-300">{job.company}</span>
+        </h4>
+        <span className="font-mono text-xs text-slate-400">
+          {dateRange(job.startDate, job.endDate, job.current)}
+        </span>
+      </div>
+      {[job.employmentType, job.location].filter(Boolean).length > 0 && (
+        <p className="mt-0.5 font-mono text-[11px] uppercase tracking-wider text-slate-500">
+          {[job.employmentType, job.location].filter(Boolean).join(" · ")}
+        </p>
+      )}
+      {job.description && (
+        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-400">{job.description}</p>
+      )}
+      <ExperienceDetails job={job} className="mt-2 text-sm leading-relaxed text-slate-400" />
+      <VerificationLinks job={job} />
+    </div>
+  );
+}
+
+function SubPanel({
+  title,
+  eyebrow,
+  icon,
+  children,
+}: {
+  title: string;
+  eyebrow: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232938] pb-2.5">
+        <h3 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-400">
+          {icon} {title}
+        </h3>
+        <span className="text-xs text-slate-400">{eyebrow}</span>
+      </div>
+      <div className="mt-4 space-y-4">{children}</div>
+    </Panel>
   );
 }
 
@@ -191,18 +277,20 @@ export function OneaiosDeveloperTemplate({
     ["DSA problems", (data.dsaProblems ?? []).length],
     ["Stories", (data.stories ?? []).length],
   ];
-  const stats = allStats.filter(([, v]) => v > 0);
+  const stats = allStats; // Phase 18: activity always renders real counts, incl. 0
 
-  const hasCredentials =
-    experiences.length + education.length + achievements.length + certifications.length > 0;
+  const internships = experiences.filter(isInternship);
+  const workExperience = experiences.filter((job) => !isInternship(job));
 
   const moduleBlock = (key: ModuleSectionKey) => () => {
-    if (!hasModuleSection(data, key)) return null;
+    // Phase 18: legacy sections always render (honest empty states);
+    // connected profiles only when the owner connected a platform.
+    if (key === "profiles" && !hasModuleSection(data, key)) return null;
     const startIndex = n;
     n += 1;
     return (
       <div key={key} className="mt-14">
-        <ModuleSections data={data} variant="oneaios" startIndex={startIndex} only={key} />
+        <ModuleSections data={data} variant="oneaios" startIndex={startIndex} only={key} alwaysRender />
       </div>
     );
   };
@@ -308,59 +396,64 @@ export function OneaiosDeveloperTemplate({
       </div>
       </>
     ),
-    projects: () =>
-      projects.length === 0 ? null : (
+    projects: () => (
         <div className="mt-14">
-          <div id="projects" className="scroll-mt-24"><Section index={next()} label="Production Builds" title="Featured Projects">
-            <div className="grid gap-4 sm:grid-cols-2">
-              {projects.map((project) => (
-                <Panel key={`${project.title}-${project.displayOrder}`} className="flex flex-col">
-                  <div className="flex items-center gap-2">
-                    {project.category && (
-                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-indigo-400">
-                        {project.category}
-                      </span>
-                    )}
-                    {project.featured && (
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-amber-400">
-                        Featured
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="mt-2 font-heading text-lg font-semibold text-slate-50">
-                    {project.title}
-                  </h3>
-                  {(project.shortSummary || project.fullDescription) && (
-                    <p className="mt-2 flex-1 whitespace-pre-line text-sm leading-relaxed text-slate-400">
-                      {project.shortSummary ?? project.fullDescription}
-                    </p>
-                  )}
-                  <div className="mt-4 flex gap-4">
-                    <ProjectLinks project={project} />
-                  </div>
-                </Panel>
-              ))}
-            </div>
-          </Section></div>
+          <div id="projects" className="scroll-mt-24">
+            <Section
+              index={next()}
+              label="Production Builds"
+              title="Featured Projects"
+              subtitle="Production systems with architecture & milestone telemetry."
+            >
+              <ProjectFilter projects={projects} />
+            </Section>
+          </div>
         </div>
       ),
-    activity: () =>
-      stats.length === 0 ? null : (
+    activity: () => (
         <div className="mt-14">
-        <div id="activity" className="scroll-mt-24">
-          <Section index={next()} label="Live Coding & Repository Metrics" title="Developer Activity">
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[#232938] bg-[#232938] sm:grid-cols-3 lg:grid-cols-5">
-              {stats.map(([label, value]) => (
-                <div key={label} className="bg-[#141421] px-5 py-4">
-                  <dd className="font-mono text-3xl font-semibold text-slate-50">{value}</dd>
-                  <dt className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                    {label}
-                  </dt>
-                </div>
-              ))}
-            </dl>
-          </Section>
-        </div>
+          <div id="activity" className="scroll-mt-24">
+            <Section
+              index={next()}
+              label="Live Coding & Repository Metrics"
+              title="Developer Activity"
+              subtitle="Activity synchronized from connected platforms"
+            >
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[#232938] bg-[#232938] sm:grid-cols-3 lg:grid-cols-5">
+                {stats.map(([label, value]) => (
+                  <div key={label} className="bg-[#141421] px-5 py-4">
+                    <dd className="font-mono text-3xl font-semibold text-slate-50">{value}</dd>
+                    <dt className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">
+                      {label}
+                    </dt>
+                  </div>
+                ))}
+              </dl>
+              {(data.integrations ?? []).length > 0 ? (
+                <ul className="mt-4 flex flex-wrap gap-2" aria-label="Connected platforms">
+                  {(data.integrations ?? []).map((integration) => {
+                    const url = safeUrl(integration.profileUrl);
+                    const label = `${integration.provider} · ${integration.accountIdentifier}`;
+                    return (
+                      <li key={`${integration.provider}-${integration.accountIdentifier}`}>
+                        {url ? (
+                          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex rounded border border-[#232938] bg-[#1f2430] px-3 py-2 font-mono text-[11px] text-slate-200 transition hover:border-indigo-500/40">
+                            {label} ↗
+                          </a>
+                        ) : (
+                          <span className="inline-flex rounded border border-[#232938] bg-[#1f2430] px-3 py-2 font-mono text-[11px] text-slate-200">{label}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-4 text-sm text-slate-400">
+                  No connected platforms yet — the counts above come from this published page.
+                </p>
+              )}
+            </Section>
+          </div>
         </div>
       ),
     skills: () =>
@@ -391,97 +484,110 @@ export function OneaiosDeveloperTemplate({
           </Section>
         </div>
       ),
-    experience: () =>
-      !hasCredentials ? null : (
+    experience: () => (
         <div className="mt-14">
           <div id="experience" className="scroll-mt-24">
-          <Section
-            index={next()}
-            label="Neon DB Verified"
-            title="Internships, Experience & Credentials"
-          >
-            <div className="space-y-4">
-              {experiences.map((job) => (
-                <Panel key={`${job.company}-${job.role}-${job.displayOrder}`}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="inline-flex items-center gap-2 font-heading text-base font-semibold text-slate-50">
-                      <Briefcase size={20} aria-hidden className="text-indigo-400" />
-                      {job.role} · {job.company}
-                    </h3>
-                    <span className="font-mono text-xs text-slate-400">
-                      {dateRange(job.startDate, job.endDate, job.current)}
-                    </span>
-                  </div>
-                  {job.description && (
-                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-400">
-                      {job.description}
-                    </p>
+            <Section
+              index={next()}
+              label="Neon DB Verified"
+              title="Internships, Experience & Credentials"
+              subtitle="Verified industrial internships, offer letters, completion certificates, academic background, and achievements."
+            >
+              <div className="space-y-4">
+                <SubPanel
+                  title="Internships & Industrial Training"
+                  eyebrow="Offer Letters & Completion Certificates Verified"
+                  icon={<BadgeCheck size={16} aria-hidden />}
+                >
+                  {internships.length > 0 ? (
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {internships.map((job) => (
+                        <ExperienceEntry key={`${job.company}-${job.role}-${job.displayOrder}`} job={job} />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-sm text-slate-400">No internships recorded yet.</p>
                   )}
-                  <ExperienceDetails job={job} className="mt-2 text-sm leading-relaxed text-slate-400" />
-                </Panel>
-              ))}
-              {education.map((edu) => (
-                <Panel key={`${edu.institution}-${edu.displayOrder}`}>
-                  <h3 className="inline-flex items-center gap-2 font-heading text-base font-semibold text-slate-50">
-                    <GraduationCap size={20} aria-hidden className="text-indigo-400" />
-                    {edu.institution}
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-400">
-                    {[edu.degree, edu.field].filter(Boolean).join(" · ")}
-                    {dateRange(edu.startDate, edu.endDate) &&
-                      ` — ${dateRange(edu.startDate, edu.endDate)}`}
-                  </p>
-                </Panel>
-              ))}
-              {(achievements.length > 0 || certifications.length > 0) && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {achievements.map((a) => (
-                    <Panel key={`${a.title}-${a.displayOrder}`}>
-                      <h3 className="inline-flex items-center gap-2 font-heading text-base font-semibold text-slate-50">
-                        <Award size={20} aria-hidden className="text-amber-400" /> {a.title}
-                      </h3>
-                      <p className="mt-1 font-mono text-xs text-slate-400">
-                        {[a.organization, formatMonthYear(a.date)].filter(Boolean).join(" · ")}
-                      </p>
-                      {a.description && (
-                        <p className="mt-2 text-sm leading-relaxed text-slate-400">{a.description}</p>
-                      )}
-                      {safeUrl(a.proofUrl) && (
-                        <a
-                          href={safeUrl(a.proofUrl) ?? undefined}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-2 inline-block font-mono text-xs text-indigo-400 hover:text-indigo-300"
-                        >
-                          Proof ↗
-                        </a>
-                      )}
-                    </Panel>
-                  ))}
-                  {certifications.map((c) => (
-                    <Panel key={`${c.title}-${c.displayOrder}`}>
-                      <h3 className="inline-flex items-center gap-2 font-heading text-base font-semibold text-slate-50">
-                        <BadgeCheck size={20} aria-hidden className="text-emerald-400" /> {c.title}
-                      </h3>
-                      <p className="mt-1 font-mono text-xs text-slate-400">
-                        {[c.issuer, formatMonthYear(c.issueDate)].filter(Boolean).join(" · ")}
-                      </p>
-                      {safeUrl(c.credentialUrl) && (
-                        <a
-                          href={safeUrl(c.credentialUrl) ?? undefined}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-2 inline-block font-mono text-xs text-indigo-400 hover:text-indigo-300"
-                        >
-                          Credential ↗
-                        </a>
-                      )}
-                    </Panel>
-                  ))}
+                </SubPanel>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <SubPanel title="Work Experience & Roles" eyebrow="Career Timeline" icon={<Briefcase size={16} aria-hidden />}>
+                    {workExperience.length > 0 ? (
+                      workExperience.map((job) => (
+                        <ExperienceEntry key={`${job.company}-${job.role}-${job.displayOrder}`} job={job} />
+                      ))
+                    ) : (
+                      <p className="text-center text-sm text-slate-400">No work experience entries yet.</p>
+                    )}
+                  </SubPanel>
+                  <SubPanel title="Education & Academic Degrees" eyebrow="Academic Record" icon={<GraduationCap size={16} aria-hidden />}>
+                    {education.length > 0 ? (
+                      education.map((edu) => (
+                        <div key={`${edu.institution}-${edu.displayOrder}`} className="border-b border-[#232938] pb-4 last:border-b-0 last:pb-0">
+                          <h4 className="font-heading text-base font-semibold text-slate-50">{edu.institution}</h4>
+                          <p className="mt-1 text-sm text-slate-400">
+                            {[edu.degree, edu.field].filter(Boolean).join(" · ")}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px] uppercase tracking-wider text-slate-500">
+                            {[dateRange(edu.startDate, edu.endDate), edu.grade].filter(Boolean).join(" · ")}
+                          </p>
+                          {edu.description && (
+                            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-400">{edu.description}</p>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-center text-sm text-slate-400">No education entries yet.</p>
+                    )}
+                  </SubPanel>
+                  <SubPanel title="Achievements & Honors" eyebrow="Verified Milestones" icon={<Trophy size={16} aria-hidden className="text-amber-400" />}>
+                    {achievements.length > 0 ? (
+                      achievements.map((a) => (
+                        <div key={`${a.title}-${a.displayOrder}`} className="border-b border-[#232938] pb-4 last:border-b-0 last:pb-0">
+                          <h4 className="inline-flex items-center gap-2 font-heading text-base font-semibold text-slate-50">
+                            <Award size={16} aria-hidden className="text-amber-400" /> {a.title}
+                          </h4>
+                          <p className="mt-1 font-mono text-xs text-slate-400">
+                            {[a.organization, a.category, formatMonthYear(a.date)].filter(Boolean).join(" · ")}
+                          </p>
+                          {a.description && (
+                            <p className="mt-2 text-sm leading-relaxed text-slate-400">{a.description}</p>
+                          )}
+                          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                            {safeUrl(a.proofUrl) && (
+                              <a href={safeUrl(a.proofUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-indigo-400 hover:text-indigo-300">Proof ↗</a>
+                            )}
+                            {safeUrl(a.certificate) && (
+                              <a href={safeUrl(a.certificate) ?? undefined} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-indigo-400 hover:text-indigo-300">Certificate ↗</a>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-center text-sm text-slate-400">No achievements yet.</p>
+                    )}
+                  </SubPanel>
+                  <SubPanel title="Certifications & Credentials" eyebrow="Accreditations" icon={<BadgeCheck size={16} aria-hidden className="text-emerald-400" />}>
+                    {certifications.length > 0 ? (
+                      certifications.map((c) => (
+                        <div key={`${c.title}-${c.displayOrder}`} className="border-b border-[#232938] pb-4 last:border-b-0 last:pb-0">
+                          <h4 className="inline-flex items-center gap-2 font-heading text-base font-semibold text-slate-50">
+                            <BadgeCheck size={16} aria-hidden className="text-emerald-400" /> {c.title}
+                          </h4>
+                          <p className="mt-1 font-mono text-xs text-slate-400">
+                            {[c.issuer, formatMonthYear(c.issueDate), c.expiryDate ? `Expires ${formatMonthYear(c.expiryDate)}` : null].filter(Boolean).join(" · ")}
+                          </p>
+                          {safeUrl(c.credentialUrl) && (
+                            <a href={safeUrl(c.credentialUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-mono text-xs text-indigo-400 hover:text-indigo-300">Verify credential ↗</a>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-center text-sm text-slate-400">No certifications yet.</p>
+                    )}
+                  </SubPanel>
                 </div>
-              )}
-            </div>
-          </Section>
+              </div>
+            </Section>
           </div>
         </div>
       ),
@@ -495,6 +601,7 @@ export function OneaiosDeveloperTemplate({
       <div className="mt-14">
         <ContactSection
           heading="Let's Connect"
+          description="Send a message and I will get back to you."
           data={data}
           preview={preview}
           eyebrow={`${next()} · Contact`}
