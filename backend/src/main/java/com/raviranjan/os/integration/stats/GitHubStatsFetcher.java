@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.raviranjan.os.domain.enums.ProviderType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -34,9 +36,26 @@ import java.util.Optional;
  *
  * <p>No token is required (public API); an optional GITHUB_TOKEN /
  * GITHUB_API_TOKEN env var only raises the rate limit.
+ *
+ * <p>Phase 25 resilience (live failure: Sync Now for a valid user
+ * returned a generic error twice): the four calls are independent —
+ * only the old code gated everything on the profile call, so one
+ * failed request (shared-egress-IP rate limit 403, an invalid
+ * platform token 401, a timeout) hid the whole card. Now:
+ * <ul>
+ *   <li>401/403 with a configured token retries unauthenticated —
+ *       public data must not break because an optional token is bad.</li>
+ *   <li>Transient failures (5xx / timeout / network) retry once.</li>
+ *   <li>Profile missing but repos/events/contributions present still
+ *       yields a card (counts that are unknown stay null, never 0).</li>
+ *   <li>Total failure returns the specific per-endpoint detail so
+ *       the owner sees the real cause, not "try again".</li>
+ * </ul>
  */
 @Component
 public class GitHubStatsFetcher implements StatsFetcher {
+
+    private static final Logger log = LoggerFactory.getLogger(GitHubStatsFetcher.class);
 
     private final StatsHttpClient http;
     private final ObjectMapper objectMapper;
@@ -56,36 +75,151 @@ public class GitHubStatsFetcher implements StatsFetcher {
 
     @Override
     public Optional<JsonNode> fetch(String username) {
-        String user = StatsFetcher.encodeSegment(username);
+        return fetchDetailed(username).payload();
+    }
+
+    @Override
+    public FetchOutcome fetchDetailed(String username) {
+        String clean = normalizeUsername(username);
+        String user = StatsFetcher.encodeSegment(clean);
+
+        Call profile = githubCall("profile",
+                "https://api.github.com/users/" + user);
+        Call repos = githubCall("repositories",
+                "https://api.github.com/users/" + user
+                        + "/repos?per_page=100&sort=pushed&type=owner");
+        Call events = githubCall("public events",
+                "https://api.github.com/users/" + user
+                        + "/events/public?per_page=100");
+        Call contributions = plainCall("contribution calendar",
+                "https://github-contributions-api.jogruber.de/v4/" + user + "?y=last");
+
+        JsonNode profileNode = profile.node();
+        boolean profileUsable = profileNode != null && profileNode.isObject()
+                && !profileNode.path("login").isMissingNode();
+        boolean anyData = profileUsable
+                || (repos.node() != null && repos.node().isArray())
+                || (events.node() != null && events.node().isArray())
+                || (contributions.node() != null
+                    && contributions.node().path("contributions").isArray()
+                    && !contributions.node().path("contributions").isEmpty());
+        List<String> failures = new ArrayList<>();
+        for (Call call : List.of(profile, repos, events, contributions)) {
+            if (call.detail() == null) continue;
+            // Contributions-calendar failure is fully covered by the
+            // labelled public-events heatmap fallback: not partial.
+            if (call == contributions && events.node() != null
+                    && events.node().isArray() && anyData) continue;
+            failures.add(call.name() + ": " + call.detail());
+        }
+        if (!anyData) {
+            String detail = failures.isEmpty()
+                    ? "GitHub returned no usable data for '" + clean + "'."
+                    : "GitHub fetch failed (" + String.join("; ", failures) + ").";
+            log.warn("[stats] github sync for '{}' failed: {}", clean, detail);
+            return FetchOutcome.failed(detail);
+        }
+        JsonNode effectiveProfile = profileUsable ? profileNode
+                : synthesizedProfile(clean, repos.node(), events.node());
+        ObjectNode payload = parse(clean, effectiveProfile, repos.node(), events.node(),
+                contributions.node(), LocalDate.now(ZoneOffset.UTC));
+        if (!failures.isEmpty()) {
+            String detail = "Some GitHub data could not be fetched ("
+                    + String.join("; ", failures) + "); showing what was available.";
+            log.warn("[stats] github sync for '{}' partial: {}", clean, detail);
+            return FetchOutcome.partial(payload, detail);
+        }
+        return FetchOutcome.ok(payload);
+    }
+
+    /** One endpoint attempt: parsed node (null on failure) + detail. */
+    private record Call(String name, JsonNode node, String detail) {}
+
+    /**
+     * GitHub API call with the resilience rules above. The token is
+     * only a rate-limit booster: if GitHub rejects it (401) or
+     * forbids the request (403 — bad/SSO-restricted token, or the
+     * shared-IP unauthenticated limit), retry once without it before
+     * giving up, and retry transient failures once either way.
+     */
+    private Call githubCall(String name, String url) {
         Map<String, String> headers = new HashMap<>();
         headers.put("Accept", "application/vnd.github+json");
         headers.put("X-GitHub-Api-Version", "2022-11-28");
-        if (!token.isBlank()) headers.put("Authorization", "Bearer " + token);
+        boolean useToken = !token.isBlank();
+        if (useToken) headers.put("Authorization", "Bearer " + token);
 
-        JsonNode profile = getJson("https://api.github.com/users/" + user, headers)
-                .orElse(null);
-        if (profile == null || !profile.isObject() || profile.path("login").isMissingNode()) {
-            return Optional.empty();
+        StatsHttpClient.Result result = http.getDetailed(url, headers);
+        if (!result.ok() && useToken
+                && (result.status() == 401 || result.status() == 403)) {
+            log.warn("[stats] github {} -> {}; retrying without the configured "
+                    + "platform token (public data must not depend on it)",
+                    name, result.detail());
+            Map<String, String> anonymous = new HashMap<>(headers);
+            anonymous.remove("Authorization");
+            StatsHttpClient.Result retry = http.getDetailed(url, anonymous);
+            if (retry.ok()) return parsed(name, retry);
+            result = retry;
+        } else if (!result.ok() && isTransient(result.status())) {
+            StatsHttpClient.Result retry = http.getDetailed(url, headers);
+            if (retry.ok()) return parsed(name, retry);
+            result = retry;
         }
-        JsonNode repos = getJson("https://api.github.com/users/" + user
-                + "/repos?per_page=100&sort=pushed&type=owner", headers).orElse(null);
-        JsonNode events = getJson("https://api.github.com/users/" + user
-                + "/events/public?per_page=100", headers).orElse(null);
-        JsonNode contributions = getJson(
-                "https://github-contributions-api.jogruber.de/v4/" + user + "?y=last",
-                Map.of()).orElse(null);
-        return Optional.of(parse(username.trim(), profile, repos, events,
-                contributions, LocalDate.now(ZoneOffset.UTC)));
+        return parsed(name, result);
     }
 
-    private Optional<JsonNode> getJson(String url, Map<String, String> headers) {
-        return http.get(url, headers).flatMap(body -> {
-            try {
-                return Optional.of(objectMapper.readTree(body));
-            } catch (Exception e) {
-                return Optional.empty();
-            }
-        });
+    private Call plainCall(String name, String url) {
+        StatsHttpClient.Result result = http.getDetailed(url, Map.of());
+        if (!result.ok() && isTransient(result.status())) {
+            StatsHttpClient.Result retry = http.getDetailed(url, Map.of());
+            if (retry.ok()) result = retry;
+        }
+        return parsed(name, result);
+    }
+
+    private static boolean isTransient(int status) {
+        return status == 0 || status == 429 || status >= 500;
+    }
+
+    private Call parsed(String name, StatsHttpClient.Result result) {
+        if (!result.ok()) return new Call(name, null, result.detail());
+        try {
+            return new Call(name, objectMapper.readTree(result.body()), null);
+        } catch (Exception e) {
+            return new Call(name, null, "unreadable response body");
+        }
+    }
+
+    /**
+     * Minimal profile when only repos/events answered: login + URL +
+     * avatar from the repo owner / event actor. Counts stay absent
+     * (rendered null by {@link #parse}), never invented as 0.
+     */
+    private JsonNode synthesizedProfile(String username, JsonNode repos, JsonNode events) {
+        ObjectNode profile = JsonNodeFactory.instance.objectNode();
+        profile.put("login", username);
+        profile.put("html_url", "https://github.com/" + username);
+        String avatar = null;
+        if (repos != null && repos.isArray() && !repos.isEmpty()) {
+            avatar = text(repos.get(0).path("owner"), "avatar_url", null);
+        }
+        if (avatar == null && events != null && events.isArray() && !events.isEmpty()) {
+            avatar = text(events.get(0).path("actor"), "avatar_url", null);
+        }
+        if (avatar != null) profile.put("avatar_url", avatar);
+        return profile;
+    }
+
+    /** Accept a bare handle, an @handle, or a pasted profile URL. */
+    static String normalizeUsername(String username) {
+        String id = username == null ? "" : username.trim();
+        if (id.contains("://")) {
+            id = id.replaceAll("/+$", "");
+            int slash = id.lastIndexOf('/');
+            if (slash >= 0 && slash + 1 < id.length()) id = id.substring(slash + 1);
+        }
+        if (id.startsWith("@")) id = id.substring(1);
+        return id.trim();
     }
 
     /** Pure parsing (fixture-testable). Null nodes = that call failed. */
@@ -99,9 +233,10 @@ public class GitHubStatsFetcher implements StatsFetcher {
         putTextOrNull(out, "name", profile, "name");
         putTextOrNull(out, "avatarUrl", profile, "avatar_url");
         putTextOrNull(out, "bio", profile, "bio");
-        out.put("publicRepos", profile.path("public_repos").asInt(0));
-        out.put("followers", profile.path("followers").asInt(0));
-        out.put("following", profile.path("following").asInt(0));
+        // Absent (synthesized profile) stays null — unknown is not 0.
+        putIntOrNull(out, "publicRepos", profile, "public_repos");
+        putIntOrNull(out, "followers", profile, "followers");
+        putIntOrNull(out, "following", profile, "following");
 
         // Repos + stars (sum over the returned page; basis labelled).
         ArrayNode repoList = f.arrayNode();
@@ -281,6 +416,12 @@ public class GitHubStatsFetcher implements StatsFetcher {
         JsonNode value = node != null ? node.path(field) : null;
         return value != null && value.isTextual() && !value.asText().isBlank()
                 ? value.asText() : fallback;
+    }
+
+    private static void putIntOrNull(ObjectNode out, String key, JsonNode node, String field) {
+        JsonNode value = node != null ? node.path(field) : null;
+        if (value == null || !value.isNumber()) out.putNull(key);
+        else out.put(key, value.asInt());
     }
 
     private static void putTextOrNull(ObjectNode out, String key, JsonNode node, String field) {

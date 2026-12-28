@@ -21,6 +21,31 @@ public interface StatsFetcher {
 
     Optional<JsonNode> fetch(String username);
 
+    /**
+     * Fetch outcome with an owner-facing detail (Phase 25): on total
+     * failure, why; on partial success, what was skipped. Null detail
+     * = clean success. Never contains credentials.
+     */
+    record FetchOutcome(Optional<JsonNode> payload, String detail) {
+        public static FetchOutcome ok(JsonNode payload) {
+            return new FetchOutcome(Optional.of(payload), null);
+        }
+
+        public static FetchOutcome partial(JsonNode payload, String detail) {
+            return new FetchOutcome(Optional.of(payload), detail);
+        }
+
+        public static FetchOutcome failed(String detail) {
+            return new FetchOutcome(Optional.empty(), detail);
+        }
+    }
+
+    default FetchOutcome fetchDetailed(String username) {
+        return fetch(username)
+                .map(FetchOutcome::ok)
+                .orElseGet(() -> FetchOutcome.failed(null));
+    }
+
     /** URL-encode one path segment (usernames come from user input). */
     static String encodeSegment(String value) {
         try {
