@@ -11,6 +11,8 @@
  * the backend — needs backend support and is the planned upgrade.
  */
 
+import { normalizeBusiness } from "./business";
+
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8080";
 
@@ -171,6 +173,13 @@ async function rawFetch<T>(path: string, init: RequestInit): Promise<T> {
     throw new ApiError(body?.message || `Request failed (${res.status}).`, res.status, body?.code);
   }
   // Tolerate both the standard envelope and a bare payload.
+  // The backend omits null fields (@JsonInclude NON_NULL), so a
+  // successful "nothing here yet" response has success/message/
+  // timestamp but NO data key — that means null, not the envelope
+  // itself (returning the envelope crashed /dashboard/business).
+  if (body && typeof body === "object" && "success" in body && !("data" in body)) {
+    return null as T;
+  }
   return (body && "data" in body ? body.data : body) as T;
 }
 
@@ -1458,12 +1467,18 @@ const bizCrud = <T,>(kind: string) => ({
   remove: (id: string) => apiFetch<unknown>(`/api/v1/me/business/${kind}/${id}`, json("DELETE")),
 });
 export const businessApi = {
-  get: () => apiFetch<Business | null>("/api/v1/me/business"),
-  create: (body: BusinessInput) => apiFetch<Business>("/api/v1/me/business", json("POST", body)),
-  update: (body: BusinessInput) => apiFetch<Business>("/api/v1/me/business", json("PUT", body)),
+  // normalizeBusiness: no business yet (null/omitted data) -> null,
+  // partial payloads get array defaults; never an envelope object.
+  get: async () => normalizeBusiness(await apiFetch<unknown>("/api/v1/me/business")),
+  create: async (body: BusinessInput) =>
+    normalizeBusiness(await apiFetch<unknown>("/api/v1/me/business", json("POST", body))),
+  update: async (body: BusinessInput) =>
+    normalizeBusiness(await apiFetch<unknown>("/api/v1/me/business", json("PUT", body))),
   remove: () => apiFetch<unknown>("/api/v1/me/business", json("DELETE")),
-  publish: () => apiFetch<Business>("/api/v1/me/business/publish", json("POST")),
-  unpublish: () => apiFetch<Business>("/api/v1/me/business/unpublish", json("POST")),
+  publish: async () =>
+    normalizeBusiness(await apiFetch<unknown>("/api/v1/me/business/publish", json("POST"))),
+  unpublish: async () =>
+    normalizeBusiness(await apiFetch<unknown>("/api/v1/me/business/unpublish", json("POST"))),
   reorder: (kind: string, ids: string[]) => apiFetch<unknown>(`/api/v1/me/business/reorder/${kind}`, json("PUT", ids)),
   services: bizCrud<BusinessService>("services"),
   products: bizCrud<BusinessProduct>("products"),

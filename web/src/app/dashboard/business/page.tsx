@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { businessApi, type Business, type BusinessInput } from "@/lib/api";
+import { DEFAULT_BUSINESS_SECTIONS } from "@/lib/business";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
 
 const SECTION_LABELS: Record<string, string> = {
@@ -11,7 +12,7 @@ const SECTION_LABELS: Record<string, string> = {
 };
 const empty: BusinessInput = { slug: "", name: "", tagline: null, about: null, email: null,
   phone: null, whatsapp: null, address: null, mapEmbedUrl: null, hours: [],
-  sections: Object.keys(SECTION_LABELS).map((key) => ({ key, visible: true })) };
+  sections: DEFAULT_BUSINESS_SECTIONS };
 
 function ListEditor<T extends { id: string }>({ title, items, fields, onAdd, onRemove, onMove }: {
   title: string; items: T[];
@@ -72,9 +73,12 @@ export default function BusinessPage() {
   const load = useCallback(async () => {
     const b = await businessApi.get();
     setBiz(b);
-    if (b) setForm({ slug: b.slug, name: b.name, tagline: b.tagline, about: b.about,
+    // Empty state (no business yet): keep the blank create form.
+    setForm(b ? { slug: b.slug ?? "", name: b.name ?? "", tagline: b.tagline, about: b.about,
       email: b.email, phone: b.phone, whatsapp: b.whatsapp, address: b.address,
-      mapEmbedUrl: b.mapEmbedUrl, hours: b.hours ?? [], sections: b.sections });
+      mapEmbedUrl: b.mapEmbedUrl, hours: Array.isArray(b.hours) ? b.hours : [],
+      sections: Array.isArray(b.sections) && b.sections.length ? b.sections : DEFAULT_BUSINESS_SECTIONS }
+      : empty);
   }, []);
   useEffect(() => { load().catch((e) => setError(e instanceof Error ? e.message : "Load failed"))
     .finally(() => setLoading(false)); }, [load]);
@@ -88,7 +92,7 @@ export default function BusinessPage() {
   const move = (kind: "services" | "products" | "gallery" | "testimonials") =>
     async (id: string, dir: -1 | 1) => {
       if (!biz) return;
-      const ids = biz[kind].map((x) => x.id);
+      const ids = (biz[kind] ?? []).map((x) => x.id);
       const i = ids.indexOf(id), j = i + dir;
       if (j < 0 || j >= ids.length) return;
       [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -105,6 +109,10 @@ export default function BusinessPage() {
         action={biz?.published ? (
           <Link href={`/b/${biz.slug}`} target="_blank" className="btn-primary px-4 py-2 text-sm">
             View live /b/{biz.slug}</Link>) : undefined} />
+      {!biz && !error && (
+        <div role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
+          No business portfolio yet — fill in your business name below and create one.
+          It starts as a draft; publish when ready.</div>)}
       {error && <Alert kind="error">{error}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
 
@@ -147,7 +155,7 @@ export default function BusinessPage() {
         <div className="mt-5">
           <p className="label">Sections — show/hide and reorder</p>
           <ul className="space-y-2">
-            {form.sections.map((s, i) => (
+            {(form.sections ?? DEFAULT_BUSINESS_SECTIONS).map((s, i) => (
               <li key={s.key} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm">
                 <span className="flex-1">{SECTION_LABELS[s.key] ?? s.key}</span>
                 <button type="button" className="btn-ghost px-2 py-1" aria-label={s.visible ? "Hide section" : "Show section"}
@@ -188,22 +196,22 @@ export default function BusinessPage() {
       </section>
 
       {biz && (<>
-        <ListEditor title="Services" items={biz.services}
+        <ListEditor title="Services" items={biz.services ?? []}
           fields={[{ key: "title", label: "Service title *" }, { key: "priceText", label: "Price text (e.g. From ₹999)" },
             { key: "description", label: "Description" }]}
           onAdd={(v) => run(() => businessApi.services.add(v))} onRemove={(id) => run(() => businessApi.services.remove(id))}
           onMove={move("services")} />
-        <ListEditor title="Products" items={biz.products}
+        <ListEditor title="Products" items={biz.products ?? []}
           fields={[{ key: "name", label: "Product name *" }, { key: "price", label: "Price", type: "number" },
             { key: "currency", label: "Currency (INR)" }, { key: "imageUrl", label: "Image URL" },
             { key: "description", label: "Description" }]}
           onAdd={(v) => run(() => businessApi.products.add(v))} onRemove={(id) => run(() => businessApi.products.remove(id))}
           onMove={move("products")} />
-        <ListEditor title="Gallery" items={biz.gallery}
+        <ListEditor title="Gallery" items={biz.gallery ?? []}
           fields={[{ key: "imageUrl", label: "Image URL *" }, { key: "caption", label: "Caption" }]}
           onAdd={(v) => run(() => businessApi.gallery.add(v))} onRemove={(id) => run(() => businessApi.gallery.remove(id))}
           onMove={move("gallery")} />
-        <ListEditor title="Testimonials" items={biz.testimonials}
+        <ListEditor title="Testimonials" items={biz.testimonials ?? []}
           fields={[{ key: "author", label: "Author *" }, { key: "role", label: "Role / company" },
             { key: "quote", label: "Quote *" }, { key: "rating", label: "Rating 1–5", type: "number" }]}
           onAdd={(v) => run(() => businessApi.testimonials.add(v))} onRemove={(id) => run(() => businessApi.testimonials.remove(id))}
