@@ -1,4 +1,5 @@
 import type { PublicPortfolio } from "@/lib/api";
+import { formatCategory } from "@/lib/category";
 import { SITE_URL } from "@/lib/public-portfolio";
 
 /**
@@ -204,7 +205,7 @@ export function ResumeSheet({
                       {project.title}
                       {project.category && (
                         <span className="ml-2 text-xs font-semibold text-indigo-700">
-                          [{project.category}]
+                          [{formatCategory(project.category)}]
                         </span>
                       )}
                     </p>

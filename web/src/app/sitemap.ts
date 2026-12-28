@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL, fetchSitemapUsernames } from "@/lib/public-portfolio";
+import { isNoindexUsername } from "@/lib/test-accounts";
 
 // Regenerate at most hourly; fetchSitemapUsernames degrades to [] when the
 // backend is down, so the build and the sitemap never fail because of it.
@@ -36,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const entry of usernames) {
     const username = entry.username.trim();
     if (!username || /[\s/?#]/.test(username)) continue;
+    if (isNoindexUsername(username)) continue; // test accounts: noindex
     const updatedAt =
       entry.updatedAt && !Number.isNaN(Date.parse(entry.updatedAt))
         ? entry.updatedAt

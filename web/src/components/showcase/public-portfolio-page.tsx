@@ -10,6 +10,7 @@ import type { PublicPortfolio } from "@/lib/api";
 import { LazyAskAi, LazyRecruiterMode } from "./lazy-public-widgets";
 import { Briefcase } from "lucide-react";
 import { ThemeToggle } from "@/components/theme";
+import { isNoindexUsername } from "@/lib/test-accounts";
 
 /**
  * Phase 12 public panel: /u/{username} renders the owner's published
@@ -81,7 +82,9 @@ export async function generatePublicMetadata(
     authors: [{ name, url: canonical }],
     creator: name,
     alternates: { canonical },
-    robots: { index: true, follow: true },
+    robots: isNoindexUsername(data.username)
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
     openGraph: {
       type: "profile",
       title,
@@ -146,7 +149,6 @@ export async function PublicPortfolioPage({
     ["#experience", "Experience"],
     ["#coding", "Coding"],
     ["#research", "Research"],
-    ["#contact", "Contact"],
   ] as const;
 
   return (
@@ -217,7 +219,7 @@ export async function PublicPortfolioPage({
 
       {/* Side section dots — very wide screens only */}
       <nav aria-label="Sections" className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 min-[1600px]:flex">
-        {nav.map(([href, label]) => (
+        {[...nav, ["#contact", "Contact"] as const].map(([href, label]) => (
           <a key={href} href={href} title={label} aria-label={label} className="h-2.5 w-2.5 rounded-full border border-line bg-surface transition hover:scale-125 hover:bg-accent" />
         ))}
       </nav>

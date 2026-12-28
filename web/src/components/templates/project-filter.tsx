@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import type { PublicProject } from "@/lib/api";
 import { ProjectLinks } from "./shared";
+import { formatCategory } from "@/lib/category";
+export { formatCategory };
 
 /**
  * Phase 18: Featured Projects category filter tabs (legacy oneaios:
@@ -12,12 +14,6 @@ import { ProjectLinks } from "./shared";
 const TABS = ["All", "AI / ML", "Backend", "Full-Stack"] as const;
 type Tab = (typeof TABS)[number];
 
-export function formatCategory(category: string): string {
-  const key = category.trim().toLowerCase().replace(/[_\s]+/g, "-");
-  if (key === "full-stack" || key === "fullstack") return "Full-Stack";
-  if (key === "ai-ml" || key === "ai/ml" || key === "ml" || key === "ai") return "AI / ML";
-  return category.trim().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 function matches(project: PublicProject, tab: Tab): boolean {
   if (tab === "All") return true;

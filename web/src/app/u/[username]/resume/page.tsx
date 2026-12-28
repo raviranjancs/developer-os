@@ -4,6 +4,7 @@ import { ResumeActions } from "@/components/resume-actions";
 import { ResumeSheet } from "@/components/resume-sheet";
 import { SITE_URL, fetchPublicPortfolio, truncate } from "@/lib/public-portfolio";
 import { ThemeToggle } from "@/components/theme";
+import { isNoindexUsername } from "@/lib/test-accounts";
 
 /**
  * Phase 17 — public auto-generated resume at /u/{username}/resume,
@@ -54,7 +55,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description,
     authors: [{ name, url: `/u/${encodeURIComponent(data.username)}` }],
     alternates: { canonical },
-    robots: { index: true, follow: true },
+    robots: isNoindexUsername(data.username)
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
     openGraph: {
       type: "profile",
       title,
