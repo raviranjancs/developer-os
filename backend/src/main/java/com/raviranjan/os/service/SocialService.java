@@ -58,16 +58,60 @@ public class SocialService {
     private final ProjectRepository projects;
     private final UserAvatarRepository userAvatars;
     private final AvatarUrlResolver avatarUrlResolver;
+    private final InterestRepository interestRepo;
+    private final PostInterestRepository postInterests;
 
     public SocialService(SocialPostRepository posts, SocialFollowRepository follows,
             SocialLikeRepository likes, SocialCommentRepository comments,
             SocialSaveRepository saves, SocialAutoshareSettingRepository autoshare,
             UserRepository users, ProfileRepository profiles, ProjectRepository projects,
             UserAvatarRepository userAvatars, AvatarUrlResolver avatarUrlResolver) {
+        this(posts, follows, likes, comments, saves, autoshare, users, profiles,
+             projects, userAvatars, avatarUrlResolver, null, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SocialService(SocialPostRepository posts, SocialFollowRepository follows,
+            SocialLikeRepository likes, SocialCommentRepository comments,
+            SocialSaveRepository saves, SocialAutoshareSettingRepository autoshare,
+            UserRepository users, ProfileRepository profiles, ProjectRepository projects,
+            UserAvatarRepository userAvatars, AvatarUrlResolver avatarUrlResolver,
+            InterestRepository interestRepo, PostInterestRepository postInterests) {
         this.posts = posts; this.follows = follows; this.likes = likes;
         this.comments = comments; this.saves = saves; this.autoshare = autoshare;
         this.users = users; this.profiles = profiles; this.projects = projects;
         this.userAvatars = userAvatars; this.avatarUrlResolver = avatarUrlResolver;
+        this.interestRepo = interestRepo; this.postInterests = postInterests;
+    }
+
+    /** Phase B: replace a post's interest tags (null request = unchanged
+     *  on PATCH, none on create). Slugs must exist in the catalogue. */
+    void syncPostInterests(SocialPost p, List<String> slugs, boolean isCreate) {
+        if (interestRepo == null || postInterests == null) return;
+        if (slugs == null) { if (!isCreate) return; slugs = List.of(); }
+        LinkedHashSet<String> wanted = new LinkedHashSet<>();
+        for (String raw : slugs) {
+            if (raw == null || raw.isBlank()) continue;
+            wanted.add(raw.trim().toLowerCase(Locale.ROOT));
+        }
+        if (wanted.size() > InterestCatalogue.MAX_POST_INTERESTS)
+            throw new BadRequestException("A post can have at most "
+                + InterestCatalogue.MAX_POST_INTERESTS + " interests.");
+        List<Interest> found = wanted.isEmpty() ? List.of()
+            : interestRepo.findBySlugInIgnoreCase(wanted);
+        if (found.size() != wanted.size())
+            throw new BadRequestException("Unknown interest slug.");
+        postInterests.deleteById_PostId(p.getId());
+        for (Interest i : found)
+            postInterests.save(new PostInterest(new PostInterest.Id(p.getId(), i.getId())));
+    }
+
+    List<String> interestSlugsOf(UUID postId) {
+        if (interestRepo == null || postInterests == null) return List.of();
+        List<UUID> ids = postInterests.findById_PostId(postId).stream()
+            .map(r -> r.getId().getInterestId()).toList();
+        if (ids.isEmpty()) return List.of();
+        return interestRepo.findAllById(ids).stream().map(Interest::getSlug).sorted().toList();
     }
 
     // ---- posts: own CRUD ----
@@ -76,7 +120,9 @@ public class SocialService {
         SocialPost p = new SocialPost();
         p.setAuthorId(authorId);
         apply(p, candidate(null, req), authorId);
-        return toDto(posts.save(p), authorId, new HashMap<>(), null, null);
+        SocialPost saved = posts.save(p);
+        syncPostInterests(saved, req.interestSlugs(), true);
+        return toDto(saved, authorId, new HashMap<>(), null, null);
     }
 
     @Transactional(readOnly = true)
@@ -89,7 +135,9 @@ public class SocialService {
         SocialPost p = ownPost(authorId, postId);
         apply(p, candidate(p, req), authorId);
         p.setUpdatedAt(Instant.now());
-        return toDto(posts.save(p), authorId, new HashMap<>(), null, null);
+        SocialPost saved = posts.save(p);
+        syncPostInterests(saved, req.interestSlugs(), false);
+        return toDto(saved, authorId, new HashMap<>(), null, null);
     }
 
     @Transactional
@@ -461,7 +509,7 @@ public class SocialService {
     }
 
     // ---- DTO mapping ----
-    private List<PostDto> toDtos(List<SocialPost> list, UUID viewerId) {
+    public List<PostDto> toDtos(List<SocialPost> list, UUID viewerId) {
         Map<UUID, AuthorDto> cache = new HashMap<>();
         Set<UUID> liked = null, saved = null;
         if (viewerId != null && !list.isEmpty()) {
@@ -489,7 +537,9 @@ public class SocialService {
             p.getType().name(), p.getBody(), p.getImageUrl(), p.getCodeLanguage(),
             p.getCodeBody(), p.getProjectId(), p.getLinkUrl(), p.getVisibility().name(),
             p.getLikeCount(), p.getCommentCount(), p.getSaveCount(),
-            likedByMe, savedByMe, p.getCreatedAt(), p.getUpdatedAt());
+            likedByMe, savedByMe, p.getCreatedAt(), p.getUpdatedAt(),
+            SocialText.hashtags(p.getBody()), SocialText.mentions(p.getBody()),
+            interestSlugsOf(p.getId()));
     }
 
     private CommentDto toDto(SocialComment c, Map<UUID, AuthorDto> cache) {

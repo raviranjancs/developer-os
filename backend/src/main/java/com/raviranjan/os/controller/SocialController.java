@@ -3,6 +3,7 @@ package com.raviranjan.os.controller;
 import com.raviranjan.os.common.ApiResponse;
 import com.raviranjan.os.dto.social.SocialDtos.*;
 import com.raviranjan.os.security.UserPrincipal;
+import com.raviranjan.os.service.FeedService;
 import com.raviranjan.os.service.SocialService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +25,10 @@ import java.util.UUID;
 @RestController
 public class SocialController {
     private final SocialService service;
-    public SocialController(SocialService service) { this.service = service; }
+    private final FeedService feed;
+    public SocialController(SocialService service, FeedService feed) {
+        this.service = service; this.feed = feed;
+    }
 
     private UUID owner(Authentication a) {
         if (a != null && a.getPrincipal() instanceof UserPrincipal p && !p.isAdmin())
@@ -138,6 +142,37 @@ public class SocialController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> deleteComment(
             @PathVariable UUID id, Authentication a) {
         service.deleteComment(owner(a), id); return ok();
+    }
+
+    // ---- Phase B: feed + interests ----
+    @GetMapping("/api/v1/me/feed")
+    public ResponseEntity<ApiResponse<FeedDto>> myFeed(
+            @RequestParam(defaultValue = "for-you") String tab,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "20") int limit, Authentication a) {
+        return ResponseEntity.ok(ApiResponse.success(feed.feed(owner(a), tab, cursor, limit)));
+    }
+    /** Anonymous latest/for-you (following needs login via /me/feed). */
+    @GetMapping("/api/v1/public/feed")
+    public ResponseEntity<ApiResponse<FeedDto>> publicFeed(
+            @RequestParam(defaultValue = "latest") String tab,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "20") int limit, Authentication a) {
+        return ResponseEntity.ok(ApiResponse.success(feed.feed(viewer(a), tab, cursor, limit)));
+    }
+    @GetMapping("/api/v1/public/interests")
+    public ResponseEntity<ApiResponse<List<InterestDto>>> interests() {
+        return ResponseEntity.ok(ApiResponse.success(feed.catalogue().stream()
+            .map(i -> new InterestDto(i.getSlug(), i.getLabel())).toList()));
+    }
+    @GetMapping("/api/v1/me/interests")
+    public ResponseEntity<ApiResponse<InterestsDto>> myInterests(Authentication a) {
+        return ResponseEntity.ok(ApiResponse.success(feed.myInterests(owner(a))));
+    }
+    @PutMapping("/api/v1/me/interests")
+    public ResponseEntity<ApiResponse<InterestsDto>> setInterests(
+            @RequestBody InterestsRequest req, Authentication a) {
+        return ResponseEntity.ok(ApiResponse.success(feed.setMyInterests(owner(a), req)));
     }
 
     // ---- auto-share settings (opt-in, default OFF; settings only) ----

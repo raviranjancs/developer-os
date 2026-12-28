@@ -2,9 +2,12 @@ import { apiFetch } from "./api";
 export type PostType="TEXT"|"IMAGE"|"CODE"|"PROJECT_LINK";
 export type Visibility="PUBLIC"|"FOLLOWERS";
 export interface SocialAuthor{username:string;displayName?:string|null;avatarUrl?:string|null}
-export interface SocialPost{id:number|string;author:SocialAuthor;type:PostType;body?:string|null;imageUrl?:string|null;codeLanguage?:string|null;codeBody?:string|null;projectId?:number|string|null;linkUrl?:string|null;visibility:Visibility;likeCount:number;commentCount:number;saveCount:number;likedByMe?:boolean;savedByMe?:boolean;createdAt:string;updatedAt?:string}
+export interface SocialPost{id:number|string;author:SocialAuthor;type:PostType;body?:string|null;imageUrl?:string|null;codeLanguage?:string|null;codeBody?:string|null;projectId?:number|string|null;linkUrl?:string|null;visibility:Visibility;likeCount:number;commentCount:number;saveCount:number;likedByMe?:boolean;savedByMe?:boolean;createdAt:string;updatedAt?:string;hashtags?:string[];mentions?:string[];interests?:string[]}
 export interface SocialComment{id:number|string;postId:number|string;author:SocialAuthor;body:string;createdAt:string;updatedAt?:string}
-export interface PostInput{type:PostType;body?:string;imageUrl?:string;codeLanguage?:string;codeBody?:string;projectId?:number|string;linkUrl?:string;visibility:Visibility}
+export interface PostInput{type:PostType;body?:string;imageUrl?:string;codeLanguage?:string;codeBody?:string;projectId?:number|string;linkUrl?:string;visibility:Visibility;interestSlugs?:string[]}
+export interface Interest{slug:string;label:string}
+export type FeedTab="following"|"for-you"|"latest";
+export interface FeedPage{tab:string;items:SocialPost[];nextCursor:string|null}
 const asList=<T,>(v:T[]|null|undefined):T[]=>Array.isArray(v)?v:[];
 export const socialApi={
  myPosts:async()=>asList(await apiFetch<SocialPost[]>("/api/v1/me/posts")),
@@ -24,6 +27,10 @@ export const socialApi={
  addComment:(id:string|number,body:string)=>apiFetch<SocialComment>(`/api/v1/me/posts/${id}/comments`,{method:"POST",body:JSON.stringify({body})}),
  editComment:(id:string|number,body:string)=>apiFetch<SocialComment>(`/api/v1/me/comments/${id}`,{method:"PATCH",body:JSON.stringify({body})}),
  deleteComment:(id:string|number)=>apiFetch<void>(`/api/v1/me/comments/${id}`,{method:"DELETE"}),
+ feed:(tab:FeedTab,cursor?:string|null,loggedIn=true)=>apiFetch<FeedPage>(`${loggedIn?"/api/v1/me/feed":"/api/v1/public/feed"}?tab=${tab}&limit=20${cursor?`&cursor=${encodeURIComponent(cursor)}`:""}`),
+ interests:async()=>asList(await apiFetch<Interest[]>("/api/v1/public/interests")),
+ myInterests:()=>apiFetch<{catalogue:Interest[];selected:string[]}>("/api/v1/me/interests"),
+ setInterests:(slugs:string[])=>apiFetch<{catalogue:Interest[];selected:string[]}>("/api/v1/me/interests",{method:"PUT",body:JSON.stringify({slugs})}),
  autoshare:()=>apiFetch<{settings:{source:string;enabled:boolean}[]}>("/api/v1/me/social/autoshare"),
  setAutoshare:(settings:{source:string;enabled:boolean}[])=>apiFetch<{settings:{source:string;enabled:boolean}[]}>("/api/v1/me/social/autoshare",{method:"PUT",body:JSON.stringify({settings})}),
 };

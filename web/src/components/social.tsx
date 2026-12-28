@@ -9,13 +9,13 @@ import { safeHttpUrl, safeImageUrl } from "@/lib/safe-url";
 
 export function SocialBottomNav(){
  const {user}=useAuth();
- const items=[{href:"/social",label:"Social",icon:Home},{href:"/social/create",label:"Create",icon:Plus},{href:"/social#saved",label:"Saved",icon:Bookmark},{href:user?`/u/${user.username}/posts`:"/login",label:user?"Profile":"Login",icon:User}];
+ const items=[{href:"/home",label:"Home",icon:Home},{href:"/social/create",label:"Create",icon:Plus},{href:"/social#saved",label:"Saved",icon:Bookmark},{href:user?`/u/${user.username}/posts`:"/login",label:user?"Profile":"Login",icon:User}];
  return <nav aria-label="Social" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur sm:hidden">
   <div className="grid grid-cols-4">{items.map(i=><Link key={i.label} href={i.href} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted hover:text-accent"><i.icon size={20}/>{i.label}</Link>)}</div></nav>;
 }
 export function SocialShell({children}:{children:React.ReactNode}){
  return <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 sm:pb-12 lg:px-12">
-  <div className="mb-6 flex items-center justify-between gap-3"><Link href="/social" className="text-xl font-bold text-ink">{brand.name} Social</Link>
+  <div className="mb-6 flex items-center justify-between gap-3"><Link href="/home" className="text-xl font-bold text-ink">{brand.name} Social</Link>
   <Link href="/social/create" className="btn-primary hidden sm:inline-flex"><Plus size={16}/>Create post</Link></div>{children}<SocialBottomNav/></main>;
 }
 export function PostCard({post:initial,onDeleted,commentCountOverride}:{post:SocialPost;onDeleted?:(id:string|number)=>void;commentCountOverride?:number}){
@@ -29,7 +29,8 @@ export function PostCard({post:initial,onDeleted,commentCountOverride}:{post:Soc
   <time className="text-xs text-faint">{new Date(post.createdAt).toLocaleString()}</time>
   {own&&<span className="ml-auto flex gap-1"><Link aria-label="Edit post" className="btn-ghost !min-h-9 !px-2" href={`/social/create?edit=${post.id}`}><Pencil size={15}/></Link>
   <button aria-label="Delete post" className="btn-ghost !min-h-9 !px-2" onClick={async()=>{if(!confirm("Delete this post?"))return;await socialApi.remove(post.id);onDeleted?.(post.id)}}><Trash2 size={15}/></button></span>}</header>
-  {post.body&&<p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-ink">{post.body}</p>}
+  {post.body&&<p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-ink"><RichText text={post.body}/></p>}
+  {!!post.interests?.length&&<div className="flex flex-wrap gap-1.5">{post.interests.map(i=><span key={i} className="badge">{i}</span>)}</div>}
   {post.type==="IMAGE"&&safeImageUrl(post.imageUrl)&&/* eslint-disable-next-line @next/next/no-img-element */<img src={safeImageUrl(post.imageUrl)??undefined} alt="" loading="lazy" decoding="async" className="max-h-[32rem] w-full rounded-xl object-contain"/>}
   {post.type==="CODE"&&<div><span className="badge">{post.codeLanguage||"code"}</span><pre className="mt-2 overflow-x-auto rounded-xl bg-bg p-4 text-sm text-ink"><code>{post.codeBody}</code></pre></div>}
   {post.type==="PROJECT_LINK"&&safeHttpUrl(post.linkUrl)&&<a href={safeHttpUrl(post.linkUrl)??undefined} target="_blank" rel="noopener noreferrer" className="block break-all rounded-xl border border-line p-4 font-medium text-accent hover:underline">{post.linkUrl}<span className="sr-only"> (opens in a new tab)</span></a>}
@@ -47,4 +48,14 @@ export function PostList({posts,empty}:{posts:SocialPost[];empty:string}){
  const list=(Array.isArray(posts)?posts:[]).filter(p=>!deleted.has(String(p.id)));
  if(!list.length)return <div className="panel text-center text-muted">{empty}</div>;
  return <div className="space-y-4">{list.map(p=><PostCard key={p.id} post={p} onDeleted={id=>setDeleted(x=>new Set(x).add(String(id)))}/>)}</div>;
+}
+
+/** XSS-safe rich text: plain text with #hashtag (search) and @mention
+ *  (profile) links built only from validated tokens. */
+export function RichText({text}:{text:string}){
+ const parts=text.split(/(?<![\w#])#[A-Za-z][A-Za-z0-9_-]{0,49}|(?<![\w@])@[a-z0-9_]{3,30}/g);
+ const tokens=text.match(/(?<![\w#])#[A-Za-z][A-Za-z0-9_-]{0,49}|(?<![\w@])@[a-z0-9_]{3,30}/g)??[];
+ return <>{parts.map((part,i)=><span key={i}>{part}{tokens[i]&&(tokens[i].startsWith("#")
+   ?<Link className="font-medium text-accent hover:underline" href={`/search?q=${encodeURIComponent(tokens[i].slice(1))}`}>{tokens[i]}</Link>
+   :<Link className="font-medium text-accent hover:underline" href={`/u/${tokens[i].slice(1)}/posts`}>{tokens[i]}</Link>)}</span>)}</>;
 }

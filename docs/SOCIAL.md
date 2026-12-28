@@ -1,7 +1,8 @@
 # Shilp — Social Layer Design (for approval)
 
-> **Status: Phase A implemented** (owner approved DB tables 2026-12-28),
-> stopped for review before Phase B. Premium limit numbers are
+> **Status: Phase A + B implemented** (owner approved DB tables 2026-12-28;
+> Phase B feed/interests in docs/VEYRA_SOCIAL_B.md), stopped for review
+> before Phase C. Premium limit numbers are
 > **TBD (owner)** — none are invented here.
 >
 > Phase A notes: image = https URL or data URL (png/jpeg/webp/gif,

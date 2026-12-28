@@ -10,6 +10,15 @@ public interface SocialPostRepository extends JpaRepository<SocialPost,UUID>{
  java.util.List<SocialPost> findByAuthorIdAndVisibilityAndDeletedAtIsNullOrderByCreatedAtDescIdDesc(
      UUID authorId, com.raviranjan.os.domain.enums.SocialEnums.SocialVisibility visibility);
 
+ // ---- Phase B feed candidate windows (service filters visibility/private) ----
+ java.util.List<SocialPost> findByDeletedAtIsNullAndVisibilityOrderByCreatedAtDescIdDesc(
+     com.raviranjan.os.domain.enums.SocialEnums.SocialVisibility visibility,
+     org.springframework.data.domain.Pageable pageable);
+ java.util.List<SocialPost> findByAuthorIdInAndDeletedAtIsNullOrderByCreatedAtDescIdDesc(
+     java.util.Collection<UUID> authorIds,
+     org.springframework.data.domain.Pageable pageable);
+
+
  /**
   * VEYRA Phase 5 post search. PUBLIC posts for everyone; FOLLOWERS
   * posts only for the author and their followers (viewerId null =

@@ -31,7 +31,7 @@ export default function SignupPage() {
         displayName: form.displayName.trim(),
       });
       // Register may return tokens (signed in) or just a message (verify first).
-      router.replace(user ? "/dashboard" : "/login?registered=1");
+      router.replace(user ? "/home?interests=1" : "/login?registered=1");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign up failed. Please try again.");
       setBusy(false);
