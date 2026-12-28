@@ -15,11 +15,12 @@ import type { SearchItem } from "./public-search";
 import { PublicNavbar } from "./public-navbar";
 
 /**
- * Phase 12 public panel: /u/{username} renders the owner's published
- * snapshot in the one clone design (legacy raviranjan-os public page:
- * sticky nav, status strip, hero, sections, contact). The Phase 11
- * /u/{username}/{slug} route redirects here; slug is only kept in the
- * signature for that redirect's metadata compatibility.
+ * Public panel: /u/{username} renders the default portfolio's published
+ * snapshot and /u/{username}/{slug} renders that additional portfolio's
+ * own snapshot (multi-portfolio content), both in the one clone design
+ * (legacy raviranjan-os public page: sticky nav, status strip, hero,
+ * sections, contact). Canonical URL, title, and contact attribution
+ * follow the requested slug.
  */
 
 function displayName(data: PublicPortfolio): string {
@@ -35,8 +36,13 @@ function description(data: PublicPortfolio): string {
   return truncate(source, 160);
 }
 
-function canonicalPath(data: PublicPortfolio): string {
-  return `/u/${encodeURIComponent(data.username)}`;
+function canonicalPath(data: PublicPortfolio, slug?: string): string {
+  // The requested slug decides the canonical URL — a snapshot's own
+  // portfolioSlug may name the default portfolio, whose canonical home
+  // is /u/{username}, not /u/{username}/{default-slug}.
+  return slug
+    ? `/u/${encodeURIComponent(data.username)}/${encodeURIComponent(slug)}`
+    : `/u/${encodeURIComponent(data.username)}`;
 }
 
 export async function generatePublicMetadata(
@@ -61,11 +67,14 @@ export async function generatePublicMetadata(
 
   const name = displayName(data);
   const headline = data.profile.headline?.trim();
-  const title = headline
+  const portfolioName = slug ? data.portfolioName?.trim() : undefined;
+  const title = portfolioName
+    ? `${name} — ${portfolioName} | ${brand.name}`
+    : headline
       ? `${name} — ${headline} | ${brand.name}`
       : `${name} | ${brand.name}`;
   const desc = description(data);
-  const canonical = canonicalPath(data);
+  const canonical = canonicalPath(data, slug);
   const avatar =
     data.profile.avatarUrl && /^https?:\/\//i.test(data.profile.avatarUrl)
       ? data.profile.avatarUrl
@@ -106,7 +115,7 @@ export async function generatePublicMetadata(
   };
 }
 
-function personJsonLd(data: PublicPortfolio) {
+function personJsonLd(data: PublicPortfolio, slug?: string) {
   const { profile } = data;
   const sameAs = data.socialLinks
     .map((link) => link.url)
@@ -117,7 +126,7 @@ function personJsonLd(data: PublicPortfolio) {
     name: displayName(data),
     ...(profile.headline ? { jobTitle: profile.headline } : {}),
     description: description(data),
-    url: `${SITE_URL}${canonicalPath(data)}`,
+    url: `${SITE_URL}${canonicalPath(data, slug)}`,
     ...(profile.avatarUrl && /^https?:\/\//i.test(profile.avatarUrl)
       ? { image: profile.avatarUrl }
       : {}),
@@ -140,8 +149,12 @@ export async function PublicPortfolioPage({
   username: string;
   slug?: string;
 }) {
-  const data = await fetchPublicPortfolio(username, slug);
-  if (!data) notFound();
+  const fetched = await fetchPublicPortfolio(username, slug);
+  if (!fetched) notFound();
+  // Attribute contact submissions to the portfolio being viewed even
+  // when an older snapshot omits portfolioSlug.
+  const data: PublicPortfolio =
+    slug && !fetched.portfolioSlug ? { ...fetched, portfolioSlug: slug } : fetched;
   const activity = await fetchPublicActivity(data.username);
 
   const name = displayName(data);
@@ -182,6 +195,12 @@ export async function PublicPortfolioPage({
                 </span>
                 <span className="min-w-0 break-words font-medium text-ink">
                   @{data.username}
+                  {slug ? (
+                    <span className="text-muted">
+                      {" "}
+                      / {data.portfolioName?.trim() || slug}
+                    </span>
+                  ) : null}
                 </span>
               </span>
               {data.profile.location && <span className="min-w-0 break-words">{data.profile.location}</span>}
@@ -207,7 +226,7 @@ export async function PublicPortfolioPage({
           // JSON-LD must be inline, so <, > and & are unicode-escaped —
           // user text can never break out of the <script> element.
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(personJsonLd(data))
+            __html: JSON.stringify(personJsonLd(data, slug))
               .replace(/</g, "\\u003c")
               .replace(/>/g, "\\u003e")
               .replace(/&/g, "\\u0026")
@@ -251,7 +270,9 @@ export async function PublicPortfolioPage({
         <div className="grid w-full gap-8 px-6 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:px-12">
           <div className="min-w-0">
             <p className="font-semibold text-ink">{name}</p>
-            <p className="mt-1 break-all font-mono text-xs text-faint">/u/{data.username}</p>
+            <p className="mt-1 break-all font-mono text-xs text-faint">
+              {canonicalPath(data, slug)}
+            </p>
             <a href="/" className="mt-3 inline-block text-faint transition hover:text-ink">Powered by {brand.name}</a>
           </div>
           <nav aria-label="Explore">

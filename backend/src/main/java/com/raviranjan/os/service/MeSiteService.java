@@ -105,6 +105,7 @@ public class MeSiteService {
      */
     public List<HomepageSectionDto> updateSections(UUID ownerId,
                                                    List<HomepageSectionUpdate> updates) {
+        PortfolioContext.requireWritable(ownerId);
         if (updates == null || updates.isEmpty()) {
             throw new BadRequestException("Provide at least one section to update");
         }
@@ -117,6 +118,7 @@ public class MeSiteService {
             if (section == null) {
                 section = new HomepageSection();
                 section.setOwnerId(ownerId);
+                PortfolioContext.stamp(ownerId, section);
                 section.setSectionKey(storedKey(ownerId, key));
                 section.setTitle(key);
                 section.setDisplayOrder(own.size() + 1);
@@ -142,15 +144,18 @@ public class MeSiteService {
 
     /** Seed any missing default sections for this owner (idempotent). */
     private List<HomepageSection> ensureSections(UUID ownerId) {
-        List<HomepageSection> own =
-                new ArrayList<>(sectionRepository.findByOwnerIdOrderByDisplayOrderAscCreatedAtAsc(ownerId));
+        List<HomepageSection> own = new ArrayList<>(PortfolioContext.filter(ownerId,
+                sectionRepository.findByOwnerIdOrderByDisplayOrderAscCreatedAtAsc(ownerId)));
         List<String> present = own.stream()
                 .map(s -> canonicalKey(ownerId, s.getSectionKey())).toList();
+        var scope = PortfolioContext.forOwner(ownerId);
+        if (scope != null && scope.locked()) return own; // read-only: no seeding
         int order = 1;
         for (String[] def : DEFAULT_SECTIONS) {
             if (!present.contains(def[0])) {
                 HomepageSection section = new HomepageSection();
                 section.setOwnerId(ownerId);
+                PortfolioContext.stamp(ownerId, section);
                 section.setSectionKey(storedKey(ownerId, def[0]));
                 section.setTitle(def[1]);
                 section.setSubtitle(def[2].isEmpty() ? null : def[2]);
@@ -190,7 +195,7 @@ public class MeSiteService {
     @Transactional(readOnly = true)
     public Map<String, String> getSettings(UUID ownerId) {
         Map<String, String> result = new LinkedHashMap<>(SETTING_DEFAULTS);
-        for (SiteSetting setting : settingRepository.findByOwnerId(ownerId)) {
+        for (SiteSetting setting : PortfolioContext.filter(ownerId, settingRepository.findByOwnerId(ownerId))) {
             String key = canonicalKey(ownerId, setting.getSettingKey());
             if (SETTING_DEFAULTS.containsKey(key) && setting.getSettingValue() != null) {
                 result.put(key, setting.getSettingValue());
@@ -205,6 +210,7 @@ public class MeSiteService {
      * a user can never write platform settings like MAINTENANCE_MODE.
      */
     public Map<String, String> updateSettings(UUID ownerId, Map<String, String> updates) {
+        PortfolioContext.requireWritable(ownerId);
         if (updates == null || updates.isEmpty()) {
             throw new BadRequestException("Provide at least one setting to update");
         }
@@ -219,6 +225,7 @@ public class MeSiteService {
                     .orElseGet(() -> {
                         SiteSetting created = new SiteSetting();
                         created.setOwnerId(ownerId);
+                        PortfolioContext.stamp(ownerId, created);
                         created.setSettingKey(stored);
                         created.setSettingGroup("USER");
                         created.setPublic(false);
@@ -271,15 +278,20 @@ public class MeSiteService {
     // ---------------------------------------------------------------
 
     static String storedKey(UUID ownerId, String canonicalKey) {
+        var scope = PortfolioContext.forOwner(ownerId);
+        // Non-default portfolios get their own stored key so the legacy
+        // per-owner unique index cannot collide across portfolios.
+        if (scope != null && !scope.isDefault() && scope.portfolioId() != null) {
+            return canonicalKey + "#" + ownerId + "#" + scope.portfolioId();
+        }
         return canonicalKey + "#" + ownerId;
     }
 
     static String canonicalKey(UUID ownerId, String storedKey) {
         if (storedKey == null) return null;
-        String suffix = "#" + ownerId;
-        return storedKey.endsWith(suffix)
-                ? storedKey.substring(0, storedKey.length() - suffix.length())
-                : storedKey;
+        String marker = "#" + ownerId;
+        int idx = storedKey.indexOf(marker);
+        return idx > 0 ? storedKey.substring(0, idx) : storedKey;
     }
 
     private HomepageSectionDto toDto(UUID ownerId, HomepageSection section) {

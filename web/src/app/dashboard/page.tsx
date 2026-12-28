@@ -231,6 +231,7 @@ export default function DashboardOverview() {
       {/* VEYRA Phase 3 overview widgets — real backend data only */}
       <section aria-label="Quick actions" className="flex flex-wrap gap-2">
         {[
+          ["/dashboard/portfolios", "My Portfolios"],
           ["/social/create", "Create post"],
           ["/dashboard/showcase#projects", "Add project"],
           ["/dashboard/resume", "Resume Studio"],

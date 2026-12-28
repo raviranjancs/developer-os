@@ -64,6 +64,7 @@ export function CommandPalette({
 
   const items = useMemo<CommandItem[]>(
     () => [
+      { label: "New Portfolio", group: "Create", href: "/dashboard/portfolios?new=portfolio", icon: LayoutGrid, keywords: "create portfolio premium multiple" },
       { label: "New Post", group: "Create", href: "/social/create", icon: PenLine, keywords: "create post social share" },
       { label: "New Project", group: "Create", href: "/dashboard/showcase#projects", icon: Briefcase, keywords: "add project showcase" },
       { label: "New Article", group: "Create", href: "/dashboard/writing", icon: PenLine, keywords: "write blog article" },
@@ -71,6 +72,7 @@ export function CommandPalette({
       { label: "Build Resume", group: "Create", href: "/dashboard/resume", icon: ScrollText, keywords: "resume cv builder" },
       { label: "Overview", group: "Workspace", href: "/dashboard", icon: LayoutDashboard, keywords: "home dashboard" },
       { label: "My Posts", group: "Workspace", href: "/social", icon: PenLine, keywords: "posts saved social" },
+      { label: "My Portfolios", group: "Identity", href: "/dashboard/portfolios", icon: LayoutGrid, keywords: "portfolios multiple premium locked select active editing" },
       { label: "Personal Profile", group: "Identity", href: "/dashboard/showcase", icon: Briefcase, keywords: "profile bio portfolio" },
       { label: "Homepage Builder", group: "Identity", href: "/dashboard/preview", icon: LayoutTemplate, keywords: "sections publish draft" },
       { label: "Live Preview", group: "Identity", href: "/dashboard/live-preview", icon: Eye, keywords: "preview public page" },

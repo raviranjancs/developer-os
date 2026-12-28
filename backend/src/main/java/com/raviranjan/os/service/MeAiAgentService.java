@@ -122,11 +122,13 @@ public class MeAiAgentService {
 
     @Transactional
     public AiConfigDto updateConfig(UUID ownerId, AiConfigDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         if (dto == null) throw new BadRequestException("AI config is required");
-        AiConfiguration config = configRepository.findByOwnerId(ownerId)
+        AiConfiguration config = scopedConfig(ownerId)
                 .orElseGet(() -> {
                     AiConfiguration created = new AiConfiguration();
                     created.setOwnerId(ownerId);
+                    PortfolioContext.stamp(ownerId, created);
                     created.setEnabled(true);
                     created.setSystemPrompt(defaultSystemPrompt());
                     created.setModelName(provider.model());
@@ -180,8 +182,18 @@ public class MeAiAgentService {
     }
 
     /** Stored config, or an unsaved default (enabled, generic prompt). */
+    /** AI persona/config per portfolio; BYOK key + quota stay per user. */
+    private java.util.Optional<AiConfiguration> scopedConfig(UUID ownerId) {
+        if (PortfolioContext.forOwner(ownerId) == null) {
+            return configRepository.findByOwnerId(ownerId);
+        }
+        return PortfolioContext.filter(ownerId,
+                configRepository.findByOwnerIdOrderByCreatedAtAsc(ownerId))
+                .stream().findFirst();
+    }
+
     private AiConfiguration configOrDefault(UUID ownerId) {
-        return configRepository.findByOwnerId(ownerId).orElseGet(() -> {
+        return scopedConfig(ownerId).orElseGet(() -> {
             AiConfiguration config = new AiConfiguration();
             config.setOwnerId(ownerId);
             config.setEnabled(true);

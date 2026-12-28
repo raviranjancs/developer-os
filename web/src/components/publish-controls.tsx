@@ -10,7 +10,16 @@ import {
   EyeOff,
   Rocket,
 } from "lucide-react";
-import { ApiError, portfolioApi, type PortfolioStatus } from "@/lib/api";
+import {
+  ACTIVE_PORTFOLIO_EVENT,
+  ApiError,
+  getActivePortfolioId,
+  isLockedPortfolio,
+  portfolioApi,
+  portfoliosApi,
+  type Portfolio,
+  type PortfolioStatus,
+} from "@/lib/api";
 import { Alert, Spinner } from "@/components/ui";
 
 function formatPublishedAt(iso: string | null): string | null {
@@ -24,11 +33,27 @@ function formatPublishedAt(iso: string | null): string | null {
 }
 
 /**
- * Publish controls for the owner's Showcase (Phase 4): status badge,
+ * Publish controls for the portfolio being edited: status badge,
  * publish / re-publish / unpublish, draft preview, and the public URL
  * with copy + open actions. Self-contained — used on the dashboard
  * overview and the Showcase editor.
+ *
+ * With an active portfolio selected (veyra_active_portfolio_id) these
+ * controls act on that portfolio via /me/portfolios/{id}/publish, so
+ * publishing from a content page can never accidentally publish the
+ * default portfolio instead. With no selection they use the singular
+ * /me/portfolio endpoints (the default portfolio).
  */
+
+function statusFromPortfolio(portfolio: Portfolio): PortfolioStatus {
+  return {
+    username: "",
+    status: portfolio.status,
+    templateKey: portfolio.templateKey,
+    publishedAt: portfolio.publishedAt,
+    publicUrl: portfolio.publicUrl,
+  };
+}
 export function PublishControls() {
   const [status, setStatus] = useState<PortfolioStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -36,9 +61,23 @@ export function PublishControls() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [activePortfolio, setActivePortfolio] = useState<Portfolio | null>(null);
 
   const load = useCallback(async () => {
     try {
+      const activeId = getActivePortfolioId();
+      if (activeId) {
+        const list = await portfoliosApi.list();
+        const active = list.portfolios.find((portfolio) => portfolio.id === activeId);
+        if (active && !isLockedPortfolio(active)) {
+          setActivePortfolio(active);
+          setStatus(statusFromPortfolio(active));
+          return;
+        }
+        setActivePortfolio(null);
+      } else {
+        setActivePortfolio(null);
+      }
       setStatus(await portfolioApi.status());
     } catch (err) {
       setError(
@@ -51,6 +90,9 @@ export function PublishControls() {
 
   useEffect(() => {
     void load();
+    const onChanged = () => void load();
+    window.addEventListener(ACTIVE_PORTFOLIO_EVENT, onChanged);
+    return () => window.removeEventListener(ACTIVE_PORTFOLIO_EVENT, onChanged);
   }, [load]);
 
   async function act(kind: "publish" | "unpublish") {
@@ -58,8 +100,15 @@ export function PublishControls() {
     setError(null);
     setNotice(null);
     try {
-      const next =
-        kind === "publish" ? await portfolioApi.publish() : await portfolioApi.unpublish();
+      const next = activePortfolio
+        ? statusFromPortfolio(
+            kind === "publish"
+              ? await portfoliosApi.publish(activePortfolio.id)
+              : await portfoliosApi.unpublish(activePortfolio.id),
+          )
+        : kind === "publish"
+          ? await portfolioApi.publish()
+          : await portfolioApi.unpublish();
       setStatus(next);
       setNotice(
         kind === "publish"
@@ -105,7 +154,9 @@ export function PublishControls() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="eyebrow">Publishing</p>
-          <h2 className="mt-2 font-serif text-2xl tracking-tight">Your public page</h2>
+          <h2 className="mt-2 font-serif text-2xl tracking-tight">
+            {activePortfolio ? `“${activePortfolio.name}” public page` : "Your public page"}
+          </h2>
         </div>
         {status &&
           (published ? (

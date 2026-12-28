@@ -207,7 +207,7 @@ public class MeContentService {
     // ------------------------------------------------------------------
 
     public List<MeExperienceDto> listExperiences(UUID ownerId) {
-        return experienceRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId)
+        return PortfolioContext.filter(ownerId, experienceRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -217,24 +217,28 @@ public class MeContentService {
 
     public MeExperienceDto createExperience(UUID ownerId, MeExperienceDto dto) {
         Experience experience = new Experience();
+        PortfolioContext.requireWritable(ownerId);
         experience.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, experience);
         apply(dto, experience);
         return toDto(experienceRepository.save(experience));
     }
 
     public MeExperienceDto updateExperience(UUID ownerId, UUID id, MeExperienceDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Experience experience = ownedExperience(ownerId, id);
         apply(dto, experience);
         return toDto(experienceRepository.save(experience));
     }
 
     public void deleteExperience(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         experienceRepository.delete(ownedExperience(ownerId, id));
     }
 
     private Experience ownedExperience(UUID ownerId, UUID id) {
-        return experienceRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Experience not found"));
+        return PortfolioContext.requireInScope(ownerId, experienceRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Experience not found")), "Experience");
     }
 
     private void apply(MeExperienceDto dto, Experience e) {
@@ -283,7 +287,7 @@ public class MeContentService {
     // ------------------------------------------------------------------
 
     public List<MeEducationDto> listEducation(UUID ownerId) {
-        return educationRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId)
+        return PortfolioContext.filter(ownerId, educationRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -293,24 +297,28 @@ public class MeContentService {
 
     public MeEducationDto createEducation(UUID ownerId, MeEducationDto dto) {
         Education education = new Education();
+        PortfolioContext.requireWritable(ownerId);
         education.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, education);
         apply(dto, education);
         return toDto(educationRepository.save(education));
     }
 
     public MeEducationDto updateEducation(UUID ownerId, UUID id, MeEducationDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Education education = ownedEducation(ownerId, id);
         apply(dto, education);
         return toDto(educationRepository.save(education));
     }
 
     public void deleteEducation(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         educationRepository.delete(ownedEducation(ownerId, id));
     }
 
     private Education ownedEducation(UUID ownerId, UUID id) {
-        return educationRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Education not found"));
+        return PortfolioContext.requireInScope(ownerId, educationRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Education not found")), "Education");
     }
 
     private void apply(MeEducationDto dto, Education e) {
@@ -345,7 +353,7 @@ public class MeContentService {
     // ------------------------------------------------------------------
 
     public List<MeSkillDto> listSkills(UUID ownerId) {
-        return skillRepository.findByOwnerIdOrderByDisplayOrderAscNameAsc(ownerId)
+        return PortfolioContext.filter(ownerId, skillRepository.findByOwnerIdOrderByDisplayOrderAscNameAsc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -355,18 +363,22 @@ public class MeContentService {
 
     public MeSkillDto createSkill(UUID ownerId, MeSkillDto dto) {
         Skill skill = new Skill();
+        PortfolioContext.requireWritable(ownerId);
         skill.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, skill);
         apply(ownerId, dto, skill);
         return toDto(skillRepository.save(skill));
     }
 
     public MeSkillDto updateSkill(UUID ownerId, UUID id, MeSkillDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Skill skill = ownedSkill(ownerId, id);
         apply(ownerId, dto, skill);
         return toDto(skillRepository.save(skill));
     }
 
     public void deleteSkill(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         Skill skill = ownedSkill(ownerId, id);
         // Unlink from any projects first so the join table cannot block deletion.
         if (skill.getRelatedProjects() != null) {
@@ -379,15 +391,20 @@ public class MeContentService {
     }
 
     private Skill ownedSkill(UUID ownerId, UUID id) {
-        return skillRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Skill not found"));
+        return PortfolioContext.requireInScope(ownerId, skillRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Skill not found")), "Skill");
     }
 
     private void apply(UUID ownerId, MeSkillDto dto, Skill skill) {
         String name = requireText(dto.getName(), "Skill name");
-        // Unique per owner (case-insensitive); another user may reuse the name.
-        skillRepository.findByOwnerIdAndNameIgnoreCase(ownerId, name)
+        // Unique per portfolio (case-insensitive); other portfolios/users may reuse.
+        (PortfolioContext.forOwner(ownerId) == null
+                ? skillRepository.findByOwnerIdAndNameIgnoreCase(ownerId, name).stream().toList()
+                : PortfolioContext.filter(ownerId,
+                        skillRepository.findByOwnerIdAndNameIgnoreCaseOrderByCreatedAtAsc(ownerId, name)))
+                .stream()
                 .filter(existing -> !existing.getId().equals(skill.getId()))
+                .findFirst()
                 .ifPresent(existing -> {
                     throw new BadRequestException("You already have a skill named '" + name + "'");
                 });
@@ -408,10 +425,16 @@ public class MeContentService {
     }
 
     private SkillCategory resolveOwnedCategory(UUID ownerId, String categoryName) {
-        return skillCategoryRepository.findByOwnerIdAndNameIgnoreCase(ownerId, categoryName)
-                .orElseGet(() -> {
+        var existing = PortfolioContext.forOwner(ownerId) == null
+                ? skillCategoryRepository.findByOwnerIdAndNameIgnoreCase(ownerId, categoryName)
+                : PortfolioContext.filter(ownerId, skillCategoryRepository
+                        .findByOwnerIdAndNameIgnoreCaseOrderByCreatedAtAsc(ownerId, categoryName))
+                        .stream().findFirst();
+        return existing.orElseGet(() -> {
                     SkillCategory category = new SkillCategory();
+                    PortfolioContext.requireWritable(ownerId);
                     category.setOwnerId(ownerId);
+                    PortfolioContext.stamp(ownerId, category);
                     category.setName(categoryName);
                     category.setSlug(uniqueCategorySlug(ownerId, categoryName));
                     category.setDescription(categoryName);
@@ -466,7 +489,7 @@ public class MeContentService {
     // ------------------------------------------------------------------
 
     public List<MeAchievementDto> listAchievements(UUID ownerId) {
-        return achievementRepository.findByOwnerIdOrderByDisplayOrderAscDateDesc(ownerId)
+        return PortfolioContext.filter(ownerId, achievementRepository.findByOwnerIdOrderByDisplayOrderAscDateDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -476,24 +499,28 @@ public class MeContentService {
 
     public MeAchievementDto createAchievement(UUID ownerId, MeAchievementDto dto) {
         Achievement achievement = new Achievement();
+        PortfolioContext.requireWritable(ownerId);
         achievement.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, achievement);
         apply(dto, achievement);
         return toDto(achievementRepository.save(achievement));
     }
 
     public MeAchievementDto updateAchievement(UUID ownerId, UUID id, MeAchievementDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Achievement achievement = ownedAchievement(ownerId, id);
         apply(dto, achievement);
         return toDto(achievementRepository.save(achievement));
     }
 
     public void deleteAchievement(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         achievementRepository.delete(ownedAchievement(ownerId, id));
     }
 
     private Achievement ownedAchievement(UUID ownerId, UUID id) {
-        return achievementRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Achievement not found"));
+        return PortfolioContext.requireInScope(ownerId, achievementRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Achievement not found")), "Achievement");
     }
 
     private void apply(MeAchievementDto dto, Achievement a) {
@@ -530,7 +557,7 @@ public class MeContentService {
     // ------------------------------------------------------------------
 
     public List<MeCertificationDto> listCertifications(UUID ownerId) {
-        return certificationRepository.findByOwnerIdOrderByDisplayOrderAscIssueDateDesc(ownerId)
+        return PortfolioContext.filter(ownerId, certificationRepository.findByOwnerIdOrderByDisplayOrderAscIssueDateDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -540,24 +567,28 @@ public class MeContentService {
 
     public MeCertificationDto createCertification(UUID ownerId, MeCertificationDto dto) {
         Certification certification = new Certification();
+        PortfolioContext.requireWritable(ownerId);
         certification.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, certification);
         apply(dto, certification);
         return toDto(certificationRepository.save(certification));
     }
 
     public MeCertificationDto updateCertification(UUID ownerId, UUID id, MeCertificationDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Certification certification = ownedCertification(ownerId, id);
         apply(dto, certification);
         return toDto(certificationRepository.save(certification));
     }
 
     public void deleteCertification(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         certificationRepository.delete(ownedCertification(ownerId, id));
     }
 
     private Certification ownedCertification(UUID ownerId, UUID id) {
-        return certificationRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Certification not found"));
+        return PortfolioContext.requireInScope(ownerId, certificationRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Certification not found")), "Certification");
     }
 
     private void apply(MeCertificationDto dto, Certification c) {
@@ -593,7 +624,9 @@ public class MeContentService {
 
     public List<MeSocialLinkDto> listSocialLinks(UUID ownerId) {
         Profile profile = profileOrCreate(ownerId);
-        return socialLinkRepository.findByProfileIdOrderByDisplayOrderAscCreatedAtAsc(profile.getId())
+        if (profile.getId() == null) return List.of();
+        return PortfolioContext.filter(ownerId,
+                        socialLinkRepository.findByProfileIdOrderByDisplayOrderAscCreatedAtAsc(profile.getId()))
                 .stream().map(this::toDto).toList();
     }
 
@@ -602,40 +635,66 @@ public class MeContentService {
     }
 
     public MeSocialLinkDto createSocialLink(UUID ownerId, MeSocialLinkDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         SocialLink link = new SocialLink();
         link.setProfile(profileOrCreate(ownerId));
+        PortfolioContext.stamp(ownerId, link);
         apply(dto, link);
         return toDto(socialLinkRepository.save(link));
     }
 
     public MeSocialLinkDto updateSocialLink(UUID ownerId, UUID id, MeSocialLinkDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         SocialLink link = ownedSocialLink(ownerId, id);
         apply(dto, link);
         return toDto(socialLinkRepository.save(link));
     }
 
     public void deleteSocialLink(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         socialLinkRepository.delete(ownedSocialLink(ownerId, id));
     }
 
     private SocialLink ownedSocialLink(UUID ownerId, UUID id) {
         Profile profile = profileOrCreate(ownerId);
-        return socialLinkRepository.findByIdAndProfileId(id, profile.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Social link not found"));
+        if (profile.getId() == null) throw new ResourceNotFoundException("Social link not found");
+        return PortfolioContext.requireInScope(ownerId,
+                socialLinkRepository.findByIdAndProfileId(id, profile.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Social link not found")),
+                "Social link");
     }
 
     /** Mirrors MeService.getProfile: first access creates an empty own profile. */
     private Profile profileOrCreate(UUID ownerId) {
-        return profileRepository.findByOwnerId(ownerId).orElseGet(() -> {
-            User user = userRepository.findById(ownerId)
-                    .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-            Profile profile = new Profile();
-            profile.setOwnerId(ownerId);
-            profile.setFullName(user.getDisplayName() != null ? user.getDisplayName() : user.getUsername());
-            profile.setHeadline("");
-            profile.setBio("");
-            return profileRepository.save(profile);
-        });
+        var scope = PortfolioContext.forOwner(ownerId);
+        if (scope != null) {
+            var scoped = PortfolioContext.filter(ownerId,
+                    profileRepository.findByOwnerIdOrderByCreatedAtAsc(ownerId));
+            if (!scoped.isEmpty()) return scoped.get(0);
+            if (scope.locked()) {
+                // Read-only locked portfolio without a profile row yet:
+                // transient empty profile, never persisted on a read.
+                Profile transientProfile = new Profile();
+                transientProfile.setOwnerId(ownerId);
+                transientProfile.setPortfolioId(scope.portfolioId());
+                transientProfile.setFullName("");
+                transientProfile.setHeadline("");
+                transientProfile.setBio("");
+                return transientProfile;
+            }
+        } else {
+            var existing = profileRepository.findByOwnerId(ownerId);
+            if (existing.isPresent()) return existing.get();
+        }
+        User user = userRepository.findById(ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Profile profile = new Profile();
+        profile.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, profile);
+        profile.setFullName(user.getDisplayName() != null ? user.getDisplayName() : user.getUsername());
+        profile.setHeadline("");
+        profile.setBio("");
+        return profileRepository.save(profile);
     }
 
     private void apply(MeSocialLinkDto dto, SocialLink link) {

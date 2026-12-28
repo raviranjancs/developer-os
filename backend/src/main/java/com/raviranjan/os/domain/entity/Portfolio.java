@@ -9,9 +9,10 @@ import java.util.UUID;
 
 /**
  * A Showcase portfolio (Phase 4; multiple per premium user since
- * Phase 11). Holds only publication state; content stays in the
- * owner-scoped content tables (shared across a user's portfolios) and
- * the public page renders a {@link PortfolioPublication} snapshot, so
+ * Phase 11). Since VEYRA Phase 4 each portfolio owns its content:
+ * content rows carry portfolio_id (null = legacy/default) and are
+ * scoped by the X-Portfolio-Id header (absent = default). The public
+ * page renders a {@link PortfolioPublication} snapshot, so
  * draft edits never leak until the owner re-publishes. The default
  * portfolio serves /u/{username}; additional ones serve
  * /u/{username}/{slug}. name/slug/isDefault/theme columns are nullable
@@ -53,6 +54,29 @@ public class Portfolio extends BaseEntity {
     /** Last successful publish time; retained after unpublish. */
     @Column(name = "published_at")
     private Instant publishedAt;
+
+    /** Soft delete (Phase 4); null = live. Deleted rows free the plan slot. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    /** Bumped on publish/duplicate/lock transitions (Phase 4). */
+    @Column(name = "content_version")
+    private Long contentVersion = 0L;
+
+    /** DRAFT/PUBLISHED before LOCKED, restored on re-upgrade. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_before_lock", length = 20)
+    private PortfolioStatus statusBeforeLock;
+
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+    public boolean isDeleted() { return deletedAt != null; }
+    public boolean isLocked() { return status == PortfolioStatus.LOCKED; }
+    public long getContentVersion() { return contentVersion == null ? 0L : contentVersion; }
+    public void setContentVersion(Long contentVersion) { this.contentVersion = contentVersion; }
+    public void bumpContentVersion() { this.contentVersion = getContentVersion() + 1; }
+    public PortfolioStatus getStatusBeforeLock() { return statusBeforeLock; }
+    public void setStatusBeforeLock(PortfolioStatus statusBeforeLock) { this.statusBeforeLock = statusBeforeLock; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
