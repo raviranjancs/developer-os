@@ -142,14 +142,15 @@ public class MePortfolioController {
     }
 
     @GetMapping("/inbox")
-    @Operation(summary = "Own contact inbox, newest first (optional status filter)")
+    @Operation(summary = "Own contact inbox, newest first (optional status + source PORTFOLIO/BUSINESS filters)")
     public ResponseEntity<ApiResponse<PageResponse<InboxItemDto>>> inbox(
             @RequestParam(required = false) InquiryStatus status,
+            @RequestParam(required = false) String source,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.success(
-                portfolioService.listInbox(ownerId(authentication), status, page, size)));
+                portfolioService.listInbox(ownerId(authentication), status, source, page, size)));
     }
 
     @PatchMapping("/inbox/{id}")
