@@ -275,7 +275,7 @@ export default function DashboardOverview() {
           </div>
           <Link
             href="/dashboard/inbox"
-            className="rounded-lg border border-accent/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:brightness-110/20"
+            className="rounded-lg border border-accent/30 bg-[#2563EB]/10 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:brightness-110/20"
           >
             Open inbox
           </Link>
