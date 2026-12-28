@@ -15,14 +15,14 @@ export function ResumeActions({
     <div className="flex flex-wrap items-center gap-3 print:hidden">
       <Link
         href={`/u/${username}`}
-        className="inline-flex items-center gap-1.5 rounded-full border border-admin-line px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
+        className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition hover:border-slate-500 hover:text-ink"
       >
         <ArrowLeft size={15} aria-hidden /> Back to portfolio
       </Link>
       <button
         type="button"
         onClick={() => window.print()}
-        className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:bg-indigo-500"
+        className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:brightness-110"
       >
         <Printer size={15} aria-hidden /> Download PDF
       </button>
@@ -31,7 +31,7 @@ export function ResumeActions({
           href={externalResumeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-admin-line px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition hover:border-slate-500 hover:text-ink"
         >
           <ExternalLink size={15} aria-hidden /> External resume PDF
         </a>

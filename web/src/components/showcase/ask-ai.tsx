@@ -69,8 +69,8 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
         aria-label="Ask AI"
         className={
           rail
-            ? "flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-[#161924] hover:text-indigo-300"
-            : "inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/10 px-4 py-2 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-500/20 hover:text-indigo-200"
+            ? "flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-accent"
+            : "inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition hover:brightness-110/20 hover:text-accent"
         }
       >
         <Sparkles size={rail ? 20 : 15} aria-hidden /> {!rail && "Ask AI"}
@@ -86,30 +86,30 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
           />
           <aside
             aria-label={`Ask AI about ${ownerName}`}
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[#232938] bg-[#0f0f1a] shadow-2xl"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md animate-slide-in-right flex-col border-l border-line bg-surface shadow-2xl"
           >
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#232938] px-5">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white">
                   <Bot size={17} aria-hidden />
                 </span>
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-100">Ask AI</h2>
-                  <p className="text-xs text-slate-500">About {ownerName}</p>
+                  <h2 className="text-sm font-semibold text-ink">Ask AI</h2>
+                  <p className="text-xs text-faint">About {ownerName}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close AI assistant"
-                className="rounded-lg bg-[#1f2430] p-1.5 text-slate-400 hover:text-slate-100"
+                className="rounded-lg bg-raised p-1.5 text-muted hover:text-ink"
               >
                 <X size={16} aria-hidden />
               </button>
             </div>
 
             <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-4">
-              <p className="rounded-lg border border-[#232938] bg-[#12121f] px-3.5 py-3 text-sm leading-relaxed text-slate-400">
+              <p className="rounded-lg border border-line bg-bg px-3.5 py-3 text-sm leading-relaxed text-muted">
                 Ask about {ownerName}&rsquo;s projects, experience, skills, or
                 writing. Answers are grounded in this published page only — if
                 something is not on the page, the assistant should say so.
@@ -119,17 +119,17 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
                   key={index}
                   className={`max-w-[85%] whitespace-pre-line rounded-lg px-3.5 py-2.5 text-sm leading-relaxed ${
                     message.role === "user"
-                      ? "ml-auto bg-indigo-600 text-white"
+                      ? "ml-auto bg-accent text-white"
                       : message.unavailable
                         ? "border border-amber-500/30 bg-amber-500/10 text-amber-200"
-                        : "border border-[#232938] bg-[#161924] text-slate-200"
+                        : "border border-line bg-raised text-ink"
                   }`}
                 >
                   {message.text}
                 </div>
               ))}
               {busy && (
-                <p className="text-sm text-slate-500" role="status">
+                <p className="text-sm text-faint" role="status">
                   Thinking…
                 </p>
               )}
@@ -145,7 +145,7 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
 
             <form
               onSubmit={onSend}
-              className="flex shrink-0 items-center gap-2 border-t border-[#232938] p-4"
+              className="flex shrink-0 items-center gap-2 border-t border-line p-4"
             >
               <label htmlFor="ask-ai-input" className="sr-only">
                 Ask a question about {ownerName}
@@ -156,13 +156,13 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={`Ask about ${ownerName.split(/\s+/)[0]}…`}
                 autoComplete="off"
-                className="min-w-0 flex-1 rounded-lg border border-[#232938] bg-[#161924] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500/50 focus:outline-none"
+                className="min-w-0 flex-1 rounded-lg border border-line bg-raised px-3.5 py-2.5 text-sm text-ink placeholder:text-faint focus:border-accent/50 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={busy || !input.trim()}
                 aria-label="Send question"
-                className="shrink-0 rounded-lg bg-indigo-600 p-2.5 text-white transition hover:bg-indigo-500 disabled:opacity-50"
+                className="shrink-0 rounded-lg bg-accent p-2.5 text-white transition hover:brightness-110 disabled:opacity-50"
               >
                 <Send size={16} aria-hidden />
               </button>

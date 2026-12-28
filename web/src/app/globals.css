@@ -33,25 +33,59 @@
   color-scheme: dark;
 }
 
-/* Phase 12 clone shell: dashboard uses the legacy raviranjan-os admin
-   panel palette (frontend/public/design-system.css dark tokens:
-   canvas #0a0a12, subtle #0f0f1a, card #141421, brand #5e5ce6),
-   whatever the visitor theme. Tokens only — components stay shared. */
-.admin-shell {
+/* Phase 19: admin + public shells respect the visitor theme.
+   Light = white/slate surfaces, dark text, indigo accent.
+   Dark = legacy clone palette (canvas #0a0a12, card #141421, brand #5e5ce6).
+   The html.dark class is set pre-paint from localStorage / system
+   preference (themeInitScript) and toggled by ThemeToggle. */
+:root {
+  --admin-canvas: 248 250 252; --admin-panel: 255 255 255; --admin-card: 255 255 255;
+  --admin-raised: 241 245 249; --admin-hover: 241 245 249; --admin-line: 226 232 240;
+  --admin-brand: 79 70 229;
+}
+.dark {
+  --admin-canvas: 10 10 18; --admin-panel: 15 15 26; --admin-card: 20 20 33;
+  --admin-raised: 31 36 48; --admin-hover: 22 25 36; --admin-line: 35 41 56;
+  --admin-brand: 94 92 230;
+}
+.admin-shell, .public-shell {
+  --bg: 248 250 252; --surface: 255 255 255; --raised: 241 245 249;
+  --ink: 15 23 42; --muted: 71 85 105; --faint: 100 116 139;
+  --line: 226 232 240; --accent: 79 70 229; --accent-ink: 255 255 255;
+  --accent-soft: 238 242 255; --danger: 185 28 28; --success: 21 128 61;
+  color-scheme: light;
+  background: rgb(var(--bg)); color: rgb(var(--ink));
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+.dark .admin-shell, .dark .public-shell {
   --bg: 10 10 18; --surface: 20 20 33; --raised: 31 36 48;
   --ink: 241 245 249; --muted: 203 213 225; --faint: 148 163 184;
   --line: 35 41 56; --accent: 129 140 248; --accent-ink: 255 255 255;
   --accent-soft: 30 27 75; --danger: 248 113 113; --success: 74 222 128;
   color-scheme: dark;
-  background: rgb(var(--bg)); color: rgb(var(--ink));
 }
-.admin-shell .card { @apply rounded-2xl border-admin-line bg-admin-card shadow-card transition duration-200; }
-.admin-shell .card:hover { @apply -translate-y-px border-indigo-400/40 shadow-raised; }
-.admin-shell .input { @apply border-admin-line bg-admin-canvas shadow-inset; }
-.admin-shell .input:focus { @apply border-indigo-400 ring-4 ring-indigo-500/15; box-shadow: none; }
+.admin-shell .card { @apply rounded-2xl border-line bg-surface shadow-card transition duration-200; }
+.admin-shell .card:hover { @apply -translate-y-px border-accent/40 shadow-raised; }
+.admin-shell .input { @apply border-line bg-bg shadow-inset; }
+.admin-shell .input:focus { @apply border-accent ring-4 ring-accent/15; box-shadow: none; }
 .admin-shell .btn-primary { @apply bg-admin-brand text-white shadow-glow; }
-.admin-shell .btn-primary:hover { @apply bg-indigo-500; }
+.admin-shell .btn-primary:hover { @apply brightness-110; }
 .admin-shell table { font-family: var(--font-sans), system-ui, sans-serif; font-size: 0.875rem; }
+
+/* Phase 19 motion: scroll reveal (IntersectionObserver adds
+   .is-visible), smooth theme cross-fade on themed surfaces.
+   Reduced-motion rules below collapse all of it. */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); transition-delay: var(--reveal-delay, 0ms); will-change: opacity, transform; }
+.reveal.is-visible { opacity: 1; transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+/* Cross-fade only while the toggle flips the theme (class added by
+   ThemeToggle for ~400ms) so hover/transform transitions stay intact. */
+html.theme-animating .public-shell *, html.theme-animating .admin-shell *,
+html.theme-animating body {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease !important;
+}
 
 /* Forced light scope (template mode=light inside a dark page). */
 .light {

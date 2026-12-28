@@ -89,25 +89,25 @@ function stylesFor(variant: ModuleVariant): Styles {
     return {
       sectionHead: (index, eyebrow, title, subtitle) => (
         <>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
             {index ? `${index} · ` : ""}
             {eyebrow}
           </p>
-          <h2 className="mt-2 font-heading text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
+          <h2 className="mt-2 font-heading text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             {title}
           </h2>
-          {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
         </>
       ),
-      card: "rounded-[10px] border border-[#232938] bg-[#141421] p-5",
-      title: "font-heading text-lg font-semibold text-slate-50",
-      meta: "font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400",
-      body: "text-sm leading-relaxed text-slate-400",
-      label: "font-semibold text-slate-200",
-      chip: "rounded border border-[#232938] bg-[#1f2430] px-2 py-1 font-mono text-[11px] text-slate-200",
-      link: "inline-flex items-center gap-1 font-mono text-xs text-indigo-400 hover:text-indigo-300",
-      code: "overflow-x-auto rounded-md border border-[#232938] bg-[#0a0a12] p-4 font-mono text-[13px] leading-relaxed text-slate-200",
-      details: "cursor-pointer font-mono text-xs text-indigo-400 hover:text-indigo-300",
+      card: "rounded-2xl border border-line bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-accent/35 hover:shadow-raised",
+      title: "font-heading text-lg font-semibold text-ink",
+      meta: "font-mono text-[11px] uppercase tracking-[0.18em] text-muted",
+      body: "text-sm leading-relaxed text-muted",
+      label: "font-semibold text-ink",
+      chip: "rounded-md border border-line bg-raised px-2 py-1 font-mono text-[11px] text-ink transition hover:border-accent/40",
+      link: "inline-flex items-center gap-1 font-mono text-xs text-accent hover:text-accent",
+      code: "overflow-x-auto rounded-md border border-line bg-bg p-4 font-mono text-[13px] leading-relaxed text-ink",
+      details: "cursor-pointer font-mono text-xs text-accent hover:text-accent",
     };
   }
   return {
@@ -512,8 +512,8 @@ export function ModuleSections({
       body: (
         <div>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-200">Featured Algorithmic Case Notes</span>
-            <span className="text-xs text-slate-400">LeetCode + GeeksforGeeks Telemetry</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-ink">Featured Algorithmic Case Notes</span>
+            <span className="text-xs text-muted">LeetCode + GeeksforGeeks Telemetry</span>
           </div>
           {dsa.length > 0 ? <Dsa items={dsa} styles={styles} /> : <EmptyState text="No DSA problem notes saved yet." styles={styles} />}
         </div>

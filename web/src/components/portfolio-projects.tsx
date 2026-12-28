@@ -73,7 +73,7 @@ function portfolioError(err: unknown): { message: string; premium: boolean; limi
 }
 
 const smallBtn =
-  "inline-flex items-center gap-1.5 rounded-md border border-[#232838] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-sky-500/40 hover:text-sky-300 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:border-sky-500/40 hover:text-sky-300 disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Overview "Projects" section (Phase 11, Render-style): one card per
@@ -291,21 +291,21 @@ export function PortfolioProjects({
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                   <div>
                     <dt className="font-mono uppercase tracking-wider text-faint">Template</dt>
-                    <dd className="mt-0.5 text-sm text-slate-200">{templateName(portfolio.templateKey)}</dd>
+                    <dd className="mt-0.5 text-sm text-ink">{templateName(portfolio.templateKey)}</dd>
                   </div>
                   <div>
                     <dt className="font-mono uppercase tracking-wider text-faint">Theme</dt>
-                    <dd className="mt-0.5 text-sm capitalize text-slate-200">
+                    <dd className="mt-0.5 text-sm capitalize text-ink">
                       {portfolio.themeOptions?.accent ?? "ink"} · {portfolio.themeOptions?.mode ?? "auto"}
                     </dd>
                   </div>
                   <div>
                     <dt className="font-mono uppercase tracking-wider text-faint">Slug</dt>
-                    <dd className="mt-0.5 font-mono text-sm text-slate-200">{portfolio.slug}</dd>
+                    <dd className="mt-0.5 font-mono text-sm text-ink">{portfolio.slug}</dd>
                   </div>
                   <div>
                     <dt className="font-mono uppercase tracking-wider text-faint">Published</dt>
-                    <dd className="mt-0.5 text-sm text-slate-200">{publishedDate ?? "Never"}</dd>
+                    <dd className="mt-0.5 text-sm text-ink">{publishedDate ?? "Never"}</dd>
                   </div>
                 </dl>
               </div>
@@ -314,8 +314,8 @@ export function PortfolioProjects({
               <p
                 className={`flex items-center gap-2 border-y px-5 py-2.5 text-xs font-medium ${
                   published
-                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                    : "border-[#232838] bg-[#0c0e14] text-slate-400"
+                    ? "border-success/20 bg-success/10 text-success"
+                    : "border-line bg-raised text-muted"
                 }`}
               >
                 {published ? (
@@ -351,7 +351,7 @@ export function PortfolioProjects({
                     onClick={() =>
                       void act(portfolio, "publish", () => portfoliosApi.publish(portfolio.id), `“${portfolio.name}” published at ${portfolio.publicUrl}.`)
                     }
-                    className={`${smallBtn} border-emerald-500/30 text-emerald-400 hover:border-emerald-400/60 hover:text-emerald-300`}
+                    className={`${smallBtn} border-success/30 text-success hover:border-emerald-400/60 hover:text-success`}
                   >
                     {isBusy("publish") ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Rocket size={13} aria-hidden />}
                     Publish
@@ -410,7 +410,7 @@ export function PortfolioProjects({
                 )}
                 {!portfolio.isDefault &&
                   (confirmDeleteId === portfolio.id ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
                       Delete “{portfolio.name}”?
                       <button
                         type="button"
@@ -448,15 +448,15 @@ export function PortfolioProjects({
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="flex min-h-[12rem] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#2a3042] p-6 text-center transition-colors hover:border-sky-500/50 hover:bg-sky-500/5"
+              className="flex min-h-[12rem] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-6 text-center transition-colors hover:border-sky-500/50 hover:bg-sky-500/5"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-[#2a3042] text-slate-400">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-line text-muted">
                 <Plus size={20} aria-hidden />
               </span>
-              <span className="font-serif text-xl tracking-tight text-slate-200">
+              <span className="font-serif text-xl tracking-tight text-ink">
                 Create new portfolio
               </span>
-              <span className="max-w-xs text-xs leading-relaxed text-slate-500">
+              <span className="max-w-xs text-xs leading-relaxed text-faint">
                 {list.premium
                   ? atLimit
                     ? `You are using all ${list.limit} portfolios on your Pro plan.`
@@ -477,18 +477,18 @@ export function PortfolioProjects({
                   type="button"
                   aria-label="Close create form"
                   onClick={() => setCreateOpen(false)}
-                  className="rounded-md p-1.5 text-slate-400 hover:bg-[#171b28] hover:text-slate-200"
+                  className="rounded-md p-1.5 text-muted hover:bg-raised hover:text-ink"
                 >
                   <X size={17} aria-hidden />
                 </button>
               </div>
 
               {!list.premium && (
-                <div className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-sm leading-relaxed text-slate-200">
+                <div className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-sm leading-relaxed text-ink">
                   <p className="flex items-center gap-1.5 font-semibold text-sky-300">
                     <Zap size={15} aria-hidden /> Pro feature
                   </p>
-                  <p className="mt-1 text-slate-300">
+                  <p className="mt-1 text-muted">
                     Free accounts include one portfolio. Pro unlocks up to 5 —
                     for example one for engineering roles, one for design.{" "}
                     <Link href="/dashboard/billing" className="font-semibold text-sky-300 underline">
@@ -675,7 +675,7 @@ function EditPortfolioDialog({
         role="dialog"
         aria-modal="true"
         aria-label={`Edit portfolio ${portfolio.name}`}
-        className="w-full max-w-lg rounded-xl border border-[#232838] bg-[#10121a] p-6 shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-line bg-raised p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-serif text-2xl tracking-tight">Edit portfolio</h3>
@@ -684,7 +684,7 @@ function EditPortfolioDialog({
             aria-label="Close edit form"
             onClick={onClose}
             disabled={saving}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-[#171b28] hover:text-slate-200 disabled:opacity-50"
+            className="rounded-md p-1.5 text-muted hover:bg-raised hover:text-ink disabled:opacity-50"
           >
             <X size={17} aria-hidden />
           </button>

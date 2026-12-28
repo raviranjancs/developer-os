@@ -18,7 +18,7 @@ const config: Config = {
         "accent-soft": "rgb(var(--accent-soft) / <alpha-value>)",
         danger: "rgb(var(--danger) / <alpha-value>)",
         success: "rgb(var(--success) / <alpha-value>)",
-        admin: { canvas: "#0a0a12", panel: "#0f0f1a", card: "#141421", raised: "#1f2430", hover: "#161924", line: "#232938", brand: "#5e5ce6" },
+        admin: { canvas: "rgb(var(--admin-canvas) / <alpha-value>)", panel: "rgb(var(--admin-panel) / <alpha-value>)", card: "rgb(var(--admin-card) / <alpha-value>)", raised: "rgb(var(--admin-raised) / <alpha-value>)", hover: "rgb(var(--admin-hover) / <alpha-value>)", line: "rgb(var(--admin-line) / <alpha-value>)", brand: "rgb(var(--admin-brand) / <alpha-value>)" },
       },
       fontFamily: {
         // Phase 9: Lexend headings (serif key kept as legacy alias so
@@ -38,9 +38,15 @@ const config: Config = {
         inset: "inset 0 1px 0 rgb(255 255 255 / 0.06)",
       },
       keyframes: {
-        "fade-up": { from: { opacity: "0", transform: "translateY(8px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        "fade-up": { from: { opacity: "0", transform: "translateY(14px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        "slide-in-right": { from: { opacity: "0", transform: "translateX(32px)" }, to: { opacity: "1", transform: "translateX(0)" } },
+        "scale-in": { from: { opacity: "0", transform: "scale(0.98) translateY(6px)" }, to: { opacity: "1", transform: "scale(1) translateY(0)" } },
       },
-      animation: { "fade-up": "fade-up 0.45s ease-out both" },
+      animation: {
+        "fade-up": "fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "slide-in-right": "slide-in-right 0.35s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "scale-in": "scale-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
+      },
     },
   },
   plugins: [],

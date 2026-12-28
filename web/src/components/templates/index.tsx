@@ -17,7 +17,7 @@ export function TemplateRenderer({
   preview?: boolean;
 }) {
   return (
-    <div className="dark rounded-xl border border-[#232938] bg-[#0a0a12] px-5 py-8 text-slate-200 sm:px-8 sm:py-10">
+    <div className="rounded-2xl border border-line bg-bg px-5 py-8 text-ink shadow-card sm:px-8 sm:py-10">
       <OneaiosDeveloperTemplate data={data} preview={preview} />
     </div>
   );

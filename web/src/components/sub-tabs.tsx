@@ -31,7 +31,7 @@ export function SubTabs<T extends string>({
           className={`-mb-px shrink-0 whitespace-nowrap rounded-t-md border px-4 py-2 text-[13px] font-medium transition-colors ${
             active === tab.id
               ? "border-sky-500/30 border-b-transparent bg-sky-500/10 text-sky-400"
-              : "border-transparent text-slate-400 hover:bg-[#141822] hover:text-slate-200"
+              : "border-transparent text-muted hover:bg-surface hover:text-ink"
           }`}
         >
           {tab.label}

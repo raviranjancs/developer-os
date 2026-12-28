@@ -124,7 +124,7 @@ const navGroups: NavGroup[] = [
         href: "/dashboard/integrations?provider=GFG",
         label: "GeeksforGeeks (GFG)",
         icon: Terminal,
-        iconClassName: "text-emerald-400",
+        iconClassName: "text-success",
       },
       {
         href: "/dashboard/integrations?provider=LEETCODE",
@@ -136,7 +136,7 @@ const navGroups: NavGroup[] = [
         href: "/dashboard/integrations?provider=GITHUB",
         label: "GitHub Sync",
         icon: Github,
-        iconClassName: "text-indigo-400",
+        iconClassName: "text-accent",
       },
       {
         href: "/dashboard/activity",
@@ -245,29 +245,29 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const sidebar = (
     <div className="flex h-full flex-col overflow-hidden">
       {/* Brand header — legacy admin_cms.html */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#232938] px-5">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
         <div className="flex items-center space-x-3">
           <div
             aria-hidden
-            className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-md"
+            className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white shadow-md"
           >
             S
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold tracking-tight text-slate-100">Shilp</span>
-              <span className="rounded border border-indigo-500/20 bg-indigo-500/10 px-1 py-0.5 text-[10px] text-indigo-400">
+              <span className="text-xs font-semibold tracking-tight text-ink">Shilp</span>
+              <span className="rounded border border-accent/20 bg-accent/10 px-1 py-0.5 text-[10px] text-accent">
                 ADMIN
               </span>
             </div>
-            <span className="block text-xs text-slate-500">Personal Developer OS</span>
+            <span className="block text-xs text-faint">Personal Developer OS</span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
           aria-label="Close admin navigation"
-          className="rounded-lg bg-[#1f2430] p-1.5 text-slate-400 hover:text-slate-100 lg:hidden"
+          className="rounded-lg bg-raised p-1.5 text-muted hover:text-ink lg:hidden"
         >
           <X size={16} aria-hidden />
         </button>
@@ -280,7 +280,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       >
         {groups.map((group) => (
           <div key={group.label}>
-            <span className="mb-1.5 block px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+            <span className="mb-1.5 block px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">
               {group.label}
             </span>
             <div className="space-y-0.5">
@@ -293,17 +293,17 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                     aria-current={active ? "page" : undefined}
                     className={`group relative flex w-full items-center justify-between rounded-xl px-3 py-2 font-medium transition duration-150 ${
                       active
-                        ? "border border-indigo-400/40 bg-indigo-500/15 text-indigo-200 shadow-glow"
-                        : "border border-transparent text-slate-400 hover:translate-x-0.5 hover:border-admin-line hover:bg-admin-hover hover:text-slate-100"
+                        ? "border border-accent/40 bg-accent/15 text-accent shadow-glow"
+                        : "border border-transparent text-muted hover:translate-x-0.5 hover:border-line hover:bg-raised hover:text-ink"
                     }`}
                   >
                     <span className="flex items-center space-x-2.5">
-                      {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-indigo-400" />}
+                      {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" />}
                       <item.icon size={17} aria-hidden className={item.iconClassName} />
                       <span>{item.label}</span>
                     </span>
                     {item.badge && (
-                      <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400">
+                      <span className="rounded-full border border-success/20 bg-success/10 px-1.5 py-0.5 text-[10px] text-success">
                         {item.badge}
                       </span>
                     )}
@@ -316,7 +316,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       </nav>
 
       {/* Footer user pill — legacy admin_cms.html */}
-      <div className="shrink-0 border-t border-[#232938] p-3">
+      <div className="shrink-0 border-t border-line p-3">
         <div className="flex items-center justify-between">
           <div className="flex min-w-0 items-center space-x-2.5">
             {avatarUrl ? (
@@ -326,26 +326,26 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                 alt=""
                 width={28}
                 height={28}
-                className="h-7 w-7 shrink-0 rounded-full border border-indigo-500/30 object-cover"
+                className="h-7 w-7 shrink-0 rounded-full border border-accent/30 object-cover"
               />
             ) : (
               <div
                 aria-hidden
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/20 text-xs font-bold text-indigo-400"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent/20 text-xs font-bold text-accent"
               >
                 {monogram}
               </div>
             )}
             <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-slate-100">@{user.username}</p>
-              <p className="text-xs text-slate-500">{role}</p>
+              <p className="truncate text-xs font-medium text-ink">@{user.username}</p>
+              <p className="text-xs text-faint">{role}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => void logout()}
             title="Lock Admin & Return to Public Site"
-            className="flex items-center space-x-1 rounded-lg border border-[#232938] bg-[#1f2430] px-2 py-1 text-xs text-slate-400 transition-colors hover:border-rose-500/30 hover:text-rose-400"
+            className="flex items-center space-x-1 rounded-lg border border-line bg-raised px-2 py-1 text-xs text-muted transition-colors hover:border-rose-500/30 hover:text-rose-400"
           >
             <LogOut size={12} aria-hidden />
             <span>Lock</span>
@@ -369,12 +369,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       alt=""
       width={32}
       height={32}
-      className="h-8 w-8 shrink-0 rounded-full border border-indigo-500/30 object-cover"
+      className="h-8 w-8 shrink-0 rounded-full border border-accent/30 object-cover"
     />
   ) : (
     <div
       aria-hidden
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/20 text-xs font-bold text-indigo-400"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent/20 text-xs font-bold text-accent"
     >
       {monogram}
     </div>
@@ -386,13 +386,13 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const iconRail = (
     <nav
       aria-label="Modules"
-      className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center border-r border-admin-line bg-admin-canvas shadow-raised py-3 lg:flex"
+      className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center border-r border-line bg-bg shadow-raised py-3 lg:flex"
     >
       <Link
         href="/dashboard"
         aria-current="page"
         title="Portfolio"
-        className="flex w-14 flex-col items-center gap-1 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-1 py-2 text-indigo-300"
+        className="flex w-14 flex-col items-center gap-1 rounded-xl border border-accent/30 bg-accent/10 px-1 py-2 text-accent"
       >
         <LayoutDashboard size={20} aria-hidden />
         <span className="text-[10px] font-semibold leading-none">Portfolio</span>
@@ -404,7 +404,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             href="/dashboard/billing"
             title={`${slot.label} — Premium module, coming soon`}
             aria-label={`${slot.label}, Premium module coming soon. View Premium plans`}
-            className="flex w-14 flex-col items-center gap-1 rounded-xl px-1 py-2 text-slate-500 transition-colors hover:bg-[#161924] hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="flex w-14 flex-col items-center gap-1 rounded-xl px-1 py-2 text-faint transition-colors hover:bg-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             <slot.icon size={20} aria-hidden />
             <span className="text-[10px] font-medium leading-none">{slot.label}</span>
@@ -419,7 +419,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           href="/dashboard/showcase"
           title={`Profile — @${user.username}`}
           aria-label={`Profile, @${user.username}`}
-          className="flex w-14 flex-col items-center gap-1 rounded-xl px-1 py-2 text-slate-400 transition-colors hover:bg-[#161924] hover:text-slate-100"
+          className="flex w-14 flex-col items-center gap-1 rounded-xl px-1 py-2 text-muted transition-colors hover:bg-raised hover:text-ink"
         >
           {avatar}
           <span className="max-w-full truncate text-[10px] font-medium leading-none">
@@ -433,21 +433,21 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   /* Zone 4 — far-right vertical button rail (Zoho Mail style), wired
      to existing functionality only. */
   const railButton =
-    "flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-[#161924] hover:text-slate-100";
+    "flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-ink";
   const actionRail = (
     <div
       aria-label="Quick actions"
-      className="sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-l border-admin-line bg-admin-canvas shadow-raised py-3 lg:flex"
+      className="sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-l border-line bg-bg shadow-raised py-3 lg:flex"
     >
       <NotificationBell rail />
       <AskAi username={user.username} ownerName={user.username} rail />
       <Link href={`/u/${user.username}`} title="Open public page" aria-label="Open public page" className={railButton}>
         <Globe size={20} aria-hidden />
       </Link>
-      <Link href="/dashboard/settings" title="Site Settings" aria-label="Site Settings" aria-current={pathname === "/dashboard/settings" ? "page" : undefined} className={`${railButton} ${pathname === "/dashboard/settings" ? "bg-indigo-500/15 text-indigo-300 shadow-glow" : ""}`}>
+      <Link href="/dashboard/settings" title="Site Settings" aria-label="Site Settings" aria-current={pathname === "/dashboard/settings" ? "page" : undefined} className={`${railButton} ${pathname === "/dashboard/settings" ? "bg-accent/15 text-accent shadow-glow" : ""}`}>
         <Settings size={20} aria-hidden />
       </Link>
-      <Link href="/dashboard/account" title="Account" aria-label="Account" aria-current={pathname === "/dashboard/account" ? "page" : undefined} className={`${railButton} ${pathname === "/dashboard/account" ? "bg-indigo-500/15 text-indigo-300 shadow-glow" : ""}`}>
+      <Link href="/dashboard/account" title="Account" aria-label="Account" aria-current={pathname === "/dashboard/account" ? "page" : undefined} className={`${railButton} ${pathname === "/dashboard/account" ? "bg-accent/15 text-accent shadow-glow" : ""}`}>
         <CircleUserRound size={20} aria-hidden />
       </Link>
       <Link href="/dashboard/billing" title="Premium" aria-label="Premium plans" aria-current={pathname === "/dashboard/billing" ? "page" : undefined} className={`${railButton} text-amber-400 hover:text-amber-300 ${pathname === "/dashboard/billing" ? "bg-amber-400/15 shadow-glow" : ""}`}>
@@ -473,12 +473,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const mobileBar = (
     <nav
       aria-label="Modules"
-      className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-[#232938] bg-[#0a0a12]/95 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-line bg-bg/95 backdrop-blur lg:hidden"
     >
       <Link
         href="/dashboard"
         aria-current="page"
-        className="flex flex-1 flex-col items-center gap-0.5 py-2 text-indigo-300"
+        className="flex flex-1 flex-col items-center gap-0.5 py-2 text-accent"
       >
         <LayoutDashboard size={20} aria-hidden />
         <span className="text-[10px] font-semibold leading-none">Portfolio</span>
@@ -488,7 +488,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           key={slot.label}
           href="/dashboard/billing"
           aria-label={`${slot.label}, Premium module coming soon. View Premium plans`}
-          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-slate-500"
+          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-faint"
         >
           <slot.icon size={20} aria-hidden />
           <span className="text-[10px] font-medium leading-none">{slot.label} · Premium</span>
@@ -497,7 +497,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       <Link
         href="/dashboard/showcase"
         aria-label={`Profile, @${user.username}`}
-        className="flex flex-1 flex-col items-center gap-0.5 py-2 text-slate-400"
+        className="flex flex-1 flex-col items-center gap-0.5 py-2 text-muted"
       >
         {avatar}
         <span className="max-w-full truncate px-1 text-[10px] font-medium leading-none">
@@ -522,7 +522,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
       {/* Sidebar: drawer on mobile, fixed on desktop (legacy) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 h-full w-64 shrink-0 border-r border-admin-line bg-admin-panel shadow-raised transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 h-full w-64 shrink-0 border-r border-line bg-surface shadow-raised transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -531,19 +531,19 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top header — legacy breadcrumb bar, no extra product chrome */}
-        <header className="sticky top-0 z-10 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-admin-line bg-admin-panel/85 px-3 py-2 shadow-card backdrop-blur-xl sm:px-6 lg:px-8">
-          <div className="flex items-center space-x-2 text-xs text-slate-400">
+        <header className="sticky top-0 z-10 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface/85 px-3 py-2 shadow-card backdrop-blur-xl sm:px-6 lg:px-8">
+          <div className="flex items-center space-x-2 text-xs text-muted">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open admin navigation"
-              className="mr-1 rounded-lg border border-[#232938] bg-[#161924] p-2 text-slate-200 lg:hidden"
+              className="mr-1 rounded-lg border border-line bg-raised p-2 text-ink lg:hidden"
             >
               <Menu size={16} aria-hidden />
             </button>
             <span className="hidden sm:inline">Shilp</span>
-            <ChevronRight size={12} aria-hidden className="hidden text-slate-600 sm:inline" />
-            <span className="font-medium capitalize text-slate-100">
+            <ChevronRight size={12} aria-hidden className="hidden text-faint sm:inline" />
+            <span className="font-medium capitalize text-ink">
               {breadcrumbFor(activeHref, pathname)}
             </span>
           </div>
@@ -554,7 +554,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             <ThemeToggle />
             <Link
               href={`/u/${user.username}`}
-              className="rounded-lg border border-[#232938] bg-[#161924] px-2.5 py-1.5 text-slate-300 transition-colors hover:border-indigo-500/40 hover:text-slate-100"
+              className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-muted transition-colors hover:border-accent/40 hover:text-ink"
             >
               /u/{user.username}
             </Link>

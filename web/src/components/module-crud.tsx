@@ -340,7 +340,7 @@ function DsaProgress() {
           ["Problems with notes", notedProblems ?? 0],
           ["Platforms", byPlatform.length],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-[#1f2430] bg-[#10121a] p-4">
+          <div key={label} className="rounded-xl border border-line bg-raised p-4">
             <dd className="font-mono text-xl font-bold tracking-tight text-white">{value}</dd>
             <dt className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-faint">{label}</dt>
           </div>

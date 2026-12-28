@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ResumeActions } from "@/components/resume-actions";
 import { ResumeSheet } from "@/components/resume-sheet";
 import { fetchPublicPortfolio, truncate } from "@/lib/public-portfolio";
+import { ThemeToggle } from "@/components/theme";
 
 /**
  * Phase 17 — public auto-generated resume at /u/{username}/resume,
@@ -59,25 +60,28 @@ export default async function PublicResumePage({ params }: PageProps) {
       : null;
 
   return (
-    <div className="dark min-h-screen bg-admin-canvas font-sans text-slate-200">
+    <div className="public-shell min-h-screen font-sans">
       <main
         id="main-content"
         tabIndex={-1}
         className="mx-auto w-full max-w-4xl animate-fade-up px-4 pb-20 pt-8 sm:px-6 sm:pt-12"
       >
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <p className="font-mono text-xs uppercase tracking-wider text-slate-400 print:hidden">
+          <p className="font-mono text-xs uppercase tracking-wider text-faint print:hidden">
             @{data.username} · Resume
           </p>
-          <ResumeActions
-            username={data.username}
-            externalResumeUrl={externalResumeUrl}
-          />
+          <div className="flex items-center gap-2 print:hidden">
+            <ThemeToggle />
+            <ResumeActions
+              username={data.username}
+              externalResumeUrl={externalResumeUrl}
+            />
+          </div>
         </div>
         <ResumeSheet data={data} />
-        <p className="mt-6 text-center text-xs text-slate-500 print:hidden">
+        <p className="mt-6 text-center text-xs text-faint print:hidden">
           Auto-generated from @{data.username}&rsquo;s published portfolio ·{" "}
-          <a href="/" className="transition hover:text-slate-200">
+          <a href="/" className="transition hover:text-accent">
             Powered by Shilp
           </a>
         </p>
