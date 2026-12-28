@@ -421,6 +421,12 @@ class PortfolioServiceTest {
         var aliceInbox = service.listInbox(alice.getId(), null, 0, 20);
         assertEquals(1, aliceInbox.getTotalElements());
         assertEquals("Recruiter Rita", aliceInbox.getContent().get(0).name());
+        assertEquals("Acme Labs", aliceInbox.getContent().get(0).company(),
+                "optional company is stored and shown in the owner inbox");
+        assertNull(inquiries.get(0).getIpAddress(),
+                "privacy: client IP is not persisted on public inquiries");
+        assertNull(inquiries.get(0).getUserAgent());
+        assertNull(inquiries.get(0).getReferrer());
         assertEquals(0, service.listInbox(bob.getId(), null, 0, 20).getTotalElements(),
                 "bob must not see alice's inbox");
     }
@@ -500,6 +506,7 @@ class PortfolioServiceTest {
         PublicContactRequest request = new PublicContactRequest();
         request.setName("Recruiter Rita");
         request.setEmail("rita@example.com");
+        request.setCompany("Acme Labs");
         request.setSubject("Backend role");
         request.setMessage("Hello, we would like to talk about a backend role.");
         return request;

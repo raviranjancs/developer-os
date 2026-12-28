@@ -11,6 +11,8 @@ import { LazyAskAi, LazyRecruiterMode } from "./lazy-public-widgets";
 import { Briefcase } from "lucide-react";
 import { ThemeToggle } from "@/components/theme";
 import { isNoindexUsername } from "@/lib/test-accounts";
+import { fetchPublicActivity } from "@/lib/activity";
+import { PublicSearch, type SearchItem } from "./public-search";
 
 /**
  * Phase 12 public panel: /u/{username} renders the owner's published
@@ -140,9 +142,22 @@ export async function PublicPortfolioPage({
 }) {
   const data = await fetchPublicPortfolio(username, slug);
   if (!data) notFound();
+  const activity = await fetchPublicActivity(data.username);
 
   const name = displayName(data);
   const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const searchItems: SearchItem[] = [
+    { label: "Overview", hint: "Section", href: "#overview" },
+    { label: "Projects", hint: "Section", href: "#projects" },
+    { label: "Activity", hint: "Section", href: "#activity" },
+    { label: "Experience", hint: "Section", href: "#experience" },
+    { label: "Coding / DSA", hint: "Section", href: "#coding" },
+    { label: "Research", hint: "Section", href: "#research" },
+    { label: "Contact", hint: "Section", href: "#contact" },
+    ...data.projects.map((pr) => ({ label: pr.title, hint: "Project", href: "#projects" })),
+    ...data.skills.map((sk) => ({ label: sk.name, hint: "Skill", href: "#activity" })),
+    ...data.experiences.map((e) => ({ label: `${e.role} · ${e.company}`, hint: "Experience", href: "#experience" })),
+  ];
   const nav = [
     ["#projects", "Projects"],
     ["#activity", "Activity"],
@@ -190,6 +205,7 @@ export async function PublicPortfolioPage({
             >
               Resume
             </a>
+            <PublicSearch items={searchItems} />
             <ThemeToggle />
             <LazyAskAi username={data.username} ownerName={name} />
             <a
@@ -270,18 +286,41 @@ export async function PublicPortfolioPage({
           }}
         />
         <div id="overview" className="scroll-mt-24">
-          <TemplateRenderer data={data} />
+          <TemplateRenderer data={data} activity={activity} />
         </div>
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-faint sm:px-6">
-          <span className="min-w-0 break-words">
-            {name} · <span className="break-all font-mono">/u/{data.username}</span>
-          </span>
-          <a href="/" className="transition hover:text-ink">
-            Powered by Shilp
-          </a>
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+          <div className="min-w-0">
+            <p className="font-semibold text-ink">{name}</p>
+            <p className="mt-1 break-all font-mono text-xs text-faint">/u/{data.username}</p>
+            <a href="/" className="mt-3 inline-block text-faint transition hover:text-ink">Powered by Shilp</a>
+          </div>
+          <nav aria-label="Explore">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-faint">Explore</p>
+            <ul className="mt-3 space-y-2 text-muted">
+              {nav.map(([href, label]) => (<li key={href}><a href={href} className="transition hover:text-ink">{label}</a></li>))}
+            </ul>
+          </nav>
+          <nav aria-label="Work">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-faint">Work</p>
+            <ul className="mt-3 space-y-2 text-muted">
+              <li><a href="#projects" className="transition hover:text-ink">Projects</a></li>
+              <li><a href={`/u/${encodeURIComponent(data.username)}/resume`} className="transition hover:text-ink">Resume</a></li>
+              <li><a href="#recruiter" className="transition hover:text-ink">Recruiter brief</a></li>
+              <li><a href="#contact" className="transition hover:text-ink">Contact</a></li>
+            </ul>
+          </nav>
+          <nav aria-label="Elsewhere">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-faint">Elsewhere</p>
+            <ul className="mt-3 space-y-2 text-muted">
+              {data.socialLinks.filter((l) => /^https?:\/\//i.test(l.url)).map((l) => (
+                <li key={l.url}><a href={l.url} target="_blank" rel="noopener noreferrer" className="break-all transition hover:text-ink">{l.platform} ↗</a></li>
+              ))}
+              {data.socialLinks.length === 0 && <li className="text-faint">No links published.</li>}
+            </ul>
+          </nav>
         </div>
       </footer>
     </div>

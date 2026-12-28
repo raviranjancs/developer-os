@@ -105,9 +105,15 @@ public class ContactValidator {
             throw new BadRequestException("Message must be between 2 and 5000 characters.");
         }
 
-        String company = request.getCompany() != null ? request.getCompany().trim() : null;
+        String company = request.getCompany() != null
+                ? request.getCompany().replaceAll("[<>\\p{Cntrl}]", " ")
+                        .trim().replaceAll("\\s+", " ")
+                : null;
+        if (company != null && company.isBlank()) {
+            company = null;
+        }
         if (company != null && company.length() > 150) {
-            company = company.substring(0, 150);
+            company = company.substring(0, 150).trim();
         }
 
         String subject = request.getSubject() != null && !request.getSubject().isBlank()

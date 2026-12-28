@@ -124,6 +124,9 @@ app:
       max-submissions: ${CONTACT_RATE_LIMIT_MAX:3}
       window-seconds: ${CONTACT_RATE_LIMIT_WINDOW_SECONDS:600}
     retention-days: ${CONTACT_METADATA_RETENTION_DAYS:90}
+    # Phase 23 public per-user contact: max per rolling hour per (IP, username)
+    public-rate-limit:
+      max-per-hour: ${PUBLIC_CONTACT_RATE_LIMIT_PER_HOUR:5}
   integrations:
     github:
       api-token: ${GITHUB_API_TOKEN:}

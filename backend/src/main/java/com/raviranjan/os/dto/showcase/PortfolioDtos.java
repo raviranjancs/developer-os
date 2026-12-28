@@ -67,6 +67,8 @@ public final class PortfolioDtos {
     public static class PublicContactRequest {
         @NotBlank @Size(max = 80) private String name;
         @NotBlank @Email @Size(max = 254) private String email;
+        /** Optional sender company (Phase 23); blank/absent = not stored. */
+        @Size(max = 150) private String company;
         @Size(max = 255) private String subject;
         @NotBlank @Size(max = 5000) private String message;
 
@@ -74,6 +76,8 @@ public final class PortfolioDtos {
         public void setName(String name) { this.name = name; }
         public String getEmail() { return email; }
         public void setEmail(String email) { this.email = email; }
+        public String getCompany() { return company; }
+        public void setCompany(String company) { this.company = company; }
         public String getSubject() { return subject; }
         public void setSubject(String subject) { this.subject = subject; }
         public String getMessage() { return message; }

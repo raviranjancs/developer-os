@@ -526,28 +526,5 @@ class MePhase13ServiceTest {
                 () -> service.createTask(aliceId, projectId, task));
     }
 
-    // ------------------------------------------------------------ integration sync
-
-    @Test
-    void integrationSyncIsHonest501ReasonAndOwnerChecked() {
-        MeModulesService service = new MeModulesService(articleRepository, labRepository,
-                researchRepository, dsaProblemRepository, dsaNoteRepository,
-                storyRepository, integrationRepository);
-        IntegrationAccount account = new IntegrationAccount();
-        account.setOwnerId(aliceId);
-        account.setProvider(ProviderType.GITHUB);
-        account.setAccountIdentifier("alice-dev");
-        account.setEnabled(true);
-        when(integrationRepository.findByOwnerIdAndProvider(aliceId, ProviderType.GITHUB))
-                .thenReturn(Optional.of(account));
-        when(integrationRepository.findByOwnerIdAndProvider(bobId, ProviderType.GITHUB))
-                .thenReturn(Optional.empty());
-
-        String reason = service.integrationSyncUnavailableReason(aliceId, "github");
-        assertTrue(reason.contains("not available yet"));
-        assertThrows(ResourceNotFoundException.class,
-                () -> service.integrationSyncUnavailableReason(bobId, "github"));
-        assertThrows(BadRequestException.class,
-                () -> service.integrationSyncUnavailableReason(aliceId, "whatsapp"));
-    }
+    // Integration sync moved to IntegrationStatsServiceTest (Phase 23).
 }

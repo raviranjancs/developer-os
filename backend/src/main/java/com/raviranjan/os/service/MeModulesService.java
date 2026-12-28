@@ -474,34 +474,6 @@ public class MeModulesService {
         return toDto(integrationRepository.save(account));
     }
 
-    /**
-     * Phase 13 sync endpoint backing check. Per-user sync is NOT
-     * implemented: the GitHub/LeetCode/GFG providers are platform
-     * singletons whose sync(SyncMode) takes no username (connect()
-     * mutates shared state) and whose synced tables
-     * (github_repositories, leetcode/gfg profiles, developer
-     * activities) have no owner scoping — running one user's sync
-     * would overwrite the legacy/global data and race other users.
-     * Validates the provider and that the caller actually connected
-     * it (404 otherwise), then returns the honest reason the
-     * controller surfaces as HTTP 501.
-     */
-    public String integrationSyncUnavailableReason(UUID ownerId, String provider) {
-        ProviderType type = parseProvider(provider);
-        IntegrationAccount account = integrationRepository
-                .findByOwnerIdAndProvider(ownerId, type)
-                .orElseThrow(() -> new ResourceNotFoundException("Integration not found"));
-        if (!account.isEnabled()) {
-            throw new BadRequestException(
-                    "This integration is disabled. Enable it before syncing.");
-        }
-        return "Per-user " + type.name() + " sync is not available yet: the sync "
-                + "providers are platform-wide and their synced data is not "
-                + "owner-scoped, so syncing would overwrite shared data. "
-                + "Your connected account (" + account.getAccountIdentifier()
-                + ") is saved and shown on your public page.";
-    }
-
     public void deleteIntegration(UUID ownerId, String provider) {
         ProviderType type = parseProvider(provider);
         IntegrationAccount account = integrationRepository
