@@ -7,6 +7,7 @@ import { SITE_URL } from "@/lib/public-portfolio";
 import { ThemeToggle } from "@/components/theme";
 import { EnquiryForm } from "./enquiry-form";
 import { AnalyticsBeacon } from "@/components/analytics-beacon";
+import { safeImageUrl, safeMapEmbedUrl } from "@/lib/safe-url";
 
 export const revalidate = 60;
 type PublicBusiness = Omit<Business, "id" | "published" | "publishedAt">;
@@ -72,8 +73,8 @@ export default async function BusinessPublicPage(
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {b.products.map((p) => (
             <article key={p.id} className="overflow-hidden rounded-xl border border-line bg-surface">
-              {p.imageUrl && // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.imageUrl} alt={p.name} className="h-44 w-full object-cover" loading="lazy" />}
+              {safeImageUrl(p.imageUrl) && // eslint-disable-next-line @next/next/no-img-element
+                <img src={safeImageUrl(p.imageUrl) ?? undefined} alt={p.name} width={800} height={352} decoding="async" className="h-44 w-full object-cover" loading="lazy" />}
               <div className="p-5"><h3 className="font-semibold">{p.name}</h3>
                 {p.description && <p className="mt-2 text-sm leading-relaxed text-muted">{p.description}</p>}
                 {price(p) && <p className="mt-3 text-lg font-bold text-[#007A74]">{price(p)}</p>}
@@ -85,7 +86,7 @@ export default async function BusinessPublicPage(
           {b.gallery.map((g) => (
             <figure key={g.id} className="overflow-hidden rounded-xl border border-line bg-surface">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={g.imageUrl} alt={g.caption ?? b.name} className="h-56 w-full object-cover" loading="lazy" />
+              {safeImageUrl(g.imageUrl) && <img src={safeImageUrl(g.imageUrl) ?? undefined} alt={g.caption ?? b.name} width={800} height={448} decoding="async" className="h-56 w-full object-cover" loading="lazy" />}
               {g.caption && <figcaption className="p-3 text-sm text-muted">{g.caption}</figcaption>}
             </figure>))}
         </div></section>),
@@ -112,7 +113,8 @@ export default async function BusinessPublicPage(
       <section key="map" id="map"><h2 className="flex items-center gap-2 text-2xl font-semibold">
         <MapPin size={22} /> Visit us</h2>
         {b.address && <p className="mt-3 max-w-prose text-muted">{b.address}</p>}
-        {b.mapEmbedUrl && <iframe title={`Map — ${b.name}`} src={b.mapEmbedUrl} loading="lazy"
+        {safeMapEmbedUrl(b.mapEmbedUrl) && <iframe title={`Map — ${b.name}`} src={safeMapEmbedUrl(b.mapEmbedUrl) ?? undefined} loading="lazy"
+          sandbox="allow-scripts allow-same-origin allow-popups"
           className="mt-4 h-80 w-full rounded-xl border border-line" referrerPolicy="no-referrer-when-downgrade" />}
         {b.address && <a className="mt-3 inline-block text-sm font-medium text-[#007A74]"
           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}`}
@@ -124,7 +126,7 @@ export default async function BusinessPublicPage(
   };
 
   return (
-    <main className="min-h-screen w-full overflow-x-clip bg-bg text-ink">
+    <main id="main-content" tabIndex={-1} className="min-h-screen w-full overflow-x-clip bg-bg text-ink">
       <AnalyticsBeacon pageType="BUSINESS" slug={b.slug} />
       <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
         <div className="flex w-full items-center justify-between gap-4 px-6 py-4 lg:px-12">
@@ -142,7 +144,7 @@ export default async function BusinessPublicPage(
         <h1 className="mt-3 break-words text-4xl font-bold tracking-tight sm:text-5xl">{b.name}</h1>
         {b.tagline && <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted">{b.tagline}</p>}
         <div className="mt-6 flex flex-wrap gap-3 text-sm">
-          {b.whatsapp && <a href={`https://wa.me/${b.whatsapp}`} target="_blank" rel="noreferrer"
+          {b.whatsapp && <a href={`https://wa.me/${b.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 font-semibold text-white">
             <MessageCircle size={16} /> WhatsApp us</a>}
           {b.email && <a href={`mailto:${b.email}`}
@@ -160,7 +162,7 @@ export default async function BusinessPublicPage(
         {b.name} · Powered by {brand.name}
       </footer>
       {b.whatsapp && (
-        <a href={`https://wa.me/${b.whatsapp}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"
+        <a href={`https://wa.me/${b.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"
           className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg">
           <MessageCircle size={26} /></a>)}
     </main>

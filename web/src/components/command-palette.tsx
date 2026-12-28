@@ -38,6 +38,7 @@ import {
 import { useDialog } from "@/lib/use-dialog";
 import { searchApi, type SearchResultItem } from "@/lib/api";
 import { SearchTypeBadge, SearchTypeIcon } from "@/components/search-shared";
+import { safeHttpUrl, safeInternalPath } from "@/lib/safe-url";
 
 interface CommandItem {
   label: string;
@@ -204,10 +205,10 @@ export function CommandPalette({
       router.push(row.item.href);
     } else if (row.kind === "see-all") {
       router.push(`/search?q=${encodeURIComponent(query.trim())}`);
-    } else if (row.item.url.startsWith("/")) {
-      router.push(row.item.url);
-    } else if (row.item.url) {
-      window.open(row.item.url, "_blank", "noopener,noreferrer");
+    } else if (safeInternalPath(row.item.url)) {
+      router.push(safeInternalPath(row.item.url) as string);
+    } else if (safeHttpUrl(row.item.url)) {
+      window.open(safeHttpUrl(row.item.url) as string, "_blank", "noopener,noreferrer");
     } else {
       router.push(`/search?q=${encodeURIComponent(row.item.title)}`);
     }

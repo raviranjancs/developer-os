@@ -6,11 +6,11 @@ import { brand } from "@/lib/brand";
 import { API_BASE, type PublicOrganization } from "@/lib/api";
 import { SITE_URL } from "@/lib/public-portfolio";
 import { ThemeToggle } from "@/components/theme";
+import { jsonLdScriptContent, safeHttpUrl } from "@/lib/safe-url";
 
 export const revalidate = 60;
 
-const httpUrl = (v?: string | null) =>
-  v && /^https?:\/\//i.test(v.trim()) ? v.trim() : null;
+const httpUrl = safeHttpUrl;
 
 async function fetchOrg(slug: string): Promise<PublicOrganization | null> {
   const res = await fetch(
@@ -92,10 +92,12 @@ export default async function OrganizationPublicPage(
   };
 
   return (
-    <main className="min-h-screen w-full overflow-x-clip bg-bg text-ink">
+    <main id="main-content" tabIndex={-1} className="min-h-screen w-full overflow-x-clip bg-bg text-ink">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        // Escaped: org name/description are user text and must never
+        // be able to close this <script> element (see @/lib/safe-url).
+        dangerouslySetInnerHTML={{ __html: jsonLdScriptContent(jsonLd) }}
       />
       <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
         <div className="flex w-full items-center justify-between gap-4 px-5 py-3.5 sm:px-8 lg:px-12">
@@ -117,7 +119,7 @@ export default async function OrganizationPublicPage(
       {/* Full-width cover */}
       {cover ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={cover} alt="" className="h-44 w-full object-cover sm:h-64 lg:h-80" />
+        <img src={cover} alt="" width={1600} height={640} decoding="async" fetchPriority="high" className="h-44 w-full object-cover sm:h-64 lg:h-80" />
       ) : (
         <div aria-hidden className="h-28 w-full bg-[#007A74] sm:h-40" />
       )}
@@ -128,7 +130,7 @@ export default async function OrganizationPublicPage(
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={logo}
-              alt={`${org.name} logo`}
+              alt={`${org.name} logo`} width={224} height={224} decoding="async"
               className="h-20 w-20 shrink-0 rounded-2xl border-4 border-bg bg-surface object-cover sm:h-28 sm:w-28"
             />
           ) : (

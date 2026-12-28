@@ -125,25 +125,22 @@ public class SecurityConfig {
                     "/api/v1/auth/forgot-password",
                     "/api/v1/auth/reset-password",
                     "/api/v1/auth/request-otp",
-                    "/api/v1/auth/reset-credentials",
-                    "/api/projects/**",
-                    "/api/skills/**",
-                    "/api/articles/**",
-                    "/api/research/**",
-                    "/api/lab/**",
-                    "/api/experiences/**",
-                    "/api/education/**",
-                    "/api/achievements/**",
-                    "/api/certifications/**",
-                    "/api/stories/**",
-                    "/api/activity/**",
-                    "/api/dsa/**",
-                    "/api/coding/**",
-                    "/api/profile/**",
-                    "/api/contact/**",
-                    "/api/settings/**",
-                    "/api/analytics/**",
-                    "/api/ai/**",
+                    "/api/v1/auth/reset-credentials"
+                ).permitAll();
+                // Legacy public reads are GET-only (Phase 6 hardening:
+                // previously every method was permitAll on these prefixes).
+                auth.requestMatchers(HttpMethod.GET,
+                    "/api/projects/**", "/api/skills/**", "/api/articles/**",
+                    "/api/research/**", "/api/lab/**", "/api/experiences/**",
+                    "/api/education/**", "/api/achievements/**",
+                    "/api/certifications/**", "/api/stories/**",
+                    "/api/activity/**", "/api/dsa/**", "/api/coding/**",
+                    "/api/profile/**", "/api/settings", "/api/ai/**"
+                ).permitAll();
+                // Legacy public writes: contact intake, analytics track,
+                // Ask AI, and the signature-verified GitHub webhook only.
+                auth.requestMatchers(HttpMethod.POST,
+                    "/api/contact", "/api/analytics/track", "/api/ai/**",
                     "/api/integrations/webhook/**"
                 ).permitAll();
                 // Phase 4 public portfolio engine: published snapshots,

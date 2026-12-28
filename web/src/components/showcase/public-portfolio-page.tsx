@@ -14,6 +14,7 @@ import { fetchPublicActivity } from "@/lib/activity";
 import type { SearchItem } from "./public-search";
 import { PublicNavbar } from "./public-navbar";
 import { AnalyticsBeacon } from "@/components/analytics-beacon";
+import { jsonLdScriptContent } from "@/lib/safe-url";
 
 /**
  * Public panel: /u/{username} renders the default portfolio's published
@@ -228,12 +229,7 @@ export async function PublicPortfolioPage({
           // JSON-LD must be inline, so <, > and & are unicode-escaped —
           // user text can never break out of the <script> element.
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(personJsonLd(data, slug))
-              .replace(/</g, "\\u003c")
-              .replace(/>/g, "\\u003e")
-              .replace(/&/g, "\\u0026")
-              .replace(/\u2028/g, "\\u2028")
-              .replace(/\u2029/g, "\\u2029"),
+            __html: jsonLdScriptContent(personJsonLd(data, slug)),
           }}
         />
         <LazyRecruiterMode

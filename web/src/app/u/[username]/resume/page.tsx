@@ -6,6 +6,7 @@ import { ResumeSheet } from "@/components/resume-sheet";
 import { SITE_URL, fetchPublicPortfolio, truncate } from "@/lib/public-portfolio";
 import { ThemeToggle } from "@/components/theme";
 import { isNoindexUsername } from "@/lib/test-accounts";
+import { jsonLdScriptContent } from "@/lib/safe-url";
 
 /**
  * Phase 17 — public auto-generated resume at /u/{username}/resume,
@@ -116,10 +117,7 @@ export default async function PublicResumePage({ params }: PageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(resumeJsonLd)
-            .replace(/</g, "\\u003c")
-            .replace(/>/g, "\\u003e")
-            .replace(/&/g, "\\u0026"),
+          __html: jsonLdScriptContent(resumeJsonLd),
         }}
       />
       <main
