@@ -1,0 +1,28 @@
+import { apiFetch } from "./api";
+export type PostType="TEXT"|"IMAGE"|"CODE"|"PROJECT_LINK";
+export type Visibility="PUBLIC"|"FOLLOWERS";
+export interface SocialAuthor{username:string;displayName?:string|null;avatarUrl?:string|null}
+export interface SocialPost{id:number|string;author:SocialAuthor;type:PostType;body?:string|null;imageUrl?:string|null;codeLanguage?:string|null;codeBody?:string|null;projectId?:number|string|null;linkUrl?:string|null;visibility:Visibility;likeCount:number;commentCount:number;saveCount:number;likedByMe?:boolean;savedByMe?:boolean;createdAt:string;updatedAt?:string}
+export interface SocialComment{id:number|string;postId:number|string;author:SocialAuthor;body:string;createdAt:string;updatedAt?:string}
+export interface PostInput{type:PostType;body?:string;imageUrl?:string;codeLanguage?:string;codeBody?:string;projectId?:number|string;linkUrl?:string;visibility:Visibility}
+export const socialApi={
+ myPosts:()=>apiFetch<SocialPost[]>("/api/v1/me/posts"),
+ create:(b:PostInput)=>apiFetch<SocialPost>("/api/v1/me/posts",{method:"POST",body:JSON.stringify(b)}),
+ update:(id:string|number,b:Partial<PostInput>)=>apiFetch<SocialPost>(`/api/v1/me/posts/${id}`,{method:"PATCH",body:JSON.stringify(b)}),
+ remove:(id:string|number)=>apiFetch<void>(`/api/v1/me/posts/${id}`,{method:"DELETE"}),
+ get:(id:string)=>apiFetch<SocialPost>(`/api/v1/public/posts/${encodeURIComponent(id)}`),
+ userPosts:(u:string)=>apiFetch<SocialPost[]>(`/api/v1/public/u/${encodeURIComponent(u)}/posts`),
+ follow:(u:string)=>apiFetch<{username:string;following:boolean;followerCount:number;followingCount:number}>(`/api/v1/me/follows/${encodeURIComponent(u)}`,{method:"POST"}),
+ unfollow:(u:string)=>apiFetch<{username:string;following:boolean;followerCount:number;followingCount:number}>(`/api/v1/me/follows/${encodeURIComponent(u)}`,{method:"DELETE"}),
+ followers:(u:string)=>apiFetch<SocialAuthor[]>(`/api/v1/public/u/${encodeURIComponent(u)}/followers`),
+ following:(u:string)=>apiFetch<SocialAuthor[]>(`/api/v1/public/u/${encodeURIComponent(u)}/following`),
+ like:(id:string|number,on:boolean)=>apiFetch<SocialPost>(`/api/v1/me/posts/${id}/like`,{method:on?"POST":"DELETE"}),
+ save:(id:string|number,on:boolean)=>apiFetch<SocialPost>(`/api/v1/me/posts/${id}/save`,{method:on?"POST":"DELETE"}),
+ saved:()=>apiFetch<SocialPost[]>("/api/v1/me/saved-posts"),
+ comments:(id:string)=>apiFetch<SocialComment[]>(`/api/v1/public/posts/${encodeURIComponent(id)}/comments`),
+ addComment:(id:string|number,body:string)=>apiFetch<SocialComment>(`/api/v1/me/posts/${id}/comments`,{method:"POST",body:JSON.stringify({body})}),
+ editComment:(id:string|number,body:string)=>apiFetch<SocialComment>(`/api/v1/me/comments/${id}`,{method:"PATCH",body:JSON.stringify({body})}),
+ deleteComment:(id:string|number)=>apiFetch<void>(`/api/v1/me/comments/${id}`,{method:"DELETE"}),
+ autoshare:()=>apiFetch<{settings:{source:string;enabled:boolean}[]}>("/api/v1/me/social/autoshare"),
+ setAutoshare:(settings:{source:string;enabled:boolean}[])=>apiFetch<{settings:{source:string;enabled:boolean}[]}>("/api/v1/me/social/autoshare",{method:"PUT",body:JSON.stringify({settings})}),
+};
