@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL, fetchSitemapUsernames } from "@/lib/public-portfolio";
+import { API_BASE } from "@/lib/api";
 import { isNoindexUsername } from "@/lib/test-accounts";
 
 // Regenerate at most hourly; fetchSitemapUsernames degrades to [] when the
@@ -63,5 +64,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ],
   );
 
-  return [...staticRoutes, ...showcaseRoutes];
+  let businessRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/public/sitemap-businesses`, {
+      headers: { Accept: "application/json" }, next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const body = await res.json().catch(() => null);
+      const data = Array.isArray(body?.data) ? body.data : [];
+      businessRoutes = data
+        .filter((e: { slug?: string }) => e.slug && !/[\s/?#]/.test(e.slug))
+        .map((e: { slug: string; updatedAt?: string }) => ({
+          url: `${SITE_URL}/b/${encodeURIComponent(e.slug)}`,
+          ...(e.updatedAt && !Number.isNaN(Date.parse(e.updatedAt))
+            ? { lastModified: e.updatedAt } : {}),
+          changeFrequency: "weekly" as const, priority: 0.8 }));
+    }
+  } catch { /* backend down: sitemap still serves */ }
+  return [...staticRoutes, ...showcaseRoutes, ...businessRoutes];
 }

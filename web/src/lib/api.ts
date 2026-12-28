@@ -885,6 +885,7 @@ export interface InboxItem {
   name: string;
   email: string;
   company: string | null;
+  source?: string | null;
   subject: string | null;
   message: string;
   status: string;
@@ -1434,4 +1435,40 @@ export const publicAiApi = {
           : {}),
       }),
     ),
+};
+
+/* ------------------------------------ Phase 4: Business Portfolio */
+export interface BusinessSection { key: string; visible: boolean }
+export interface BusinessService { id: string; title: string; description: string | null; priceText: string | null; sortOrder: number }
+export interface BusinessProduct { id: string; name: string; description: string | null; price: number | null; currency: string | null; imageUrl: string | null; sortOrder: number }
+export interface BusinessGallery { id: string; imageUrl: string; caption: string | null; sortOrder: number }
+export interface BusinessTestimonial { id: string; author: string; role: string | null; quote: string; rating: number | null; sortOrder: number }
+export interface Business {
+  id: string; slug: string; name: string; tagline: string | null; about: string | null;
+  email: string | null; phone: string | null; whatsapp: string | null; address: string | null;
+  mapEmbedUrl: string | null; hours: { day: string; time: string }[] | null;
+  sections: BusinessSection[]; published: boolean; publishedAt: string | null;
+  services: BusinessService[]; products: BusinessProduct[]; gallery: BusinessGallery[];
+  testimonials: BusinessTestimonial[];
+}
+export type BusinessInput = Omit<Business, "id"|"published"|"publishedAt"|"services"|"products"|"gallery"|"testimonials">;
+const bizCrud = <T,>(kind: string) => ({
+  add: (body: Record<string, unknown>) => apiFetch<T>(`/api/v1/me/business/${kind}`, json("POST", body)),
+  update: (id: string, body: Record<string, unknown>) => apiFetch<T>(`/api/v1/me/business/${kind}/${id}`, json("PUT", body)),
+  remove: (id: string) => apiFetch<unknown>(`/api/v1/me/business/${kind}/${id}`, json("DELETE")),
+});
+export const businessApi = {
+  get: () => apiFetch<Business | null>("/api/v1/me/business"),
+  create: (body: BusinessInput) => apiFetch<Business>("/api/v1/me/business", json("POST", body)),
+  update: (body: BusinessInput) => apiFetch<Business>("/api/v1/me/business", json("PUT", body)),
+  remove: () => apiFetch<unknown>("/api/v1/me/business", json("DELETE")),
+  publish: () => apiFetch<Business>("/api/v1/me/business/publish", json("POST")),
+  unpublish: () => apiFetch<Business>("/api/v1/me/business/unpublish", json("POST")),
+  reorder: (kind: string, ids: string[]) => apiFetch<unknown>(`/api/v1/me/business/reorder/${kind}`, json("PUT", ids)),
+  services: bizCrud<BusinessService>("services"),
+  products: bizCrud<BusinessProduct>("products"),
+  gallery: bizCrud<BusinessGallery>("gallery"),
+  testimonials: bizCrud<BusinessTestimonial>("testimonials"),
+  enquiry: (slug: string, body: { name: string; email: string; phone?: string; subject?: string; message: string }) =>
+    apiFetch<{ id: string; status: string }>(`/api/v1/public/b/${encodeURIComponent(slug)}/enquiry`, json("POST", body)),
 };

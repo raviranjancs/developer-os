@@ -58,6 +58,9 @@ const navGroups: NavGroup[] = [
     { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/dashboard/audit-logs", label: "Audit Logs", icon: ScrollText },
   ]},
+  { label: "Business", items: [
+    { href: "/dashboard/business", label: "Create Business Portfolio", icon: Briefcase },
+  ]},
   { label: "Coming soon", items: [
     { href: "/dashboard/billing", label: "Growth", icon: TrendingUp, badge: "Soon", soon: true },
     { href: "/dashboard/billing", label: "Customers", icon: Users, badge: "Soon", soon: true },

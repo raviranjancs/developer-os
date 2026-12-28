@@ -109,6 +109,11 @@ function InboxCard({
           >
             {formatDateTime(item.createdAt)}
           </time>
+          {item.source === "BUSINESS" && (
+            <span className="inline-flex items-center rounded-full bg-[#2563EB] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
+              Business enquiry
+            </span>
+          )}
           {item.spam && (
             <span className="inline-flex items-center gap-1 rounded-full border border-danger/40 bg-danger/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-danger">
               <ShieldAlert size={10} aria-hidden /> Flagged as spam

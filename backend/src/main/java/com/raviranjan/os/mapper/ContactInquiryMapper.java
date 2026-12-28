@@ -18,6 +18,7 @@ public class ContactInquiryMapper {
         res.setName(entity.getName());
         res.setEmail(entity.getEmail());
         res.setCompany(entity.getCompany());
+        res.setSource(entity.getSource());
         res.setSubject(entity.getSubject());
         res.setMessage(entity.getMessage());
         res.setStatus(entity.getStatus());

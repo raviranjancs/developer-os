@@ -149,6 +149,7 @@ public class SecurityConfig {
                 // Phase 4 public portfolio engine: published snapshots,
                 // sitemap usernames and per-user contact intake only.
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll();
+                auth.requestMatchers(HttpMethod.POST, "/api/v1/public/b/*/enquiry").permitAll();
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/public/u/*/contact",
                         "/api/v1/public/u/*/*/contact").permitAll();
                 // Phase 13 public "Ask AI" chat: published snapshots only,
