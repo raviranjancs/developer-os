@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex items-baseline gap-2" aria-label="Shilp home">
-      <span className="flex h-7 w-7 translate-y-1 items-center justify-center rounded bg-ink text-bg">
+      <span className="flex h-8 w-8 translate-y-1 items-center justify-center rounded-lg bg-ink text-bg shadow-card">
         <Hammer size={15} aria-hidden />
       </span>
       <span className="font-serif text-2xl leading-none tracking-tight">Shilp</span>
@@ -20,7 +20,7 @@ export function Logo({ href = "/" }: { href?: string }) {
 export function SiteHeader() {
   const { user, loading } = useAuth();
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/85 shadow-sm backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
         <div className="flex items-center gap-2.5">
@@ -85,7 +85,7 @@ export function Alert({ kind, children }: { kind: "error" | "success"; children:
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className={`flex items-start gap-2.5 rounded border px-3.5 py-3 text-sm leading-relaxed ${
+      className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm leading-relaxed shadow-sm ${
         kind === "error"
           ? "border-danger/40 bg-danger/10 text-danger"
           : "border-success/40 bg-success/10 text-success"
@@ -149,7 +149,7 @@ export function PageHeading({
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight">{title}</h1>
+        <h1 className="mt-2 font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1>
         {description && <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{description}</p>}
       </div>
       {action}

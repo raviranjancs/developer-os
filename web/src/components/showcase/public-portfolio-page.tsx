@@ -135,9 +135,9 @@ export async function PublicPortfolioPage({
   ] as const;
 
   return (
-    <div className="dark min-h-screen bg-[#0a0a12] font-sans text-slate-200">
+    <div className="dark min-h-screen bg-admin-canvas font-sans text-slate-200">
       {/* Legacy public-panel sticky nav */}
-      <header className="sticky top-0 z-40 border-b border-[#232938] bg-[#0a0a12]/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-admin-line bg-admin-canvas/85 shadow-card backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <a href="#overview" className="flex items-center gap-2.5" aria-label={`${name} home`}>
             <span
@@ -168,7 +168,7 @@ export async function PublicPortfolioPage({
           </div>
         </div>
         {/* Legacy status strip */}
-        <div className="border-t border-[#232938] bg-[#0f0f1a]">
+        <div className="border-t border-admin-line bg-admin-panel">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-slate-400 sm:px-6">
             <span className="flex items-center gap-2">
               <span className="relative flex h-2 w-2" aria-hidden>
@@ -189,7 +189,7 @@ export async function PublicPortfolioPage({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14"
+        className="mx-auto w-full max-w-6xl animate-fade-up px-4 pb-20 pt-10 sm:px-6 sm:pt-14"
       >
         <script
           type="application/ld+json"
@@ -204,7 +204,7 @@ export async function PublicPortfolioPage({
         </div>
       </main>
 
-      <footer className="border-t border-[#232938]">
+      <footer className="border-t border-admin-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-slate-500 sm:px-6">
           <span>
             {name} · <span className="font-mono">/u/{data.username}</span>

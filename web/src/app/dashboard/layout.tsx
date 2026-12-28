@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
   BarChart3,
@@ -46,6 +46,7 @@ import { NotificationBell } from "@/components/notifications";
 import { AskAi } from "@/components/showcase/ask-ai";
 import { Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
+import { activeNavHref } from "@/lib/nav-active";
 
 interface NavItem {
   href: string;
@@ -149,21 +150,29 @@ const navGroups: NavGroup[] = [
   },
 ];
 
-function breadcrumbFor(pathname: string): string {
+function breadcrumbFor(activeHref: string | null, pathname: string): string {
   for (const group of navGroups) {
     for (const item of group.items) {
-      const path = item.href.split(/[?#]/)[0];
-      if (path !== "/dashboard" && pathname.startsWith(path)) return item.label;
+      if (item.href === activeHref) return item.label;
     }
   }
   if (pathname === "/dashboard/education") return "Internships & Career";
+  if (pathname === "/super-admin") return "Super Admin";
   return "Dashboard";
 }
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [pathname, searchParams]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
@@ -205,10 +214,18 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const isActive = (href: string) => {
-    const path = href.split(/[?#]/)[0];
-    return path === "/dashboard" ? pathname === path : pathname.startsWith(path);
-  };
+  // Phase 16: exactly one active item — query/hash aware matching
+  // (see lib/nav-active.ts). Old prefix matching lit up 4-5 items.
+  const allHrefs = [
+    ...navGroups.flatMap((g) => g.items.map((i) => i.href)),
+    ...(isSuperAdmin(user.roles) ? ["/super-admin"] : []),
+  ];
+  const activeHref = activeNavHref(allHrefs, {
+    pathname,
+    search: searchParams.toString() ? `?${searchParams.toString()}` : "",
+    hash,
+  });
+  const isActive = (href: string) => href === activeHref;
 
   const groups: NavGroup[] = isSuperAdmin(user.roles)
     ? [
@@ -257,11 +274,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       {/* Navigation tree — legacy groups / items / order */}
       <nav
         aria-label="Dashboard"
-        className="flex-1 space-y-5 overflow-y-auto px-2 py-3 text-xs"
+        className="flex-1 space-y-6 overflow-y-auto px-2.5 py-4 text-[13px]"
       >
         {groups.map((group) => (
           <div key={group.label}>
-            <span className="mb-1 block px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span className="mb-1.5 block px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
               {group.label}
             </span>
             <div className="space-y-0.5">
@@ -272,14 +289,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     key={`${item.label}-${item.href}`}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 font-medium transition-colors ${
+                    className={`group relative flex w-full items-center justify-between rounded-xl px-3 py-2 font-medium transition duration-150 ${
                       active
-                        ? "border border-indigo-500/30 bg-indigo-500/10 text-indigo-400"
-                        : "border border-transparent text-slate-400 hover:bg-[#161924] hover:text-slate-100"
+                        ? "border border-indigo-400/40 bg-indigo-500/15 text-indigo-200 shadow-glow"
+                        : "border border-transparent text-slate-400 hover:translate-x-0.5 hover:border-admin-line hover:bg-admin-hover hover:text-slate-100"
                     }`}
                   >
                     <span className="flex items-center space-x-2.5">
-                      <item.icon size={16} aria-hidden className={item.iconClassName} />
+                      {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-indigo-400" />}
+                      <item.icon size={17} aria-hidden className={item.iconClassName} />
                       <span>{item.label}</span>
                     </span>
                     {item.badge && (
@@ -366,7 +384,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const iconRail = (
     <nav
       aria-label="Modules"
-      className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center border-r border-[#232938] bg-[#0a0a12] py-3 lg:flex"
+      className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center border-r border-admin-line bg-admin-canvas shadow-raised py-3 lg:flex"
     >
       <Link
         href="/dashboard"
@@ -417,20 +435,20 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const actionRail = (
     <div
       aria-label="Quick actions"
-      className="sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-l border-[#232938] bg-[#0a0a12] py-3 lg:flex"
+      className="sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-l border-admin-line bg-admin-canvas shadow-raised py-3 lg:flex"
     >
       <NotificationBell rail />
       <AskAi username={user.username} ownerName={user.username} rail />
       <Link href={`/u/${user.username}`} title="Open public page" aria-label="Open public page" className={railButton}>
         <Globe size={20} aria-hidden />
       </Link>
-      <Link href="/dashboard/settings" title="Site Settings" aria-label="Site Settings" className={railButton}>
+      <Link href="/dashboard/settings" title="Site Settings" aria-label="Site Settings" aria-current={pathname === "/dashboard/settings" ? "page" : undefined} className={`${railButton} ${pathname === "/dashboard/settings" ? "bg-indigo-500/15 text-indigo-300 shadow-glow" : ""}`}>
         <Settings size={20} aria-hidden />
       </Link>
-      <Link href="/dashboard/account" title="Account" aria-label="Account" className={railButton}>
+      <Link href="/dashboard/account" title="Account" aria-label="Account" aria-current={pathname === "/dashboard/account" ? "page" : undefined} className={`${railButton} ${pathname === "/dashboard/account" ? "bg-indigo-500/15 text-indigo-300 shadow-glow" : ""}`}>
         <CircleUserRound size={20} aria-hidden />
       </Link>
-      <Link href="/dashboard/billing" title="Premium" aria-label="Premium plans" className={`${railButton} text-amber-400 hover:text-amber-300`}>
+      <Link href="/dashboard/billing" title="Premium" aria-label="Premium plans" aria-current={pathname === "/dashboard/billing" ? "page" : undefined} className={`${railButton} text-amber-400 hover:text-amber-300 ${pathname === "/dashboard/billing" ? "bg-amber-400/15 shadow-glow" : ""}`}>
         <Crown size={20} aria-hidden />
       </Link>
       <div className="mt-auto flex flex-col items-center gap-1">
@@ -502,7 +520,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
       {/* Sidebar: drawer on mobile, fixed on desktop (legacy) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 h-full w-64 shrink-0 border-r border-[#232938] bg-[#0f0f1a] transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 h-full w-64 shrink-0 border-r border-admin-line bg-admin-panel shadow-raised transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -511,7 +529,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top header — legacy breadcrumb bar, no extra product chrome */}
-        <header className="sticky top-0 z-10 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-[#232938] bg-[#0f0f1a]/80 px-3 py-2 backdrop-blur sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-10 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-admin-line bg-admin-panel/85 px-3 py-2 shadow-card backdrop-blur-xl sm:px-6 lg:px-8">
           <div className="flex items-center space-x-2 text-xs text-slate-400">
             <button
               type="button"
@@ -524,7 +542,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <span className="hidden sm:inline">Shilp</span>
             <ChevronRight size={12} aria-hidden className="hidden text-slate-600 sm:inline" />
             <span className="font-medium capitalize text-slate-100">
-              {breadcrumbFor(pathname)}
+              {breadcrumbFor(activeHref, pathname)}
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -544,7 +562,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 p-3 pb-16 sm:p-6 lg:p-8"
+          className="mx-auto w-full max-w-7xl flex-1 animate-fade-up p-3 pb-16 sm:p-6 lg:p-8"
         >
           {children}
         </main>
@@ -553,5 +571,19 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       {actionRail}
       {mobileBar}
     </div>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="admin-shell flex min-h-screen items-center justify-center px-5">
+          <Spinner label="Loading your dashboard…" />
+        </main>
+      }
+    >
+      <DashboardLayoutInner>{children}</DashboardLayoutInner>
+    </Suspense>
   );
 }

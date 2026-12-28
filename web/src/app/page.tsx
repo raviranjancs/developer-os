@@ -12,9 +12,9 @@ export default function LandingPage() {
     <>
       <SiteHeader />
       <main id="main-content" tabIndex={-1}>
-        <section className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 pb-24 pt-20 text-center sm:pt-28">
+        <section className="mx-auto flex w-full max-w-4xl animate-fade-up flex-col items-center px-5 pb-20 pt-20 text-center sm:pt-28">
           <p className="eyebrow">Shilp</p>
-          <h1 className="mt-4 font-heading text-4xl font-bold tracking-tight sm:text-5xl">
+          <h1 className="mt-5 font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
             Your developer portfolio, under your username.
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted">
@@ -33,9 +33,9 @@ export default function LandingPage() {
         </section>
         <section
           aria-label="Pricing"
-          className="mx-auto grid w-full max-w-3xl gap-4 px-5 pb-24 sm:grid-cols-2"
+          className="mx-auto grid w-full max-w-4xl gap-5 px-5 pb-24 sm:grid-cols-2"
         >
-          <div className="rounded-2xl border border-line bg-surface p-6 text-left">
+          <div className="card p-7 text-left">
             <h2 className="font-heading text-lg font-semibold">Free</h2>
             <p className="mt-1 text-3xl font-bold">
               ₹0<span className="text-sm font-normal text-muted"> / forever</span>
@@ -50,7 +50,7 @@ export default function LandingPage() {
               Start free
             </Link>
           </div>
-          <div className="rounded-2xl border border-amber-400/40 bg-surface p-6 text-left">
+          <div className="card relative border-amber-400/50 p-7 text-left ring-1 ring-amber-400/30">
             <h2 className="font-heading text-lg font-semibold">Premium</h2>
             <p className="mt-1 text-3xl font-bold">
               ₹199<span className="text-sm font-normal text-muted"> / month</span>

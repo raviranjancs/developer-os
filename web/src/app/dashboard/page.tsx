@@ -176,7 +176,7 @@ export default function DashboardOverview() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#232938] pb-4 md:flex-row md:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-admin-line pb-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-100">
             Platform Executive Telemetry
@@ -212,7 +212,7 @@ export default function DashboardOverview() {
           <Link
             key={card.label}
             href={card.href}
-            className={`rounded-xl border border-[#232938] bg-[#161924] p-3.5 transition-all ${card.hoverClassName}`}
+            className={`rounded-2xl border border-admin-line bg-admin-card p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-raised ${card.hoverClassName}`}
           >
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>{card.label}</span>
@@ -230,7 +230,7 @@ export default function DashboardOverview() {
 
       <PublishControls />
 
-      <section className="rounded-xl border border-[#232938] bg-[#161924] p-5" aria-label="Contact inbox">
+      <section className="card p-6" aria-label="Contact inbox">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Mail size={18} aria-hidden className="text-rose-400" />
