@@ -515,7 +515,8 @@ public class MeModulesService {
         return new MeIntegrationDto(a.getId(),
                 a.getProvider() != null ? a.getProvider().name() : null,
                 a.getAccountIdentifier(), a.isEnabled(),
-                IntegrationProfileUrls.profileUrl(a.getProvider(), a.getAccountIdentifier()));
+                IntegrationProfileUrls.profileUrl(a.getProvider(), a.getAccountIdentifier()),
+                a.getLastSyncAt());
     }
 
     // ------------------------------------------------------------------

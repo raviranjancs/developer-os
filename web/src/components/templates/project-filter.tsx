@@ -43,7 +43,7 @@ export function ProjectFilter({ projects }: { projects: PublicProject[] }) {
     );
   } else {
     body = (
-      <div key={tab} className="grid animate-fade-up gap-4 sm:grid-cols-2">
+      <div key={tab} className="grid animate-fade-up gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {visible.map((project) => (
           <div
             key={`${project.title}-${project.displayOrder}`}

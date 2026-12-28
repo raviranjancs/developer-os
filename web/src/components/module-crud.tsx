@@ -572,6 +572,7 @@ function ProviderCard({
   const [error, setError] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [localLastSyncAt, setLocalLastSyncAt] = useState<string | null>(null);
 
   // Keep the form in step with the saved row after load/save/remove.
   useEffect(() => {
@@ -581,7 +582,7 @@ function ProviderCard({
 
   const Icon = meta.icon;
   const inputId = `integration-${meta.provider.toLowerCase()}`;
-  const lastSync = formatSync(saved?.lastSyncAt);
+  const lastSync = formatSync(localLastSyncAt ?? saved?.lastSyncAt);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -614,7 +615,7 @@ function ProviderCard({
     setNotice(null);
     try {
       const result = (await integrationsApi.sync(meta.provider)) as
-        | { message?: string; status?: string; synced?: boolean; stale?: boolean }
+        | { message?: string; status?: string; synced?: boolean; stale?: boolean; fetchedAt?: string | null }
         | null;
       const base = result?.message ?? result?.status ?? `${meta.name} sync completed.`;
       setNotice(
@@ -622,6 +623,7 @@ function ProviderCard({
           ? `${base} Re-publish from Homepage Builder to show the latest stats on your public page.`
           : base,
       );
+      if (result?.fetchedAt) setLocalLastSyncAt(result.fetchedAt);
       await onChanged();
     } catch (err) {
       // Backend reports provider outcomes in-band; HTTP errors are real failures.

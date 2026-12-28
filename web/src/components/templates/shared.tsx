@@ -343,7 +343,7 @@ export function SkillBar({ skill, barClassName = "h-1.5" }: { skill: PublicSkill
 /** Experience detail rows (Responsibilities / Technologies / Achievements). */
 export function ExperienceDetails({
   job,
-  className = "mt-3 max-w-2xl text-sm leading-relaxed text-muted",
+  className = "mt-3 max-w-prose text-sm leading-relaxed text-muted",
 }: {
   job: PublicPortfolio["experiences"][number];
   className?: string;
@@ -405,7 +405,7 @@ export function ContactSection({
           {heading ?? `Work with ${firstName}`}
         </h2>
         <p
-          className={`mt-3 max-w-xl text-sm leading-relaxed text-muted ${
+          className={`mt-3 max-w-prose text-sm leading-relaxed text-muted ${
             centered ? "mx-auto" : ""
           }`}
         >
@@ -417,7 +417,7 @@ export function ContactSection({
           )}
         </p>
       </div>
-      <div className={`mt-8 max-w-2xl ${centered ? "mx-auto" : ""} ${formClassName}`}>
+      <div className={`mt-8 max-w-3xl ${centered ? "mx-auto" : ""} ${formClassName}`}>
         {preview ? (
           <div className="rounded-xl border border-dashed border-line p-6 text-sm leading-relaxed text-muted">
             <p className="flex items-center gap-2 font-semibold text-ink">

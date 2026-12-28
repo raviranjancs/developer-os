@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -17,7 +18,8 @@ public record MeIntegrationDto(
         String provider,
         String accountIdentifier,
         boolean enabled,
-        String profileUrl
+        String profileUrl,
+        Instant lastSyncAt
 ) {
     /** Upsert body for {@code PUT /api/v1/me/integrations/{provider}}. */
     @JsonIgnoreProperties(ignoreUnknown = true)
