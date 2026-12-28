@@ -916,9 +916,10 @@ export interface Page<T> {
 }
 
 export const inboxApi = {
-  list: (page = 0, size = 20, status?: string) => {
+  list: (page = 0, size = 20, status?: string, source?: string) => {
     const params = new URLSearchParams({ page: String(page), size: String(size) });
     if (status) params.set("status", status);
+    if (source) params.set("source", source);
     return apiFetch<Page<InboxItem>>(`/api/v1/me/inbox?${params.toString()}`);
   },
   update: (id: string, body: { status?: string; notes?: string }) =>

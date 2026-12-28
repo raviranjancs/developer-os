@@ -109,9 +109,13 @@ function InboxCard({
           >
             {formatDateTime(item.createdAt)}
           </time>
-          {item.source === "BUSINESS" && (
+          {item.source === "BUSINESS" ? (
             <span className="inline-flex items-center rounded-full bg-[#2563EB] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
               Business enquiry
+            </span>
+          ) : (
+            <span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+              Portfolio contact
             </span>
           )}
           {item.spam && (
@@ -190,15 +194,18 @@ function InboxCard({
 export default function InboxPage() {
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
   const [result, setResult] = useState<Page<InboxItem> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (nextPage: number, status: string) => {
+  const load = useCallback(async (nextPage: number, status: string, source: string) => {
     setLoading(true);
     setError(null);
     try {
-      setResult(await inboxApi.list(nextPage, PAGE_SIZE, status || undefined));
+      setResult(
+        await inboxApi.list(nextPage, PAGE_SIZE, status || undefined, source || undefined),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load your inbox.");
     } finally {
@@ -207,8 +214,8 @@ export default function InboxPage() {
   }, []);
 
   useEffect(() => {
-    void load(page, filter);
-  }, [load, page, filter]);
+    void load(page, filter, sourceFilter);
+  }, [load, page, filter, sourceFilter]);
 
   const items = result?.content ?? [];
   const totalPages = result?.totalPages ?? 0;
@@ -231,9 +238,28 @@ export default function InboxPage() {
       <PageHeading
         eyebrow="Admin Panel"
         title="Contact & CRM"
-        description="Inquiries visitors send through your public Showcase land here. Triage them, keep private notes, and reply from your own email."
+        description="Portfolio contacts and business enquiries land here, labelled by source. Triage them, keep private notes, and reply from your own email."
         action={
-          <div>
+          <div className="flex flex-wrap gap-4">
+            <div>
+              <label className="label" htmlFor="inbox-source-filter">
+                Filter by source
+              </label>
+              <select
+                id="inbox-source-filter"
+                value={sourceFilter}
+                onChange={(e) => {
+                  setSourceFilter(e.target.value);
+                  setPage(0);
+                }}
+                className="input w-auto min-w-40"
+              >
+                <option value="">All sources</option>
+                <option value="BUSINESS">Business enquiry</option>
+                <option value="PORTFOLIO">Portfolio contact</option>
+              </select>
+            </div>
+            <div>
             <label className="label" htmlFor="inbox-filter">
               Filter by status
             </label>
@@ -253,6 +279,7 @@ export default function InboxPage() {
                 </option>
               ))}
             </select>
+            </div>
           </div>
         }
       />
@@ -260,7 +287,7 @@ export default function InboxPage() {
       {error ? (
         <div className="space-y-4">
           <Alert kind="error">{error}</Alert>
-          <button type="button" onClick={() => void load(page, filter)} className="btn-ghost">
+          <button type="button" onClick={() => void load(page, filter, sourceFilter)} className="btn-ghost">
             Try again
           </button>
         </div>
@@ -270,11 +297,11 @@ export default function InboxPage() {
         <div className="rounded-xl border border-dashed border-line px-6 py-14 text-center">
           <InboxIcon size={28} aria-hidden className="mx-auto text-faint" />
           <h2 className="mt-4 font-serif text-2xl tracking-tight">
-            {filter ? "Nothing with this status" : "No messages yet"}
+            {filter || sourceFilter ? "Nothing matching these filters" : "No messages yet"}
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">
-            {filter
-              ? "No inquiries match this filter. Try another status, or view them all."
+            {filter || sourceFilter
+              ? "No inquiries match these filters. Try another status or source, or view them all."
               : "When a visitor writes to you from your published Showcase, their message will appear here. Publish your page to start receiving inquiries."}
           </p>
         </div>
@@ -284,6 +311,7 @@ export default function InboxPage() {
             {result?.totalElements ?? items.length}{" "}
             {(result?.totalElements ?? items.length) === 1 ? "inquiry" : "inquiries"}
             {filter ? ` · ${statusLabel(filter)}` : ""}
+            {sourceFilter ? ` · ${sourceFilter === "BUSINESS" ? "Business enquiry" : "Portfolio contact"}` : ""}
             {loading ? " · refreshing…" : ""}
           </p>
           <ul className="space-y-5">

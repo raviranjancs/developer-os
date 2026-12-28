@@ -185,6 +185,10 @@ class PortfolioServiceTest {
                 .thenAnswer(inv -> inboxPage(inv.getArgument(0), null, inv.getArgument(1)));
         when(contactInquiryRepository.findByOwnerIdAndStatusAndDeletedAtIsNull(any(), any(), any(Pageable.class)))
                 .thenAnswer(inv -> inboxPage(inv.getArgument(0), inv.getArgument(1), inv.getArgument(2)));
+        when(contactInquiryRepository.findByOwnerIdAndSourceAndDeletedAtIsNull(any(), anyString(), any(Pageable.class)))
+                .thenAnswer(inv -> inboxPage(inv.getArgument(0), null, inv.getArgument(1), inv.getArgument(2)));
+        when(contactInquiryRepository.findByOwnerIdAndStatusAndSourceAndDeletedAtIsNull(any(), any(), anyString(), any(Pageable.class)))
+                .thenAnswer(inv -> inboxPage(inv.getArgument(0), inv.getArgument(1), inv.getArgument(2), inv.getArgument(3)));
         when(contactInquiryRepository.findByIdAndOwnerIdAndDeletedAtIsNull(any(), any()))
                 .thenAnswer(inv -> inquiries.stream()
                         .filter(i -> i.getId().equals(inv.getArgument(0))
@@ -423,6 +427,12 @@ class PortfolioServiceTest {
         assertEquals("Recruiter Rita", aliceInbox.getContent().get(0).name());
         assertEquals("Acme Labs", aliceInbox.getContent().get(0).company(),
                 "optional company is stored and shown in the owner inbox");
+        assertEquals("PORTFOLIO", aliceInbox.getContent().get(0).source(),
+                "inbox DTO exposes source so the UI can label Portfolio contact vs Business enquiry");
+        assertEquals(1, service.listInbox(alice.getId(), null, "portfolio", 0, 20).getTotalElements());
+        assertEquals(0, service.listInbox(alice.getId(), null, "BUSINESS", 0, 20).getTotalElements());
+        assertThrows(BadRequestException.class,
+                () -> service.listInbox(alice.getId(), null, "OTHER", 0, 20));
         assertNull(inquiries.get(0).getIpAddress(),
                 "privacy: client IP is not persisted on public inquiries");
         assertNull(inquiries.get(0).getUserAgent());
@@ -519,9 +529,14 @@ class PortfolioServiceTest {
     }
 
     private PageImpl<ContactInquiry> inboxPage(UUID ownerId, Object status, Pageable pageable) {
+        return inboxPage(ownerId, status, null, pageable);
+    }
+
+    private PageImpl<ContactInquiry> inboxPage(UUID ownerId, Object status, String source, Pageable pageable) {
         List<ContactInquiry> mine = inquiries.stream()
                 .filter(i -> i.getOwnerId().equals(ownerId))
                 .filter(i -> status == null || i.getStatus() == status)
+                .filter(i -> source == null || source.equals(i.getSource()))
                 .sorted(Comparator.comparing(ContactInquiry::getCreatedAt).reversed())
                 .toList();
         return new PageImpl<>(mine, pageable, mine.size());

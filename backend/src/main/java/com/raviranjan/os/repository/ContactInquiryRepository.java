@@ -25,6 +25,8 @@ public interface ContactInquiryRepository extends JpaRepository<ContactInquiry, 
     // Owner inbox (Phase 4): scoped by owner, newest first via Pageable sort.
     Page<ContactInquiry> findByOwnerIdAndDeletedAtIsNull(UUID ownerId, Pageable pageable);
     Page<ContactInquiry> findByOwnerIdAndStatusAndDeletedAtIsNull(UUID ownerId, InquiryStatus status, Pageable pageable);
+    Page<ContactInquiry> findByOwnerIdAndSourceAndDeletedAtIsNull(UUID ownerId, String source, Pageable pageable);
+    Page<ContactInquiry> findByOwnerIdAndStatusAndSourceAndDeletedAtIsNull(UUID ownerId, InquiryStatus status, String source, Pageable pageable);
     Optional<ContactInquiry> findByIdAndOwnerIdAndDeletedAtIsNull(UUID id, UUID ownerId);
     long countByOwnerIdAndMessageHashAndDeletedAtIsNull(UUID ownerId, String messageHash);
 }

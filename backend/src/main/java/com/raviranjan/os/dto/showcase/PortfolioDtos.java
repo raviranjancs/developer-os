@@ -96,6 +96,8 @@ public final class PortfolioDtos {
             String name,
             String email,
             String company,
+            /** PORTFOLIO or BUSINESS — where the message came from. */
+            String source,
             String subject,
             String message,
             String status,

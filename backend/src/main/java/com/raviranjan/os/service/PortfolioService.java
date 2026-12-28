@@ -570,13 +570,39 @@ public class PortfolioService {
 
     @Transactional(readOnly = true)
     public PageResponse<InboxItemDto> listInbox(UUID ownerId, InquiryStatus status, int page, int size) {
+        return listInbox(ownerId, status, null, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<InboxItemDto> listInbox(UUID ownerId, InquiryStatus status, String source,
+                                                int page, int size) {
         int safePage = Math.max(0, page);
         int safeSize = Math.min(100, Math.max(1, size));
         var pageable = PageRequest.of(safePage, safeSize, Sort.by("createdAt").descending());
-        Page<ContactInquiry> result = status == null
-                ? contactInquiryRepository.findByOwnerIdAndDeletedAtIsNull(ownerId, pageable)
-                : contactInquiryRepository.findByOwnerIdAndStatusAndDeletedAtIsNull(ownerId, status, pageable);
+        String normalizedSource = normalizeInboxSource(source);
+        Page<ContactInquiry> result;
+        if (status == null && normalizedSource == null) {
+            result = contactInquiryRepository.findByOwnerIdAndDeletedAtIsNull(ownerId, pageable);
+        } else if (normalizedSource == null) {
+            result = contactInquiryRepository.findByOwnerIdAndStatusAndDeletedAtIsNull(ownerId, status, pageable);
+        } else if (status == null) {
+            result = contactInquiryRepository.findByOwnerIdAndSourceAndDeletedAtIsNull(
+                    ownerId, normalizedSource, pageable);
+        } else {
+            result = contactInquiryRepository.findByOwnerIdAndStatusAndSourceAndDeletedAtIsNull(
+                    ownerId, status, normalizedSource, pageable);
+        }
         return PageResponse.from(result.map(this::toInboxItem));
+    }
+
+    /** Only PORTFOLIO / BUSINESS are real sources; anything else is a client error. */
+    static String normalizeInboxSource(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String value = raw.trim().toUpperCase(Locale.ROOT);
+        if (!value.equals("PORTFOLIO") && !value.equals("BUSINESS")) {
+            throw new BadRequestException("Unknown source '" + raw + "'. Use PORTFOLIO or BUSINESS.");
+        }
+        return value;
     }
 
     public InboxItemDto updateInboxItem(UUID ownerId, UUID inquiryId, InboxStatusUpdateRequest request) {
@@ -761,7 +787,7 @@ public class PortfolioService {
     private InboxItemDto toInboxItem(ContactInquiry inquiry) {
         return new InboxItemDto(
                 inquiry.getId(), inquiry.getName(), inquiry.getEmail(), inquiry.getCompany(),
-                inquiry.getSubject(), inquiry.getMessage(),
+                inquiry.getSource(), inquiry.getSubject(), inquiry.getMessage(),
                 inquiry.getStatus() != null ? inquiry.getStatus().name() : null,
                 inquiry.getNotes(), inquiry.isSpam(), inquiry.getModerationStatus(),
                 inquiry.getCreatedAt(), inquiry.getUpdatedAt());
