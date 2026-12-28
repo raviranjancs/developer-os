@@ -169,7 +169,7 @@ public class SearchService {
         String pattern = "%" + escapeLike(query) + "%";
         String prefix = escapeLike(query) + "%";
         return switch (type) {
-            case PEOPLE -> people(pattern, prefix, query, pageable);
+            case PEOPLE -> people(viewerId, pattern, prefix, query, pageable);
             case ORGANIZATIONS -> organizations(pattern, prefix, query, pageable);
             case PROJECTS -> projects(pattern, prefix, query, pageable);
             case POSTS -> posts(viewerId, pattern, prefix, query, pageable);
@@ -178,9 +178,9 @@ public class SearchService {
         };
     }
 
-    private Page<Ranked> people(String pattern, String prefix, String query,
+    private Page<Ranked> people(UUID viewerId, String pattern, String prefix, String query,
                                 PageRequest pageable) {
-        Page<User> page = users.searchPublicPeople(pattern, prefix, query,
+        Page<User> page = users.searchPublicPeople(viewerId, pattern, prefix, query,
                 UserStatus.ACTIVE, ProfileVisibility.PUBLIC,
                 ProfileVisibility.PRIVATE, pageable);
         Map<UUID, Profile> profileByOwner = new HashMap<>();
@@ -253,7 +253,7 @@ public class SearchService {
             return new Ranked(rank, new SearchResultDto("POSTS", p.getId(),
                     truncate(body.isBlank() ? "Post" : body, 120),
                     author == null ? null : "@" + author,
-                    truncate(body, 200), "/posts/" + p.getId(),
+                    truncate(body, 200), "/p/" + p.getId(),
                     httpOnly(p.getImageUrl()), p.getCreatedAt()));
         });
     }

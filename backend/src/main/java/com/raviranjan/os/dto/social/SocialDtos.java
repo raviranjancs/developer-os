@@ -51,4 +51,20 @@ public final class SocialDtos {
     public record InterestsRequest(List<String> slugs) {}
     /** Cursor page: nextCursor null = no more pages. */
     public record FeedDto(String tab, List<PostDto> items, String nextCursor) {}
+
+    // ---- Phase C: suggested people ----
+    public record SuggestedPersonDto(String username, String displayName, String avatarUrl,
+        String reason, List<String> sharedInterests, long followerCount) {}
+
+    // ---- Phase D: block / mute / report / moderation ----
+    public record BlockStateDto(String username, boolean blocked) {}
+    public record MuteStateDto(String username, boolean muted) {}
+    public record ReportRequest(String targetType, UUID targetId, String username,
+        String reason, String details) {}
+    public record ReportDto(UUID id, String targetType, UUID targetId,
+        String reportedUsername, String reporterUsername, String reason,
+        String details, String preview, String status, String action,
+        Instant createdAt) {}
+    public record ModerationActionRequest(String action) {}
+    public record DeleteAccountRequest(String password, String confirmUsername) {}
 }

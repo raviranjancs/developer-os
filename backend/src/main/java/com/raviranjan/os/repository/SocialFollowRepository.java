@@ -8,4 +8,6 @@ public interface SocialFollowRepository extends JpaRepository<SocialFollow,Socia
  java.util.List<SocialFollow> findById_FollowerIdOrderByCreatedAtDesc(UUID followerId);
  long countById_FolloweeId(UUID followeeId);
  long countById_FollowerId(UUID followerId);
+ void deleteById_FollowerId(UUID followerId);
+ void deleteById_FolloweeId(UUID followeeId);
 }

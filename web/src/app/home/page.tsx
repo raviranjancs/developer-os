@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { socialApi, type FeedTab, type SocialPost } from "@/lib/social";
-import { PostList, SocialShell } from "@/components/social";
+import { PostList, SocialShell, SuggestedPeople } from "@/components/social";
 import { InterestPicker } from "@/components/interests";
 
 const TABS: { id: FeedTab; label: string }[] = [
@@ -53,6 +53,7 @@ function HomeFeed() {
           <div className="mt-4"><InterestPicker onSaved={() => load("for-you", null, false)} /></div>
         </section>
       )}
+      <SuggestedPeople/>
       <div className="mb-5 flex gap-2" role="tablist" aria-label="Feed">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id}

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { BadgeCheck, MailWarning } from "lucide-react";
 import { accountApi, authApi, meApi, type Me } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { socialSafetyApi } from "@/lib/social";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
 
 type FormState = { busy: boolean; error: string | null; notice: string | null };
@@ -26,6 +27,21 @@ export default function AccountPage() {
   const [resendState, setResendState] = useState<FormState>(idle);
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [pwState, setPwState] = useState<FormState>(idle);
+  const [del, setDel] = useState({ password: "", confirmUsername: "" });
+  const [delState, setDelState] = useState<FormState>(idle);
+
+  async function deleteAccount(e: FormEvent) {
+    e.preventDefault();
+    if (!confirm("Delete your account permanently? Your posts and comments are removed and you are signed out everywhere. This cannot be undone.")) return;
+    setDelState({ busy: true, error: null, notice: null });
+    try {
+      await socialSafetyApi.deleteAccount(del.password, del.confirmUsername.trim());
+      await logout();
+      location.assign("/");
+    } catch (err) {
+      setDelState({ busy: false, error: err instanceof Error ? err.message : "Could not delete your account.", notice: null });
+    }
+  }
 
   useEffect(() => {
     meApi
@@ -261,6 +277,23 @@ export default function AccountPage() {
           </Field>
           <button type="submit" className="btn-primary" disabled={pwState.busy}>
             {pwState.busy ? "Changing…" : "Change password"}
+          </button>
+        </form>
+      </section>
+
+      <section aria-label="Delete account">
+        <h2 className="font-serif text-2xl tracking-tight text-danger">Delete account</h2>
+        <p className="mt-1 text-sm text-muted">Permanent. Your posts and comments are removed, your profile stops being public, and all sessions are signed out. Your username stays reserved so no one can impersonate you.</p>
+        <form onSubmit={deleteAccount} className="card mt-4 space-y-4 border-danger/40 p-5 sm:p-6">
+          {delState.error && <Alert kind="error">{delState.error}</Alert>}
+          <Field label="Current password" htmlFor="deletePassword">
+            <input id="deletePassword" type="password" autoComplete="current-password" required value={del.password} onChange={(e) => setDel((s) => ({ ...s, password: e.target.value }))} className="input" placeholder="••••••••" />
+          </Field>
+          <Field label={`Type your username (${me?.username ?? ""}) to confirm`} htmlFor="deleteConfirmUsername">
+            <input id="deleteConfirmUsername" required value={del.confirmUsername} onChange={(e) => setDel((s) => ({ ...s, confirmUsername: e.target.value }))} className="input" placeholder={me?.username ?? ""} />
+          </Field>
+          <button type="submit" className="btn-primary !bg-danger" disabled={delState.busy || !me || del.confirmUsername.trim() !== me.username}>
+            {delState.busy ? "Deleting…" : "Delete my account"}
           </button>
         </form>
       </section>

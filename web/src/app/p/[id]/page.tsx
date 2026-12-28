@@ -2,7 +2,7 @@
 import { use, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { socialApi, type SocialComment, type SocialPost } from "@/lib/social";
-import { PostCard, SocialShell } from "@/components/social";
+import { PostCard, SafetyMenu, SocialShell } from "@/components/social";
 export default function PostPage({params}:{params:Promise<{id:string}>}){
  const {id}=use(params);const {user}=useAuth();const [post,setPost]=useState<SocialPost|null>(null);
  const [comments,setComments]=useState<SocialComment[]>([]);const [commentsLoaded,setCommentsLoaded]=useState(false);const [body,setBody]=useState("");const [err,setErr]=useState("");
@@ -13,7 +13,7 @@ export default function PostPage({params}:{params:Promise<{id:string}>}){
  return <SocialShell><PostCard post={post} commentCountOverride={commentsLoaded?comments.length:undefined}/>
  <section className="panel mt-4"><h2 className="h-card mb-4">Comments ({comments.length})</h2>
  <div className="space-y-4">{comments.map(c=><div key={c.id} className="border-b border-line pb-3">
-  <p className="text-sm"><b className="text-ink">{c.author.displayName||c.author.username}</b> <span className="text-muted">@{c.author.username}</span></p>
+  <p className="text-sm"><b className="text-ink">{c.author.displayName||c.author.username}</b> <span className="text-muted">@{c.author.username}</span>{user&&user.username!==c.author.username&&<span className="float-right"><SafetyMenu username={c.author.username} targetType="COMMENT" targetId={c.id} onHidden={()=>setComments(x=>x.filter(y=>y.author.username!==c.author.username))}/></span>}</p>
   <p className="mt-1 whitespace-pre-wrap break-words text-[15px] text-ink">{c.body}</p>
   {user?.username===c.author.username&&<div className="mt-2 flex gap-2">
    <button className="btn-ghost !min-h-9" onClick={async()=>{const b=prompt("Edit comment",c.body);if(b==null)return;const u=await socialApi.editComment(c.id,b);setComments(x=>x.map(y=>y.id===c.id?u:y))}}>Edit</button>

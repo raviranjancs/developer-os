@@ -124,6 +124,15 @@ public class OwnerNotificationService {
     public Notification notifyOwner(UUID ownerId, String title, String message,
                                     String level, String priority, String type,
                                     String actionUrl) {
+        return notifyOwner(ownerId, null, title, message, level, priority, type,
+                null, null, actionUrl);
+    }
+
+    /** Social Phase C: actor + related entity recorded on the row. */
+    public Notification notifyOwner(UUID ownerId, UUID actorId, String title,
+                                    String message, String level, String priority,
+                                    String type, String relatedEntityType,
+                                    String relatedEntityId, String actionUrl) {
         com.raviranjan.os.domain.enums.NotificationCategory category =
                 com.raviranjan.os.domain.enums.NotificationCategory.fromType(type);
         NotificationPreferenceService.Effective preference = preferenceService != null
@@ -139,6 +148,9 @@ public class OwnerNotificationService {
             notification.setLevel(level != null ? level : "INFO");
             notification.setPriority(priority != null ? priority : "MEDIUM");
             notification.setType(type != null ? type : "SYSTEM");
+            notification.setActorId(actorId);
+            notification.setRelatedEntityType(truncate(relatedEntityType, 100));
+            notification.setRelatedEntityId(truncate(relatedEntityId, 100));
             notification.setActionUrl(truncate(actionUrl, 500));
             notification.setRead(false);
             saved = notificationRepository.save(notification);
