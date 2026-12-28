@@ -19,7 +19,12 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import { meApi, type Me, type Profile } from "@/lib/api";
+import {
+  aiApi, billingApi, meApi, organizationsApi, portfolioApi, projectsApi,
+  type AiUsage, type BillingOverview, type Me, type Organization,
+  type PortfolioStatus, type Profile, type Project,
+} from "@/lib/api";
+import { socialApi, type SocialPost } from "@/lib/social";
 import { Alert, Spinner } from "@/components/ui";
 import { PublishControls } from "@/components/publish-controls";
 
@@ -47,6 +52,12 @@ export default function DashboardOverview() {
   const [me, setMe] = useState<Me | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<PortfolioStatus | null>(null);
+  const [posts, setPosts] = useState<SocialPost[] | null>(null);
+  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [orgs, setOrgs] = useState<Organization[] | null>(null);
+  const [billing, setBilling] = useState<BillingOverview | null>(null);
+  const [ai, setAi] = useState<AiUsage | null>(null);
 
   useEffect(() => {
     meApi.getProfile().then(setProfile).catch(() => setProfile(null));
@@ -56,6 +67,14 @@ export default function DashboardOverview() {
       .catch((e: unknown) =>
         setError(e instanceof Error ? e.message : "Could not load your account."),
       );
+    // Overview widgets: each loads independently from its real API;
+    // a failed widget shows "unavailable", never invented numbers.
+    portfolioApi.status().then(setStatus).catch(() => setStatus(null));
+    socialApi.myPosts().then(setPosts).catch(() => setPosts(null));
+    projectsApi.list().then((l) => setProjects(Array.isArray(l) ? l : [])).catch(() => setProjects(null));
+    organizationsApi.list().then((l) => setOrgs(Array.isArray(l) ? l : [])).catch(() => setOrgs(null));
+    billingApi.get().then(setBilling).catch(() => setBilling(null));
+    aiApi.usage().then(setAi).catch(() => setAi(null));
   }, []);
 
   if (error) return <Alert kind="error">{error}</Alert>;
@@ -181,7 +200,7 @@ export default function DashboardOverview() {
       <div className="flex flex-col justify-between gap-4 border-b border-admin-line pb-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-ink">
-            Overview
+            Welcome back{profile?.fullName ? `, ${profile.fullName.split(" ")[0]}` : ""}
           </h1>
           <p className="mt-0.5 text-xs text-muted">
             Aggregated metrics from your CMS content. Public page:{" "}
@@ -207,6 +226,105 @@ export default function DashboardOverview() {
           </div>
         </div>
       )}
+
+
+      {/* VEYRA Phase 3 overview widgets — real backend data only */}
+      <section aria-label="Quick actions" className="flex flex-wrap gap-2">
+        {[
+          ["/social/create", "Create post"],
+          ["/dashboard/showcase#projects", "Add project"],
+          ["/dashboard/resume", "Resume Studio"],
+          ["/dashboard/organizations", "Organizations"],
+          ["/dashboard/live-preview", "Live Preview"],
+          ["/dashboard/inbox", "Open inbox"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href}
+            className="rounded-lg border border-line bg-raised px-3 py-2 text-sm font-medium text-ink transition hover:border-accent/40">
+            {label}</Link>
+        ))}
+      </section>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section className="card p-5" aria-label="Publication status">
+          <h2 className="text-sm font-semibold text-ink">Publication</h2>
+          {status ? <>
+            <p className="mt-2 text-sm text-muted">
+              {status.status === "PUBLISHED"
+                ? <>Live at <Link href={`/u/${me.username}`} className="font-mono text-accent">/u/{me.username}</Link>
+                    {status.publishedAt ? <> since {new Date(status.publishedAt).toLocaleDateString()}</> : null}</>
+                : "Not published yet — your page is still a draft."}
+            </p>
+            <Link href="/dashboard/preview" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">
+              Homepage Builder →</Link>
+          </> : <p className="mt-2 text-sm text-faint">Publication status unavailable.</p>}
+        </section>
+
+        <section className="card p-5" aria-label="Recent posts">
+          <h2 className="text-sm font-semibold text-ink">Recent posts</h2>
+          {posts === null ? <p className="mt-2 text-sm text-faint">Posts unavailable.</p>
+            : posts.length === 0 ? <p className="mt-2 text-sm text-muted">No posts yet.{" "}
+                <Link href="/social/create" className="font-medium text-accent hover:underline">Create your first post</Link></p>
+            : <ul className="mt-2 space-y-2 text-sm">
+                {posts.slice(0, 3).map((post) => (
+                  <li key={String(post.id)} className="truncate text-muted">
+                    <Link href={`/p/${post.id}`} className="hover:text-ink hover:underline">
+                      {post.body?.trim() || post.codeBody?.trim() || post.linkUrl || `${post.type} post`}</Link>
+                    <span className="text-faint"> · {post.likeCount} likes · {post.commentCount} comments</span>
+                  </li>))}
+              </ul>}
+        </section>
+
+        <section className="card p-5" aria-label="Recent projects">
+          <h2 className="text-sm font-semibold text-ink">Recent projects</h2>
+          {projects === null ? <p className="mt-2 text-sm text-faint">Projects unavailable.</p>
+            : projects.length === 0 ? <p className="mt-2 text-sm text-muted">No projects yet.{" "}
+                <Link href="/dashboard/showcase#projects" className="font-medium text-accent hover:underline">Add a project</Link></p>
+            : <ul className="mt-2 space-y-2 text-sm">
+                {projects.slice(0, 3).map((project) => (
+                  <li key={String(project.id ?? project.title)} className="truncate text-muted">
+                    <Link href="/dashboard/showcase#projects" className="hover:text-ink hover:underline">{project.title}</Link>
+                    {project.category ? <span className="text-faint"> · {project.category}</span> : null}
+                  </li>))}
+              </ul>}
+        </section>
+
+        <section className="card p-5" aria-label="Organizations">
+          <h2 className="text-sm font-semibold text-ink">Organizations</h2>
+          {orgs === null ? <p className="mt-2 text-sm text-faint">Organizations unavailable.</p>
+            : orgs.length === 0 ? <p className="mt-2 text-sm text-muted">You do not belong to any organization yet.{" "}
+                <Link href="/dashboard/organizations" className="font-medium text-accent hover:underline">Create one</Link></p>
+            : <ul className="mt-2 space-y-2 text-sm">
+                {orgs.slice(0, 3).map((org) => (
+                  <li key={org.id} className="truncate text-muted">
+                    <Link href="/dashboard/organizations" className="hover:text-ink hover:underline">{org.name}</Link>
+                    <span className="text-faint"> · {org.myRole.toLowerCase()} · {org.memberCount} {org.memberCount === 1 ? "member" : "members"}</span>
+                  </li>))}
+              </ul>}
+        </section>
+
+        <section className="card p-5" aria-label="Subscription">
+          <h2 className="text-sm font-semibold text-ink">Subscription</h2>
+          {billing === null ? <p className="mt-2 text-sm text-faint">Subscription status unavailable.</p>
+            : <p className="mt-2 text-sm text-muted">
+                {billing.subscription
+                  ? <>{billing.subscription.planKey} · {billing.subscription.status}
+                      {billing.subscription.currentPeriodEnd
+                        ? <> · until {new Date(billing.subscription.currentPeriodEnd).toLocaleDateString()}</> : null}</>
+                  : "Free plan — no active subscription."}
+                {" "}<Link href="/dashboard/billing" className="font-medium text-accent hover:underline">Manage</Link>
+              </p>}
+        </section>
+
+        <section className="card p-5" aria-label="AI usage">
+          <h2 className="text-sm font-semibold text-ink">AI usage</h2>
+          {ai === null ? <p className="mt-2 text-sm text-faint">AI usage unavailable.</p>
+            : <p className="mt-2 text-sm text-muted">
+                {ai.usedThisMonth} / {ai.limitThisMonth} generations this month ({ai.plan} plan)
+                {ai.byokConfigured ? " · your own key connected" : ai.configured ? "" : " · no AI key configured yet"}
+                {" "}<Link href="/dashboard/ai-config" className="font-medium text-accent hover:underline">Configure</Link>
+              </p>}
+        </section>
+      </div>
 
       {/* Stat cards grid — legacy admin dashboard */}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4 xl:grid-cols-6">
