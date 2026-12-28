@@ -59,16 +59,31 @@ function toDraft(item: Entity | null, fields: FieldDef[]): Draft {
   return draft;
 }
 
-function toBody(draft: Draft, fields: FieldDef[]): Record<string, unknown> {
+function toBody(
+  draft: Draft,
+  fields: FieldDef[],
+  existing?: Entity | null,
+): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   for (const f of fields) {
     const v = draft[f.key];
     if (f.type === "checkbox") body[f.key] = Boolean(v);
     else if (f.type === "number" || f.valueType === "number")
-      body[f.key] = v === "" ? "" : Number(v);
-    else body[f.key] = typeof v === "string" ? v.trim() : v;
+      body[f.key] = v === "" ? null : Number(v);
+    else {
+      const text = typeof v === "string" ? v.trim() : v;
+      // Explicit null clears the field server-side (full-replacement PUT);
+      // omitting it would silently keep the old value.
+      body[f.key] = text === "" ? null : text;
+    }
   }
-  return compact(body); // send only filled fields
+  if (!existing) return compact(body); // create: send only filled fields
+  // Phase 17 QA fix: PUT is full replacement, so round-trip the loaded
+  // entity under the form values — fields the form does not show
+  // (e.g. experience technologies/responsibilities, skill icon/featured)
+  // must not be wiped by an unrelated edit.
+  const { id: _id, ownerId: _ownerId, createdAt: _c, updatedAt: _u, ...rest } = existing;
+  return { ...rest, ...body };
 }
 
 function pick(item: Entity, keys: string[]): string {
@@ -131,7 +146,7 @@ export function CrudSection({
     setSaving(true);
     setError(null);
     try {
-      const body = toBody(draft, fields);
+      const body = toBody(draft, fields, editing === "new" ? null : editing);
       if (editing === "new") await api.create(body);
       else if (editing?.id !== undefined) await api.update(editing.id, body);
       setEditing(null);

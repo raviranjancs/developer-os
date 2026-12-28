@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SiteFooter, SiteHeader } from "@/components/ui";
+import { PremiumCta, SiteFooter, SiteHeader } from "@/components/ui";
 
 /**
  * Landing: cloned raviranjan-os admin + public panel, multiuser.
@@ -61,9 +61,7 @@ export default function LandingPage() {
               <li>Growth, Customers &amp; Tasks modules at launch</li>
               <li>Support Shilp development</li>
             </ul>
-            <Link href="/signup" className="btn-primary mt-6 inline-block px-5 py-2.5">
-              Go Premium
-            </Link>
+            <PremiumCta />
           </div>
         </section>
       </main>

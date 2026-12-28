@@ -36,6 +36,8 @@ public interface ArticleRepository extends JpaRepository<Article, UUID>, JpaSpec
 
     // Slug is globally unique (legacy constraint), including soft-deleted rows.
     boolean existsBySlug(String slug);
+    long countByOwnerIdAndDeletedAtIsNull(UUID ownerId);
+
 
     boolean existsBySlugAndIdNot(String slug, UUID id);
 }

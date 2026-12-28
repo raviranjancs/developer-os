@@ -20,6 +20,7 @@ import com.raviranjan.os.repository.IntegrationAccountRepository;
 import com.raviranjan.os.repository.LabExperimentRepository;
 import com.raviranjan.os.repository.ProjectRepository;
 import com.raviranjan.os.repository.ResearchRepository;
+import com.raviranjan.os.repository.SiteSettingRepository;
 import com.raviranjan.os.repository.SkillRepository;
 import com.raviranjan.os.repository.SocialLinkRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,6 +64,7 @@ public class PortfolioSnapshotBuilder {
     private final ContributionStoryRepository storyRepository;
     private final IntegrationAccountRepository integrationRepository;
     private final HomepageSectionRepository homepageSectionRepository;
+    private final SiteSettingRepository siteSettingRepository;
 
     @Autowired
     public PortfolioSnapshotBuilder(ProjectRepository projectRepository,
@@ -79,7 +81,8 @@ public class PortfolioSnapshotBuilder {
                                     DsaNoteRepository dsaNoteRepository,
                                     ContributionStoryRepository storyRepository,
                                     IntegrationAccountRepository integrationRepository,
-                                    HomepageSectionRepository homepageSectionRepository) {
+                                    HomepageSectionRepository homepageSectionRepository,
+                                    SiteSettingRepository siteSettingRepository) {
         this.projectRepository = projectRepository;
         this.experienceRepository = experienceRepository;
         this.educationRepository = educationRepository;
@@ -95,6 +98,7 @@ public class PortfolioSnapshotBuilder {
         this.storyRepository = storyRepository;
         this.integrationRepository = integrationRepository;
         this.homepageSectionRepository = homepageSectionRepository;
+        this.siteSettingRepository = siteSettingRepository;
     }
 
     /** Pre-Phase-13 constructor (tests); homepage sections omitted. */
@@ -115,7 +119,7 @@ public class PortfolioSnapshotBuilder {
         this(projectRepository, experienceRepository, educationRepository, skillRepository,
                 achievementRepository, certificationRepository, socialLinkRepository,
                 articleRepository, labRepository, researchRepository, dsaProblemRepository,
-                dsaNoteRepository, storyRepository, integrationRepository, null);
+                dsaNoteRepository, storyRepository, integrationRepository, null, null);
     }
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey, Instant publishedAt) {
@@ -131,7 +135,7 @@ public class PortfolioSnapshotBuilder {
                 base.education(), base.skills(), base.achievements(), base.certifications(),
                 base.socialLinks(), base.articles(), base.labExperiments(), base.research(),
                 base.dsaProblems(), base.stories(), base.integrations(),
-                portfolioSlug, portfolioName, base.homepageSections());
+                portfolioSlug, portfolioName, base.homepageSections(), base.resume());
     }
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey,
@@ -182,8 +186,26 @@ public class PortfolioSnapshotBuilder {
                 stories(ownerId),
                 integrations(ownerId),
                 null, null,
-                homepageSections(ownerId)
+                homepageSections(ownerId),
+                resumeOverrides(ownerId)
         );
+    }
+
+    /** Phase 17: legacy resume header overrides from own site settings. */
+    private PublicPortfolioDto.Resume resumeOverrides(UUID ownerId) {
+        if (siteSettingRepository == null) return null;
+        Map<String, String> values = new java.util.HashMap<>();
+        siteSettingRepository.findByOwnerId(ownerId).forEach(setting -> {
+            String key = MeSiteService.canonicalKey(ownerId, setting.getSettingKey());
+            if (key != null && key.startsWith("resume") && setting.getSettingValue() != null
+                    && !setting.getSettingValue().isBlank()) {
+                values.put(key, setting.getSettingValue().trim());
+            }
+        });
+        if (values.isEmpty()) return null;
+        return new PublicPortfolioDto.Resume(
+                values.get("resumeFullName"), values.get("resumeHeadline"),
+                values.get("resumeSummary"));
     }
 
     private List<PublicPortfolioDto.HomepageSection> homepageSections(UUID ownerId) {

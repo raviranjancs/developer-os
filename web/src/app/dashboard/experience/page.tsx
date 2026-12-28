@@ -26,6 +26,8 @@ export default function ExperiencePage() {
           { key: "location", label: "Location", half: true, placeholder: "Bengaluru, India" },
           { key: "startDate", label: "Start date", type: "date", required: true, half: true },
           { key: "endDate", label: "End date", type: "date", half: true, hint: "Leave blank if this is your current role." },
+          { key: "current", label: "Current role", type: "checkbox", half: true, hint: "Shows as Present on your public page and resume." },
+          { key: "technologies", label: "Technologies", half: true, placeholder: "Java, Spring Boot, PostgreSQL" },
           { key: "description", label: "Description", type: "textarea", placeholder: "What you owned, built, and improved — with outcomes where you can." },
           { key: "displayOrder", label: "Display order", type: "number", half: true, placeholder: "1", hint: "Lower numbers appear first." },
         ]}

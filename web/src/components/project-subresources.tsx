@@ -53,6 +53,10 @@ const KINDS: { id: Kind; label: string; titleKey: string; fields: { key: string;
   },
 ];
 
+function singular(label: string): string {
+  return label === "Changelog" ? "Changelog entry" : label.replace(/s$/, "");
+}
+
 export function ProjectSubresources() {
   const [projects, setProjects] = useState<{ id: string; title: string }[]>([]);
   const [projectId, setProjectId] = useState("");
@@ -100,7 +104,7 @@ export function ProjectSubresources() {
       }
       await projectSubresourcesApi.create(projectId, kind, body);
       setForm({});
-      setNotice(`${active.label.slice(0, -1)} added.`);
+      setNotice(`${singular(active.label)} added.`);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add item.");
@@ -108,6 +112,7 @@ export function ProjectSubresources() {
   }
 
   async function remove(id: string) {
+    if (!window.confirm("Delete this item? This cannot be undone.")) return;
     setBusy(true); setError(null);
     try {
       await projectSubresourcesApi.remove(projectId, kind, id);
@@ -191,7 +196,7 @@ export function ProjectSubresources() {
               </Field>
             ))}
             <button type="submit" disabled={busy || !projectId} className="btn-primary px-4 py-2">
-              {busy ? "Saving…" : `Add ${active.label.slice(0, -1).toLowerCase()}`}
+              {busy ? "Saving…" : `Add ${singular(active.label).toLowerCase()}`}
             </button>
           </form>
         </>

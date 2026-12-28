@@ -262,11 +262,13 @@ export function ResumeLink({
   data: PublicPortfolio;
   className?: string;
 }) {
-  const resume = safeUrl(data.profile.resumeUrl);
-  if (!resume) return null;
+  // Phase 17: like the legacy Resume button, this opens the
+  // auto-generated resume (published snapshot) — always available,
+  // no external PDF URL required. The external PDF, if set, is linked
+  // from the resume page itself.
   return (
-    <a href={resume} target="_blank" rel="noopener noreferrer" className={className}>
-      <FileDown size={15} aria-hidden /> Resume<span className="sr-only"> (opens in a new tab)</span>
+    <a href={`/u/${data.username}/resume`} className={className}>
+      <FileDown size={15} aria-hidden /> Resume
     </a>
   );
 }

@@ -57,6 +57,11 @@ public class MeSiteService {
         SETTING_DEFAULTS.put("accent", "#38bdf8");
         SETTING_DEFAULTS.put("siteTitle", "");
         SETTING_DEFAULTS.put("siteDescription", "");
+        // Phase 17: legacy resume-builder header overrides (admin_cms.html
+        // "Interactive Resume Builder"); blank = fall back to profile data.
+        SETTING_DEFAULTS.put("resumeFullName", "");
+        SETTING_DEFAULTS.put("resumeHeadline", "");
+        SETTING_DEFAULTS.put("resumeSummary", "");
     }
 
     /** Legacy/admin key spellings accepted on write, mapped to canonical. */
@@ -239,8 +244,10 @@ public class MeSiteService {
     }
 
     private void validateSettingValue(String key, String value) {
-        if (value.length() > 500) {
-            throw new BadRequestException("Setting '" + key + "' must be at most 500 characters");
+        int maxLength = "resumeSummary".equals(key) ? 2000 : 500;
+        if (value.length() > maxLength) {
+            throw new BadRequestException(
+                    "Setting '" + key + "' must be at most " + maxLength + " characters");
         }
         switch (key) {
             case "theme" -> {

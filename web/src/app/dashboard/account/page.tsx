@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { BadgeCheck, MailWarning } from "lucide-react";
 import { accountApi, authApi, meApi, type Me } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
 
 type FormState = { busy: boolean; error: string | null; notice: string | null };
@@ -15,6 +16,7 @@ const idle: FormState = { busy: false, error: null, notice: null };
  * site-settings key-value editor.
  */
 export default function AccountPage() {
+  const { logout, updateUsername } = useAuth();
   const [me, setMe] = useState<Me | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState("");
@@ -65,6 +67,7 @@ export default function AccountPage() {
       // submitted username if a field is absent.
       setMe((prev) => (prev ? { ...prev, username: updated?.username ?? next } : prev));
       setUsername(updated?.username ?? next);
+      updateUsername(updated?.username ?? next);
       setUsernameState({
         busy: false,
         error: null,
@@ -111,7 +114,8 @@ export default function AccountPage() {
     try {
       await authApi.changePassword(pw.current, pw.next);
       setPw({ current: "", next: "", confirm: "" });
-      setPwState({ busy: false, error: null, notice: "Password changed. For security you will be signed out — please log in again." });
+      setPwState({ busy: false, error: null, notice: "Password changed. Signing you out — please log in again." });
+      await logout();
     } catch (err) {
       setPwState({
         busy: false,

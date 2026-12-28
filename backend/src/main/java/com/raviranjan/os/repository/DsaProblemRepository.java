@@ -19,4 +19,6 @@ public interface DsaProblemRepository extends JpaRepository<DsaProblem, UUID> {
     List<DsaProblem> findByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
 
     Optional<DsaProblem> findByIdAndOwnerId(UUID id, UUID ownerId);
+    long countByOwnerId(UUID ownerId);
+
 }

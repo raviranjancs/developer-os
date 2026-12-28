@@ -52,7 +52,8 @@ public record PublicPortfolioDto(
         List<Integration> integrations,
         String portfolioSlug,
         String portfolioName,
-        List<HomepageSection> homepageSections
+        List<HomepageSection> homepageSections,
+        Resume resume
 ) {
     /** Pre-Phase-11 constructor (default portfolio). */
     public PublicPortfolioDto(String username, String templateKey,
@@ -66,7 +67,7 @@ public record PublicPortfolioDto(
         this(username, templateKey, themeOptions, publishedAt, profile, projects,
                 experiences, education, skills, achievements, certifications,
                 socialLinks, articles, labExperiments, research, dsaProblems,
-                stories, integrations, null, null, List.of());
+                stories, integrations, null, null, List.of(), null);
     }
 
     /** Pre-Phase-13 constructor (no homepage sections in snapshot). */
@@ -82,7 +83,7 @@ public record PublicPortfolioDto(
         this(username, templateKey, themeOptions, publishedAt, profile, projects,
                 experiences, education, skills, achievements, certifications,
                 socialLinks, articles, labExperiments, research, dsaProblems,
-                stories, integrations, portfolioSlug, portfolioName, List.of());
+                stories, integrations, portfolioSlug, portfolioName, List.of(), null);
     }
 
     public PublicPortfolioDto {
@@ -106,6 +107,31 @@ public record PublicPortfolioDto(
         integrations = integrations == null ? List.of() : integrations;
         homepageSections = homepageSections == null ? List.of() : homepageSections;
     }
+
+    /** Pre-Phase-17 constructor (no resume overrides in snapshot). */
+    public PublicPortfolioDto(String username, String templateKey,
+            Map<String, String> themeOptions, Instant publishedAt, Profile profile,
+            List<Project> projects, List<Experience> experiences, List<Education> education,
+            List<Skill> skills, List<Achievement> achievements,
+            List<Certification> certifications, List<SocialLink> socialLinks,
+            List<Article> articles, List<LabExperiment> labExperiments,
+            List<Research> research, List<DsaProblem> dsaProblems,
+            List<ContributionStory> stories, List<Integration> integrations,
+            String portfolioSlug, String portfolioName,
+            List<HomepageSection> homepageSections) {
+        this(username, templateKey, themeOptions, publishedAt, profile, projects,
+                experiences, education, skills, achievements, certifications,
+                socialLinks, articles, labExperiments, research, dsaProblems,
+                stories, integrations, portfolioSlug, portfolioName,
+                homepageSections, null);
+    }
+
+    /**
+     * Phase 17 legacy resume-builder overrides (blank fields fall back to
+     * profile fullName/headline/bio when the resume is generated).
+     * Null on snapshots published before Phase 17.
+     */
+    public record Resume(String fullName, String headline, String summary) {}
 
     /** Phase 13 homepage builder order/visibility (canonical section keys). */
     public record HomepageSection(

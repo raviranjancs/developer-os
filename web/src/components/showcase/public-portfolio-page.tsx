@@ -158,6 +158,12 @@ export async function PublicPortfolioPage({
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <a
+              href={`/u/${data.username}/resume`}
+              className="hidden rounded-full border border-admin-line px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white min-[420px]:inline-block"
+            >
+              Resume
+            </a>
             <AskAi username={data.username} ownerName={name} />
             <a
               href="#contact"

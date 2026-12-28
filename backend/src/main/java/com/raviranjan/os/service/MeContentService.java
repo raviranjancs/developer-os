@@ -21,7 +21,12 @@ import com.raviranjan.os.dto.me.MeSocialLinkDto;
 import com.raviranjan.os.exception.BadRequestException;
 import com.raviranjan.os.exception.ResourceNotFoundException;
 import com.raviranjan.os.repository.AchievementRepository;
+import com.raviranjan.os.repository.ArticleRepository;
 import com.raviranjan.os.repository.CertificationRepository;
+import com.raviranjan.os.repository.ResearchRepository;
+import com.raviranjan.os.repository.LabExperimentRepository;
+import com.raviranjan.os.repository.DsaProblemRepository;
+import com.raviranjan.os.repository.ContributionStoryRepository;
 import com.raviranjan.os.repository.EducationRepository;
 import com.raviranjan.os.repository.ExperienceRepository;
 import com.raviranjan.os.repository.ProfileRepository;
@@ -30,6 +35,7 @@ import com.raviranjan.os.repository.SkillCategoryRepository;
 import com.raviranjan.os.repository.SkillRepository;
 import com.raviranjan.os.repository.SocialLinkRepository;
 import com.raviranjan.os.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,14 +74,25 @@ public class MeContentService {
     private final AchievementRepository achievementRepository;
     private final CertificationRepository certificationRepository;
     private final SocialLinkRepository socialLinkRepository;
+    private final ArticleRepository articleRepository;
+    private final LabExperimentRepository labRepository;
+    private final ResearchRepository researchRepository;
+    private final DsaProblemRepository dsaProblemRepository;
+    private final ContributionStoryRepository storyRepository;
 
+    @Autowired
     public MeContentService(UserRepository userRepository, ProfileRepository profileRepository,
                             ProjectRepository projectRepository, ExperienceRepository experienceRepository,
                             EducationRepository educationRepository, SkillRepository skillRepository,
                             SkillCategoryRepository skillCategoryRepository,
                             AchievementRepository achievementRepository,
                             CertificationRepository certificationRepository,
-                            SocialLinkRepository socialLinkRepository) {
+                            SocialLinkRepository socialLinkRepository,
+                            ArticleRepository articleRepository,
+                            LabExperimentRepository labRepository,
+                            ResearchRepository researchRepository,
+                            DsaProblemRepository dsaProblemRepository,
+                            ContributionStoryRepository storyRepository) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.projectRepository = projectRepository;
@@ -86,6 +103,25 @@ public class MeContentService {
         this.achievementRepository = achievementRepository;
         this.certificationRepository = certificationRepository;
         this.socialLinkRepository = socialLinkRepository;
+        this.articleRepository = articleRepository;
+        this.labRepository = labRepository;
+        this.researchRepository = researchRepository;
+        this.dsaProblemRepository = dsaProblemRepository;
+        this.storyRepository = storyRepository;
+    }
+
+    /** Pre-Phase-17 constructor (tests); module counts stay 0. */
+    public MeContentService(UserRepository userRepository, ProfileRepository profileRepository,
+                            ProjectRepository projectRepository, ExperienceRepository experienceRepository,
+                            EducationRepository educationRepository, SkillRepository skillRepository,
+                            SkillCategoryRepository skillCategoryRepository,
+                            AchievementRepository achievementRepository,
+                            CertificationRepository certificationRepository,
+                            SocialLinkRepository socialLinkRepository) {
+        this(userRepository, profileRepository, projectRepository, experienceRepository,
+                educationRepository, skillRepository, skillCategoryRepository,
+                achievementRepository, certificationRepository, socialLinkRepository,
+                null, null, null, null, null);
     }
 
     // ------------------------------------------------------------------
@@ -114,6 +150,13 @@ public class MeContentService {
         counts.setAchievements(achievementRepository.countByOwnerId(ownerId));
         counts.setCertifications(certificationRepository.countByOwnerId(ownerId));
         counts.setSocialLinks(profile == null ? 0 : socialLinkRepository.countByProfileId(profile.getId()));
+        if (articleRepository != null) {
+            counts.setArticles(articleRepository.countByOwnerIdAndDeletedAtIsNull(ownerId));
+            counts.setLabExperiments(labRepository.countByOwnerId(ownerId));
+            counts.setResearch(researchRepository.countByOwnerId(ownerId));
+            counts.setDsaProblems(dsaProblemRepository.countByOwnerId(ownerId));
+            counts.setStories(storyRepository.countByOwnerId(ownerId));
+        }
 
         int completion = 0;
         if (profile != null) {

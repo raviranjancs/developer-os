@@ -37,7 +37,10 @@ export default function SettingsPage() {
     siteSettingsApi
       .list()
       .then((data) => {
-        const rows = Array.isArray(data) ? [...data] : [];
+        const rows = (Array.isArray(data) ? [...data] : []).filter(
+          // Resume header overrides live in the Resume tab.
+          (r) => !r.settingKey.startsWith("resume"),
+        );
         // Always offer the legacy theme/title/description rows, even
         // before the backend has stored values for them.
         for (const known of KNOWN) {

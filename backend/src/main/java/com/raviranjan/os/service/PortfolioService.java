@@ -815,7 +815,8 @@ public class PortfolioService {
                 payload.skills(), payload.achievements(), payload.certifications(),
                 payload.socialLinks(), payload.articles(), payload.labExperiments(),
                 payload.research(), payload.dsaProblems(), payload.stories(),
-                payload.integrations(), payload.portfolioSlug(), payload.portfolioName());
+                payload.integrations(), payload.portfolioSlug(), payload.portfolioName(),
+                payload.homepageSections(), payload.resume());
     }
 
     private PublicPortfolioDto deserialize(String payload) {

@@ -24,6 +24,7 @@ import {
   Globe,
   Inbox,
   LayoutDashboard,
+  FileText,
   LayoutTemplate,
   LogOut,
   Menu,
@@ -84,6 +85,7 @@ const navGroups: NavGroup[] = [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/dashboard/showcase", label: "Profile & Bio", icon: User },
       { href: "/dashboard/preview", label: "Homepage Builder", icon: LayoutTemplate },
+      { href: "/dashboard/resume", label: "Resume", icon: FileText },
       { href: "/dashboard/ai-config", label: "AI Assistant Config", icon: Bot },
       { href: "/dashboard/settings", label: "Site Settings", icon: Settings },
       { href: "/dashboard/account", label: "Account", icon: CircleUserRound },
@@ -200,7 +202,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSidebarOpen(false);
-  }, [pathname]);
+  }, [pathname, searchParams, hash]);
 
   if (loading || !user) {
     return (

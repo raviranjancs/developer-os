@@ -18,4 +18,6 @@ public interface ContributionStoryRepository extends JpaRepository<ContributionS
     List<ContributionStory> findByOwnerIdOrderByContributionDateDescCreatedAtDesc(UUID ownerId);
 
     Optional<ContributionStory> findByIdAndOwnerId(UUID id, UUID ownerId);
+    long countByOwnerId(UUID ownerId);
+
 }
