@@ -18,7 +18,7 @@ interface ChatMessage {
   unavailable?: boolean;
 }
 
-export function AskAi({ username, ownerName }: { username: string; ownerName: string }) {
+export function AskAi({ username, ownerName, rail = false }: { username: string; ownerName: string; rail?: boolean }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -65,9 +65,15 @@ export function AskAi({ username, ownerName }: { username: string; ownerName: st
         type="button"
         onClick={() => setOpen(true)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/10 px-4 py-2 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-500/20 hover:text-indigo-200"
+        title="Ask AI"
+        aria-label="Ask AI"
+        className={
+          rail
+            ? "flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-[#161924] hover:text-indigo-300"
+            : "inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/10 px-4 py-2 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-500/20 hover:text-indigo-200"
+        }
       >
-        <Sparkles size={15} aria-hidden /> Ask AI
+        <Sparkles size={rail ? 20 : 15} aria-hidden /> {!rail && "Ask AI"}
       </button>
 
       {open && (

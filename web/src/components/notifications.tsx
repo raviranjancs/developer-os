@@ -38,7 +38,7 @@ function levelClass(level?: string | null): string {
   }
 }
 
-export function NotificationBell() {
+export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
@@ -134,9 +134,14 @@ export function NotificationBell() {
         onClick={toggle}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         aria-expanded={open}
-        className="relative rounded-lg border border-[#232938] bg-[#161924] p-2 text-slate-300 transition-colors hover:border-indigo-500/40 hover:text-slate-100"
+        title="Notifications"
+        className={
+          rail
+            ? "relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-[#161924] hover:text-slate-100"
+            : "relative rounded-lg border border-[#232938] bg-[#161924] p-2 text-slate-300 transition-colors hover:border-indigo-500/40 hover:text-slate-100"
+        }
       >
-        <Bell size={16} aria-hidden />
+        <Bell size={rail ? 20 : 16} aria-hidden />
         {unread > 0 && (
           <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
             {unread > 99 ? "99+" : unread}
