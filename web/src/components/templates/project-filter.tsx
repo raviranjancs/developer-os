@@ -27,38 +27,38 @@ export function ProjectFilter({ projects }: { projects: PublicProject[] }) {
   let body: ReactNode;
   if (projects.length === 0) {
     body = (
-      <div className="rounded-[10px] border border-[#232938] bg-[#141421] p-8 text-center">
-        <p className="font-heading text-base font-semibold text-slate-200">No Projects Published Yet</p>
-        <p className="mt-1 text-sm text-slate-400">Check back soon — new work will appear here.</p>
+      <div className="rounded-[10px] border border-line bg-surface p-8 text-center">
+        <p className="font-heading text-base font-semibold text-ink">No Projects Published Yet</p>
+        <p className="mt-1 text-sm text-muted">Check back soon — new work will appear here.</p>
       </div>
     );
   } else if (visible.length === 0) {
     body = (
-      <div className="rounded-[10px] border border-[#232938] bg-[#141421] p-8 text-center text-sm text-slate-400">
+      <div className="rounded-[10px] border border-line bg-surface p-8 text-center text-sm text-muted">
         No projects in this category yet.
       </div>
     );
   } else {
     body = (
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div key={tab} className="grid animate-fade-up gap-4 sm:grid-cols-2">
         {visible.map((project) => (
           <div
             key={`${project.title}-${project.displayOrder}`}
-            className="flex flex-col rounded-[10px] border border-[#232938] bg-[#141421] p-5"
+            className="group flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-1 hover:border-accent/40 hover:shadow-raised"
           >
             <div className="flex items-center gap-2">
               {project.category && (
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-indigo-400">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
                   {project.category}
                 </span>
               )}
               {project.featured && (
-                <span className="font-mono text-[10px] uppercase tracking-wider text-amber-400">Featured</span>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-amber-500 dark:text-amber-400">Featured</span>
               )}
             </div>
-            <h3 className="mt-2 font-heading text-lg font-semibold text-slate-50">{project.title}</h3>
+            <h3 className="mt-2 font-heading text-lg font-semibold text-ink">{project.title}</h3>
             {(project.shortSummary || project.fullDescription) && (
-              <p className="mt-2 flex-1 whitespace-pre-line text-sm leading-relaxed text-slate-400">
+              <p className="mt-2 flex-1 whitespace-pre-line text-sm leading-relaxed text-muted">
                 {project.shortSummary ?? project.fullDescription}
               </p>
             )}
@@ -83,8 +83,8 @@ export function ProjectFilter({ projects }: { projects: PublicProject[] }) {
             onClick={() => setTab(item)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
               tab === item
-                ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-300"
-                : "border-[#232938] bg-[#141421] text-slate-400 hover:text-slate-100"
+                ? "border-accent/50 bg-accent/15 text-accent"
+                : "border-line bg-surface text-muted hover:text-ink"
             }`}
           >
             {item}

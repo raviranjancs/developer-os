@@ -69,8 +69,8 @@ export default function DashboardOverview() {
       hint: "Production builds on your page",
       href: "/dashboard/showcase#projects",
       icon: FolderKanban,
-      iconClassName: "text-indigo-400",
-      hoverClassName: "hover:border-indigo-500/30",
+      iconClassName: "text-accent",
+      hoverClassName: "hover:border-accent/30",
     },
     {
       label: "Skills Matrix",
@@ -78,8 +78,8 @@ export default function DashboardOverview() {
       hint: "Core tech capabilities",
       href: "/dashboard/skills",
       icon: Cpu,
-      iconClassName: "text-indigo-400",
-      hoverClassName: "hover:border-indigo-500/30",
+      iconClassName: "text-accent",
+      hoverClassName: "hover:border-accent/30",
     },
     {
       label: "Internships & Career",
@@ -87,8 +87,8 @@ export default function DashboardOverview() {
       hint: "Roles on your timeline",
       href: "/dashboard/experience",
       icon: Briefcase,
-      iconClassName: "text-emerald-400",
-      hoverClassName: "hover:border-emerald-500/30",
+      iconClassName: "text-success",
+      hoverClassName: "hover:border-success/30",
     },
     {
       label: "Education",
@@ -114,8 +114,8 @@ export default function DashboardOverview() {
       hint: "Engineering notes & articles",
       href: "/dashboard/writing",
       icon: PenTool,
-      iconClassName: "text-indigo-400",
-      hoverClassName: "hover:border-indigo-500/30",
+      iconClassName: "text-accent",
+      hoverClassName: "hover:border-accent/30",
     },
     {
       label: "Engineering Lab",
@@ -132,8 +132,8 @@ export default function DashboardOverview() {
       hint: "Investigations & papers",
       href: "/dashboard/research",
       icon: BookOpen,
-      iconClassName: "text-indigo-400",
-      hoverClassName: "hover:border-indigo-500/30",
+      iconClassName: "text-accent",
+      hoverClassName: "hover:border-accent/30",
     },
     {
       label: "DSA Notes Repo",
@@ -150,8 +150,8 @@ export default function DashboardOverview() {
       hint: "Why you contributed",
       href: "/dashboard/stories",
       icon: GitFork,
-      iconClassName: "text-emerald-400",
-      hoverClassName: "hover:border-emerald-500/30",
+      iconClassName: "text-success",
+      hoverClassName: "hover:border-success/30",
     },
     {
       label: "Social Links",
@@ -159,8 +159,8 @@ export default function DashboardOverview() {
       hint: "Connected public profiles",
       href: "/dashboard/showcase",
       icon: Code,
-      iconClassName: "text-indigo-400",
-      hoverClassName: "hover:border-indigo-500/30",
+      iconClassName: "text-accent",
+      hoverClassName: "hover:border-accent/30",
     },
     {
       label: "Profile Completion",
@@ -168,9 +168,9 @@ export default function DashboardOverview() {
       hint: "Across all sections",
       href: "/dashboard/showcase",
       icon: ShieldCheck,
-      iconClassName: "text-emerald-400",
-      valueClassName: "text-emerald-400",
-      hoverClassName: "hover:border-emerald-500/30",
+      iconClassName: "text-success",
+      valueClassName: "text-success",
+      hoverClassName: "hover:border-success/30",
     },
   ];
 
@@ -178,12 +178,12 @@ export default function DashboardOverview() {
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 border-b border-admin-line pb-4 md:flex-row md:items-center">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100">
+          <h1 className="text-xl font-bold tracking-tight text-ink">
             Platform Executive Telemetry
           </h1>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-xs text-muted">
             Aggregated metrics from your CMS content. Public page:{" "}
-            <Link href={`/u/${me.username}`} className="font-mono text-indigo-400 hover:text-indigo-300">
+            <Link href={`/u/${me.username}`} className="font-mono text-accent hover:text-accent">
               /u/{me.username}
             </Link>
           </p>
@@ -194,8 +194,8 @@ export default function DashboardOverview() {
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-4">
           <MailWarning size={18} className="mt-0.5 shrink-0 text-amber-400" aria-hidden />
           <div className="text-sm leading-relaxed">
-            <p className="font-semibold text-slate-100">Verify your email</p>
-            <p className="mt-0.5 text-slate-400">
+            <p className="font-semibold text-ink">Verify your email</p>
+            <p className="mt-0.5 text-muted">
               We sent a verification link to {me.email}. Verifying keeps your
               account recoverable.{" "}
               <Link href="/dashboard/account" className="font-medium text-amber-300 underline underline-offset-2 hover:text-amber-200">
@@ -214,16 +214,16 @@ export default function DashboardOverview() {
             href={card.href}
             className={`rounded-2xl border border-admin-line bg-admin-card p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-raised ${card.hoverClassName}`}
           >
-            <div className="flex items-center justify-between text-xs text-slate-400">
+            <div className="flex items-center justify-between text-xs text-muted">
               <span>{card.label}</span>
               <card.icon size={16} aria-hidden className={card.iconClassName} />
             </div>
             <div
-              className={`my-2 text-2xl font-bold text-slate-100 ${card.valueClassName ?? ""}`}
+              className={`my-2 text-2xl font-bold text-ink ${card.valueClassName ?? ""}`}
             >
               {card.value}
             </div>
-            <div className="text-xs text-slate-500">{card.hint}</div>
+            <div className="text-xs text-faint">{card.hint}</div>
           </Link>
         ))}
       </div>
@@ -235,15 +235,15 @@ export default function DashboardOverview() {
           <div className="flex items-center gap-2.5">
             <Mail size={18} aria-hidden className="text-rose-400" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">Contact &amp; CRM</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-ink">Contact &amp; CRM</h2>
+              <p className="text-xs text-faint">
                 Messages visitors send through your public page.
               </p>
             </div>
           </div>
           <Link
             href="/dashboard/inbox"
-            className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-400 transition-colors hover:bg-indigo-500/20"
+            className="rounded-lg border border-accent/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:brightness-110/20"
           >
             Open inbox
           </Link>

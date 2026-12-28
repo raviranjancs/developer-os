@@ -33,9 +33,9 @@ function levelClass(level?: string | null): string {
     case "WARN":
       return "border-amber-500/30 bg-amber-500/10 text-amber-400";
     case "SUCCESS":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
+      return "border-success/30 bg-success/10 text-success";
     default:
-      return "border-indigo-500/30 bg-indigo-500/10 text-indigo-400";
+      return "border-accent/30 bg-accent/10 text-accent";
   }
 }
 
@@ -152,8 +152,8 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
         title="Notifications"
         className={
           rail
-            ? "relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-[#161924] hover:text-slate-100"
-            : "relative rounded-lg border border-[#232938] bg-[#161924] p-2 text-slate-300 transition-colors hover:border-indigo-500/40 hover:text-slate-100"
+            ? "relative flex h-10 w-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-ink"
+            : "relative rounded-lg border border-line bg-raised p-2 text-muted transition-colors hover:border-accent/40 hover:text-ink"
         }
       >
         <Bell size={rail ? 20 : 16} aria-hidden />
@@ -177,12 +177,12 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
               role="dialog"
               aria-modal="true"
               aria-label="Notifications"
-              className="fixed inset-y-0 right-0 z-[80] flex w-full max-w-sm flex-col border-l border-[#232938] bg-[#0f0f1a] text-slate-100 shadow-2xl"
+              className="fixed inset-y-0 right-0 z-[80] flex w-full max-w-sm flex-col border-l border-line bg-bg text-ink shadow-2xl"
             >
-              <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-[#232938] bg-[#0f0f1a] px-5 py-3">
+              <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-bg px-5 py-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-100">Notifications</h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="text-sm font-semibold text-ink">Notifications</h2>
+                <p className="text-xs text-faint">
                   {unread > 0 ? `${unread} unread` : "All caught up"}
                 </p>
               </div>
@@ -191,7 +191,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                   type="button"
                   onClick={() => void markAllRead()}
                   disabled={busyAll || unread === 0}
-                  className="flex items-center gap-1 rounded-lg border border-[#232938] bg-[#1f2430] px-2 py-1 text-xs text-slate-300 transition-colors hover:border-indigo-500/40 hover:text-slate-100 disabled:opacity-50"
+                  className="flex items-center gap-1 rounded-lg border border-line bg-raised px-2 py-1 text-xs text-muted transition-colors hover:border-accent/40 hover:text-ink disabled:opacity-50"
                 >
                   <CheckCheck size={13} aria-hidden />
                   {busyAll ? "Marking…" : "Mark all read"}
@@ -200,7 +200,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close notifications"
-                  className="rounded-lg bg-[#1f2430] p-1.5 text-slate-400 hover:text-slate-100"
+                  className="rounded-lg bg-raised p-1.5 text-muted hover:text-ink"
                 >
                   <X size={16} aria-hidden />
                 </button>
@@ -216,7 +216,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
               {items === null ? (
                 <Spinner label="Loading notifications…" />
               ) : items.length === 0 ? (
-                <p className="px-2 py-8 text-center text-sm text-slate-500">
+                <p className="px-2 py-8 text-center text-sm text-faint">
                   No notifications yet.
                 </p>
               ) : (
@@ -229,12 +229,12 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                         key={String(item.id)}
                         className={`rounded-lg border p-3 ${
                           item.read
-                            ? "border-[#232938] bg-[#12121f]"
-                            : "border-indigo-500/30 bg-indigo-500/5"
+                            ? "border-line bg-bg"
+                            : "border-accent/30 bg-accent/5"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className="flex items-center gap-2 text-sm font-medium text-slate-100">
+                          <p className="flex items-center gap-2 text-sm font-medium text-ink">
                             {!item.read && (
                               <span
                                 aria-hidden
@@ -248,13 +248,13 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                             onClick={() => void remove(item)}
                             disabled={busyId === String(item.id)}
                             aria-label={`Delete notification: ${item.title}`}
-                            className="shrink-0 rounded p-1 text-slate-500 transition-colors hover:text-rose-400 disabled:opacity-50"
+                            className="shrink-0 rounded p-1 text-faint transition-colors hover:text-rose-400 disabled:opacity-50"
                           >
                             <Trash2 size={14} aria-hidden />
                           </button>
                         </div>
                         {item.message && (
-                          <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-400">
+                          <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted">
                             {item.message}
                           </p>
                         )}
@@ -267,16 +267,16 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                             </span>
                           )}
                           {item.priority && (
-                            <span className="rounded border border-[#232938] bg-[#1f2430] px-1.5 py-0.5 font-medium uppercase tracking-wider text-slate-400">
+                            <span className="rounded border border-line bg-raised px-1.5 py-0.5 font-medium uppercase tracking-wider text-muted">
                               {item.priority}
                             </span>
                           )}
                           {item.type && (
-                            <span className="rounded border border-[#232938] bg-[#1f2430] px-1.5 py-0.5 font-medium uppercase tracking-wider text-slate-400">
+                            <span className="rounded border border-line bg-raised px-1.5 py-0.5 font-medium uppercase tracking-wider text-muted">
                               {item.type}
                             </span>
                           )}
-                          <span className="ml-auto text-slate-500">
+                          <span className="ml-auto text-faint">
                             {formatWhen(item.createdAt)}
                           </span>
                         </div>
@@ -289,7 +289,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                                   void markRead(item);
                                   setOpen(false);
                                 }}
-                                className="font-medium text-indigo-400 hover:text-indigo-300"
+                                className="font-medium text-accent hover:text-accent"
                               >
                                 Open →
                               </Link>
@@ -299,7 +299,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => void markRead(item)}
-                                className="font-medium text-indigo-400 hover:text-indigo-300"
+                                className="font-medium text-accent hover:text-accent"
                               >
                                 Open ↗
                               </a>
@@ -309,7 +309,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                               type="button"
                               onClick={() => void markRead(item)}
                               disabled={busyId === String(item.id)}
-                              className="font-medium text-slate-400 transition-colors hover:text-slate-100 disabled:opacity-50"
+                              className="font-medium text-muted transition-colors hover:text-ink disabled:opacity-50"
                             >
                               {busyId === String(item.id) ? "Marking…" : "Mark read"}
                             </button>
