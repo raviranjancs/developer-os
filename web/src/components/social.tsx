@@ -1,0 +1,44 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { Bookmark, Heart, Home, MessageCircle, Plus, Trash2, Pencil, User } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { socialApi, type SocialPost } from "@/lib/social";
+
+export function SocialBottomNav(){
+ const {user}=useAuth();
+ const items=[{href:"/social",label:"Social",icon:Home},{href:"/social/create",label:"Create",icon:Plus},{href:"/social#saved",label:"Saved",icon:Bookmark},{href:user?`/u/${user.username}/posts`:"/login",label:user?"Profile":"Login",icon:User}];
+ return <nav aria-label="Social" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur sm:hidden">
+  <div className="grid grid-cols-4">{items.map(i=><Link key={i.label} href={i.href} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted hover:text-accent"><i.icon size={20}/>{i.label}</Link>)}</div></nav>;
+}
+export function SocialShell({children}:{children:React.ReactNode}){
+ return <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 sm:pb-12 lg:px-12">
+  <div className="mb-6 flex items-center justify-between gap-3"><Link href="/social" className="text-xl font-bold text-ink">Shilp Social</Link>
+  <Link href="/social/create" className="btn-primary hidden sm:inline-flex"><Plus size={16}/>Create post</Link></div>{children}<SocialBottomNav/></main>;
+}
+export function PostCard({post:initial,onDeleted}:{post:SocialPost;onDeleted?:(id:string|number)=>void}){
+ const [post,setPost]=useState(initial);const {user}=useAuth();const [err,setErr]=useState("");
+ const own=user?.username===post.author.username;
+ async function act(fn:()=>Promise<SocialPost>){try{setPost(await fn())}catch(e){setErr(e instanceof Error?e.message:"Failed")}}
+ return <article className="panel space-y-3">
+  <header className="flex flex-wrap items-center gap-2 text-sm"><Link className="font-semibold text-ink hover:text-accent" href={`/u/${post.author.username}/posts`}>{post.author.displayName||post.author.username}</Link>
+  <span className="text-muted">@{post.author.username}</span><span className="badge">{post.visibility==="PUBLIC"?"Public":"Followers"}</span>
+  <time className="text-xs text-faint">{new Date(post.createdAt).toLocaleString()}</time>
+  {own&&<span className="ml-auto flex gap-1"><Link aria-label="Edit post" className="btn-ghost !min-h-9 !px-2" href={`/social/create?edit=${post.id}`}><Pencil size={15}/></Link>
+  <button aria-label="Delete post" className="btn-ghost !min-h-9 !px-2" onClick={async()=>{if(!confirm("Delete this post?"))return;await socialApi.remove(post.id);onDeleted?.(post.id)}}><Trash2 size={15}/></button></span>}</header>
+  {post.body&&<p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-ink">{post.body}</p>}
+  {post.type==="IMAGE"&&post.imageUrl&&/* eslint-disable-next-line @next/next/no-img-element */<img src={post.imageUrl} alt="" className="max-h-[32rem] w-full rounded-xl object-contain"/>}
+  {post.type==="CODE"&&<div><span className="badge">{post.codeLanguage||"code"}</span><pre className="mt-2 overflow-x-auto rounded-xl bg-bg p-4 text-sm text-ink"><code>{post.codeBody}</code></pre></div>}
+  {post.type==="PROJECT_LINK"&&post.linkUrl&&<a href={post.linkUrl} target="_blank" rel="noopener noreferrer" className="block break-all rounded-xl border border-line p-4 font-medium text-accent hover:underline">{post.linkUrl}</a>}
+  {err&&<p className="text-sm text-danger">{err}</p>}
+  <footer className="flex gap-2 border-t border-line pt-3">
+   <button className={`btn-ghost !min-h-10 ${post.likedByMe?"!text-[#2563EB]":""}`} onClick={()=>user?act(()=>socialApi.like(post.id,!post.likedByMe)):location.assign("/login")}><Heart size={16} fill={post.likedByMe?"currentColor":"none"}/>{post.likeCount}</button>
+   <Link className="btn-ghost !min-h-10" href={`/p/${post.id}`}><MessageCircle size={16}/>{post.commentCount}</Link>
+   <button className={`btn-ghost !min-h-10 ${post.savedByMe?"!text-[#2563EB]":""}`} onClick={()=>user?act(()=>socialApi.save(post.id,!post.savedByMe)):location.assign("/login")}><Bookmark size={16} fill={post.savedByMe?"currentColor":"none"}/>{post.saveCount}</button>
+  </footer></article>;
+}
+export function PostList({posts,empty}:{posts:SocialPost[];empty:string}){
+ const [list,setList]=useState(posts);
+ if(!list.length)return <div className="panel text-center text-muted">{empty}</div>;
+ return <div className="space-y-4">{list.map(p=><PostCard key={p.id} post={p} onDeleted={id=>setList(x=>x.filter(y=>y.id!==id))}/>)}</div>;
+}

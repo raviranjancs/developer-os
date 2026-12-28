@@ -58,6 +58,10 @@ const navGroups: NavGroup[] = [
     { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/dashboard/audit-logs", label: "Audit Logs", icon: ScrollText },
   ]},
+  { label: "Social", items: [
+    { href: "/social", label: "My Posts & Saved", icon: Users },
+    { href: "/social/create", label: "Create Post", icon: PenTool },
+  ]},
   { label: "Business", items: [
     { href: "/dashboard/business", label: "Create Business Portfolio", icon: Briefcase },
   ]},
