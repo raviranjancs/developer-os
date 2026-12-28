@@ -167,10 +167,10 @@ export async function PublicPortfolioPage({
   ] as const;
 
   return (
-    <div className="public-shell min-h-screen font-sans">
+    <div className="public-shell min-h-screen w-full overflow-x-clip font-sans">
       {/* Legacy public-panel sticky nav */}
       <header className="sticky top-0 z-40 border-b border-line bg-bg/85 shadow-card backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex h-16 w-full items-center justify-between gap-3 px-6 lg:px-12">
           <a href="#overview" className="flex min-w-0 items-center gap-2.5" aria-label={`${name} home`}>
             <span
               aria-hidden
@@ -218,7 +218,7 @@ export async function PublicPortfolioPage({
         </div>
         {/* Legacy status strip */}
         <div className="border-t border-line bg-surface">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-muted sm:px-6">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 px-6 py-1.5 text-xs text-muted lg:px-12">
             <span className="flex items-center gap-2">
               <span className="relative flex h-2 w-2" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
@@ -234,7 +234,7 @@ export async function PublicPortfolioPage({
       </header>
 
       {/* Side section dots — very wide screens only */}
-      <nav aria-label="Sections" className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 min-[1600px]:flex">
+      <nav aria-label="Sections" className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 min-[1600px]:flex">
         {[...nav, ["#contact", "Contact"] as const].map(([href, label]) => (
           <a key={href} href={href} title={label} aria-label={label} className="h-2.5 w-2.5 rounded-full border border-line bg-surface transition hover:scale-125 hover:bg-accent" />
         ))}
@@ -242,7 +242,7 @@ export async function PublicPortfolioPage({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-7xl px-4 pb-20 pt-4 sm:px-6 sm:pt-6"
+        className="w-full px-6 pb-20 pt-4 lg:px-12 lg:pt-6"
       >
         <script
           type="application/ld+json"
@@ -291,7 +291,7 @@ export async function PublicPortfolioPage({
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <div className="grid w-full gap-8 px-6 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:px-12">
           <div className="min-w-0">
             <p className="font-semibold text-ink">{name}</p>
             <p className="mt-1 break-all font-mono text-xs text-faint">/u/{data.username}</p>

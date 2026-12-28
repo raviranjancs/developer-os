@@ -20,7 +20,7 @@ export function TemplateRenderer({
   activity?: PublicActivity | null;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-bg px-5 py-8 text-ink shadow-card sm:px-8 sm:py-10">
+    <div className="w-full text-ink">
       <OneaiosDeveloperTemplate data={data} preview={preview} activity={activity} />
     </div>
   );

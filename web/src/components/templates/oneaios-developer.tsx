@@ -318,7 +318,7 @@ export function OneaiosDeveloperTemplate({
             <span aria-hidden className="ml-0.5 text-accent">|</span>
           </h1>
           {profile.bio && (
-            <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-muted">
+            <p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed text-muted">
               {profile.bio}
             </p>
           )}
@@ -421,7 +421,7 @@ export function OneaiosDeveloperTemplate({
               title="Activity"
               subtitle="Counts from this published page."
             >
-              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card sm:grid-cols-3 lg:grid-cols-5">
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-10">
                 {stats.map(([label, value]) => (
                   <div key={label} className="bg-surface px-5 py-4 transition hover:bg-raised">
                     <dd className="font-mono text-3xl font-semibold text-ink"><AnimatedCounter value={value} /></dd>
@@ -464,7 +464,7 @@ export function OneaiosDeveloperTemplate({
       skillGroups.length === 0 ? null : (
         <div className="mt-14">
           <Section index={next()} label="Core Tech" title="Skills">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {skillGroups.map(([category, skills]) => (
                 <Panel key={category}>
                   <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
@@ -500,7 +500,7 @@ export function OneaiosDeveloperTemplate({
                   icon={<BadgeCheck size={16} aria-hidden />}
                 >
                   {internships.length > 0 ? (
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
                       {internships.map((job) => (
                         <ExperienceEntry key={`${job.company}-${job.role}-${job.displayOrder}`} job={job} />
                       ))}
@@ -622,7 +622,7 @@ export function OneaiosDeveloperTemplate({
   };
 
   return (
-    <div className="-mx-5 -my-8 bg-bg px-5 py-8 font-body text-ink sm:-mx-8 sm:-my-10 sm:px-8 sm:py-10">
+    <div className="w-full py-2 font-body text-ink">
       {/* Terminal strip */}
       <div className="flex animate-fade-up flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-surface px-4 py-2.5 font-mono text-xs text-muted shadow-card">
         <span className="text-accent">$</span>

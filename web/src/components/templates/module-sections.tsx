@@ -171,7 +171,7 @@ function Expandable({
 
 function Writing({ items, styles }: { items: PublicArticle[]; styles: Styles }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {items.map((article, i) => {
         const cover = safeUrl(article.coverImageUrl);
         const meta = [
@@ -211,7 +211,7 @@ function Writing({ items, styles }: { items: PublicArticle[]; styles: Styles }) 
 
 function Lab({ items, styles }: { items: PublicLabExperiment[]; styles: Styles }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {items.map((exp, i) => {
         const github = safeUrl(exp.githubUrl);
         const demo = safeUrl(exp.demoUrl);
@@ -271,7 +271,7 @@ function Lab({ items, styles }: { items: PublicLabExperiment[]; styles: Styles }
 
 function Research({ items, styles }: { items: PublicResearch[]; styles: Styles }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {items.map((entry, i) => {
         const pdf = safeUrl(entry.pdfUrl);
         const github = safeUrl(entry.githubUrl);
@@ -312,7 +312,7 @@ function Research({ items, styles }: { items: PublicResearch[]; styles: Styles }
 
 function Dsa({ items, styles }: { items: PublicDsaProblem[]; styles: Styles }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {items.map((problem, i) => {
         const url = safeUrl(problem.problemUrl);
         const meta = [problem.platform, problem.difficulty, problem.externalId ? `#${problem.externalId}` : null]
@@ -367,7 +367,7 @@ function Dsa({ items, styles }: { items: PublicDsaProblem[]; styles: Styles }) {
 
 function Stories({ items, styles }: { items: PublicStory[]; styles: Styles }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {items.map((story, i) => {
         const pr = safeUrl(story.prUrl);
         const issue = safeUrl(story.issueUrl);
