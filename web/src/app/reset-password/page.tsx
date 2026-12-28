@@ -55,11 +55,11 @@ function ResetForm() {
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           {error && <Alert kind="error">{error}</Alert>}
-          <Field label="New password" htmlFor="password" hint="At least 8 characters.">
-            <input id="password" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="input" placeholder="••••••••" />
+          <Field label="New password" htmlFor="password" hint="10–72 characters.">
+            <input id="password" type="password" autoComplete="new-password" required minLength={10} maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} className="input" placeholder="••••••••" />
           </Field>
           <Field label="Confirm new password" htmlFor="confirm">
-            <input id="confirm" type="password" autoComplete="new-password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} className="input" placeholder="••••••••" />
+            <input id="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={72} value={confirm} onChange={(e) => setConfirm(e.target.value)} className="input" placeholder="••••••••" />
           </Field>
           <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
             {busy ? "Resetting…" : "Reset password"}

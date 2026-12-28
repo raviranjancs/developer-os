@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SubTabs } from "@/components/sub-tabs";
 import {
   DsaSection,
@@ -124,6 +124,7 @@ export function IntegrationsPanel({
   initialProvider?: IntegrationProvider;
 }) {
   const [provider, setProvider] = useState<IntegrationProvider>(initialProvider);
+  useEffect(() => setProvider(initialProvider), [initialProvider]);
   return (
     <div className="space-y-6">
       <SubTabs

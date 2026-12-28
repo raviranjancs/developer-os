@@ -13,6 +13,7 @@ import {
   CheckSquare,
   ChevronRight,
   CircleUserRound,
+  Crown,
   Code,
   Cpu,
   FileCode2,
@@ -85,13 +86,14 @@ const navGroups: NavGroup[] = [
       { href: "/dashboard/ai-config", label: "AI Assistant Config", icon: Bot },
       { href: "/dashboard/settings", label: "Site Settings", icon: Settings },
       { href: "/dashboard/account", label: "Account", icon: CircleUserRound },
+      { href: "/dashboard/billing", label: "Premium", icon: Crown, badge: "₹199/mo", iconClassName: "text-amber-400" },
     ],
   },
   {
     label: "Engineering",
     items: [
       { href: "/dashboard/showcase#projects", label: "Projects", icon: FolderKanban },
-      { href: "/dashboard/showcase#projects", label: "Project Editor", icon: FileCode2 },
+      { href: "/dashboard/showcase#project-editor", label: "Project Editor", icon: FileCode2 },
       { href: "/dashboard/lab", label: "Engineering Lab", icon: FlaskConical },
     ],
   },
@@ -377,20 +379,19 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </Link>
       <div className="mt-3 flex flex-col items-center gap-1">
         {futureSlots.map((slot) => (
-          <button
+          <Link
             key={slot.label}
-            type="button"
-            disabled
-            title={`${slot.label} — coming soon`}
-            aria-label={`${slot.label}, coming soon`}
-            className="flex w-14 cursor-not-allowed flex-col items-center gap-1 rounded-xl px-1 py-2 text-slate-600"
+            href="/dashboard/billing"
+            title={`${slot.label} — Premium module, coming soon`}
+            aria-label={`${slot.label}, Premium module coming soon. View Premium plans`}
+            className="flex w-14 flex-col items-center gap-1 rounded-xl px-1 py-2 text-slate-500 transition-colors hover:bg-[#161924] hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             <slot.icon size={20} aria-hidden />
             <span className="text-[10px] font-medium leading-none">{slot.label}</span>
-            <span className="rounded-full border border-[#232938] bg-[#161924] px-1 py-px text-[8px] font-semibold uppercase tracking-wide text-slate-500">
-              Soon
+            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1 py-px text-[8px] font-semibold uppercase tracking-wide text-amber-400">
+              Premium
             </span>
-          </button>
+          </Link>
         ))}
       </div>
       <div className="mt-auto flex flex-col items-center gap-1">
@@ -429,6 +430,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <Link href="/dashboard/account" title="Account" aria-label="Account" className={railButton}>
         <CircleUserRound size={20} aria-hidden />
       </Link>
+      <Link href="/dashboard/billing" title="Premium" aria-label="Premium plans" className={`${railButton} text-amber-400 hover:text-amber-300`}>
+        <Crown size={20} aria-hidden />
+      </Link>
       <div className="mt-auto flex flex-col items-center gap-1">
         <ThemeToggle />
         <button
@@ -460,17 +464,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <span className="text-[10px] font-semibold leading-none">Portfolio</span>
       </Link>
       {futureSlots.map((slot) => (
-        <button
+        <Link
           key={slot.label}
-          type="button"
-          disabled
-          title={`${slot.label} — coming soon`}
-          aria-label={`${slot.label}, coming soon`}
-          className="flex flex-1 cursor-not-allowed flex-col items-center gap-0.5 py-2 text-slate-600"
+          href="/dashboard/billing"
+          aria-label={`${slot.label}, Premium module coming soon. View Premium plans`}
+          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-slate-500"
         >
           <slot.icon size={20} aria-hidden />
-          <span className="text-[10px] font-medium leading-none">{slot.label} · Soon</span>
-        </button>
+          <span className="text-[10px] font-medium leading-none">{slot.label} · Premium</span>
+        </Link>
       ))}
       <Link
         href="/dashboard/showcase"

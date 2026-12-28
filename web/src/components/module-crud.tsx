@@ -530,9 +530,8 @@ export function IntegrationsSection({ provider }: { provider: IntegrationProvide
         </span>
         <p className="text-sm leading-relaxed text-muted">
           <span className="font-semibold text-ink">Honest scope:</span> connecting a
-          username publishes a verified profile link. Sync Now asks the server to
-          refresh platform data; if sync is not available for a provider yet, the
-          server says so and nothing is estimated.
+          username publishes a profile link on your public page. Platform
+          stats sync is not available yet, so no stats are shown or estimated.
         </p>
       </div>
 
@@ -708,11 +707,12 @@ function ProviderCard({
             <button
               type="button"
               onClick={() => void onSync()}
-              disabled={syncing || busy}
+              disabled
+              title="Stats sync is not available yet"
               className="btn-ghost px-4 py-2 disabled:opacity-50"
             >
               <RefreshCw size={15} aria-hidden className={syncing ? "animate-spin" : ""} />
-              {syncing ? "Syncing…" : "Sync Now"}
+              Sync coming soon
             </button>
           )}
           {saved &&

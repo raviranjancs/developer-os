@@ -197,7 +197,10 @@ export default function DashboardOverview() {
             <p className="font-semibold text-slate-100">Verify your email</p>
             <p className="mt-0.5 text-slate-400">
               We sent a verification link to {me.email}. Verifying keeps your
-              account recoverable.
+              account recoverable.{" "}
+              <Link href="/dashboard/account" className="font-medium text-amber-300 underline underline-offset-2 hover:text-amber-200">
+                Resend verification
+              </Link>
             </p>
           </div>
         </div>
