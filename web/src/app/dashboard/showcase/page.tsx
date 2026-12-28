@@ -275,7 +275,7 @@ function ProfileForm() {
                 {form.avatarUrl && (
                   <button
                     type="button"
-                    onClick={() => void deleteAvatar()}
+                    onClick={() => { if (window.confirm("Remove your profile picture?")) void deleteAvatar(); }}
                     disabled={avatarBusy}
                     className="btn-ghost px-3.5 py-2 text-danger hover:border-danger/50 disabled:opacity-50"
                   >

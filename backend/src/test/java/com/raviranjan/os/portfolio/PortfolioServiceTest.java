@@ -192,7 +192,8 @@ class PortfolioServiceTest {
         when(contactInquiryRepository.findByIdAndOwnerIdAndDeletedAtIsNull(any(), any()))
                 .thenAnswer(inv -> inquiries.stream()
                         .filter(i -> i.getId().equals(inv.getArgument(0))
-                                && i.getOwnerId().equals(inv.getArgument(1))).findFirst());
+                                && i.getOwnerId().equals(inv.getArgument(1))
+                                && i.getDeletedAt() == null).findFirst());
         when(analyticsEventRepository.save(any(AnalyticsEvent.class))).thenAnswer(inv -> {
             AnalyticsEvent event = inv.getArgument(0);
             analytics.add(event);
@@ -463,6 +464,21 @@ class PortfolioServiceTest {
     }
 
     @Test
+    void inboxDeleteIsOwnerScopedSoftDelete() {
+        service.publish(alice.getId());
+        var created = service.submitContact("alice", contactRequest(), "203.0.113.33", "UA", null);
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.deleteInboxItem(bob.getId(), created.id()),
+                "cross-user delete must 404");
+        service.deleteInboxItem(alice.getId(), created.id());
+        assertEquals(0, service.listInbox(alice.getId(), null, 0, 20).getTotalElements(),
+                "deleted message leaves the inbox");
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.deleteInboxItem(alice.getId(), created.id()),
+                "deleting twice must 404");
+    }
+
+    @Test
     void contactValidationRunsAfterPublishedCheck() {
         PublicContactRequest bad = contactRequest();
         bad.setEmail("not-an-email");
@@ -535,6 +551,7 @@ class PortfolioServiceTest {
     private PageImpl<ContactInquiry> inboxPage(UUID ownerId, Object status, String source, Pageable pageable) {
         List<ContactInquiry> mine = inquiries.stream()
                 .filter(i -> i.getOwnerId().equals(ownerId))
+                .filter(i -> i.getDeletedAt() == null)
                 .filter(i -> status == null || i.getStatus() == status)
                 .filter(i -> source == null || source.equals(i.getSource()))
                 .sorted(Comparator.comparing(ContactInquiry::getCreatedAt).reversed())

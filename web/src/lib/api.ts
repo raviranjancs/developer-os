@@ -324,6 +324,8 @@ export const projectSubresourcesApi = {
     apiFetch<ProjectSubresource[]>(`/api/v1/me/projects/${projectId}/${kind}`),
   create: (projectId: string, kind: string, body: Record<string, unknown>) =>
     apiFetch<ProjectSubresource>(`/api/v1/me/projects/${projectId}/${kind}`, json("POST", body)),
+  update: (projectId: string, kind: string, id: string, body: Record<string, unknown>) =>
+    apiFetch<ProjectSubresource>(`/api/v1/me/projects/${projectId}/${kind}/${id}`, json("PUT", body)),
   remove: (projectId: string, kind: string, id: string) =>
     apiFetch<unknown>(`/api/v1/me/projects/${projectId}/${kind}/${id}`, json("DELETE")),
 };
@@ -929,6 +931,8 @@ export const inboxApi = {
   },
   update: (id: string, body: { status?: string; notes?: string }) =>
     apiFetch<InboxItem>(`/api/v1/me/inbox/${encodeURIComponent(id)}`, json("PATCH", body)),
+  remove: (id: string) =>
+    apiFetch<unknown>(`/api/v1/me/inbox/${encodeURIComponent(id)}`, json("DELETE")),
 };
 
 /* ----------------------------------------------------- Phase 6: billing */

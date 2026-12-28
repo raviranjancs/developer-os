@@ -245,7 +245,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                           </p>
                           <button
                             type="button"
-                            onClick={() => void remove(item)}
+                            onClick={() => { if (window.confirm("Delete this notification?")) void remove(item); }}
                             disabled={busyId === String(item.id)}
                             aria-label={`Delete notification: ${item.title}`}
                             className="shrink-0 rounded p-1 text-faint transition-colors hover:text-rose-400 disabled:opacity-50"
