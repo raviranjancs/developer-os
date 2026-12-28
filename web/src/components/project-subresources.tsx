@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
 import { projectSubresourcesApi, projectsApi, type ProjectSubresource } from "@/lib/api";
 import { Alert, Field, Spinner } from "@/components/ui";
 
@@ -67,6 +67,7 @@ export function ProjectSubresources() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const active = KINDS.find((k) => k.id === kind) ?? KINDS[0];
 
@@ -102,9 +103,14 @@ export function ProjectSubresources() {
         const v = form[f.key]?.trim();
         if (v) body[f.key] = v;
       }
-      await projectSubresourcesApi.create(projectId, kind, body);
-      setForm({});
-      setNotice(`${singular(active.label)} added.`);
+      if (editingId) {
+        await projectSubresourcesApi.update(projectId, kind, editingId, body);
+        setNotice(`${singular(active.label)} updated.`);
+      } else {
+        await projectSubresourcesApi.create(projectId, kind, body);
+        setNotice(`${singular(active.label)} added.`);
+      }
+      setForm({}); setEditingId(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add item.");
@@ -140,14 +146,14 @@ export function ProjectSubresources() {
         <>
           <Field label="Project" htmlFor="subresource-project">
             <select id="subresource-project" className="input" value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}>
+              onChange={(e) => { setProjectId(e.target.value); setForm({}); setEditingId(null); }}>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
           </Field>
           <div className="flex flex-wrap gap-1" role="tablist" aria-label="Project sub-resources">
             {KINDS.map((k) => (
               <button key={k.id} type="button" role="tab" aria-selected={kind === k.id}
-                onClick={() => { setKind(k.id); setForm({}); }}
+                onClick={() => { setKind(k.id); setForm({}); setEditingId(null); }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium ${kind === k.id ? "bg-accent/15 text-accent border border-accent/30" : "text-muted hover:text-fg"}`}>
                 {k.label}
               </button>
@@ -167,11 +173,19 @@ export function ProjectSubresources() {
                     <span className="block text-muted">{item.releaseSummary}</span>
                   )}
                 </span>
-                <button type="button" aria-label="Delete item" disabled={busy}
-                  onClick={() => void remove(String(item.id))}
-                  className="text-muted hover:text-danger">
-                  <Trash2 size={16} aria-hidden />
-                </button>
+                <span className="flex shrink-0 gap-2">
+                  <button type="button" aria-label="Edit item" disabled={busy}
+                    onClick={() => { setEditingId(String(item.id));
+                      setForm(Object.fromEntries(active.fields.map((f) => [f.key, item[f.key] == null ? "" : String(item[f.key])]))); }}
+                    className="text-muted hover:text-ink">
+                    <Pencil size={16} aria-hidden />
+                  </button>
+                  <button type="button" aria-label="Delete item" disabled={busy}
+                    onClick={() => void remove(String(item.id))}
+                    className="text-muted hover:text-danger">
+                    <Trash2 size={16} aria-hidden />
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
@@ -195,9 +209,16 @@ export function ProjectSubresources() {
                 )}
               </Field>
             ))}
-            <button type="submit" disabled={busy || !projectId} className="btn-primary px-4 py-2">
-              {busy ? "Saving…" : `Add ${singular(active.label).toLowerCase()}`}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" disabled={busy || !projectId} className="btn-primary px-4 py-2">
+                {busy ? "Saving…" : editingId ? "Save changes" : `Add ${singular(active.label).toLowerCase()}`}
+              </button>
+              {editingId && (
+                <button type="button" disabled={busy} className="btn-ghost inline-flex items-center gap-1 px-4 py-2"
+                  onClick={() => { setEditingId(null); setForm({}); }}>
+                  <X size={15} aria-hidden /> Cancel edit
+                </button>)}
+            </div>
           </form>
         </>
       )}

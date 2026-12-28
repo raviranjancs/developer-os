@@ -404,11 +404,11 @@ export default function OrganizationsPage() {
                       </button>
                       <button type="button" disabled={busy !== null}
                         className="btn-ghost px-3.5 py-1.5 text-[13px] disabled:opacity-50"
-                        onClick={() => void run(`decline-${invite.id}`, async () => {
+                        onClick={() => { if (window.confirm(`Decline the invite to "${invite.organizationName}"?`)) void run(`decline-${invite.id}`, async () => {
                           await organizationsApi.declineInvite(invite.id);
                           await loadAll();
                           return `Invite to “${invite.organizationName}” declined.`;
-                        })}>
+                        }); }}>
                         Decline
                       </button>
                     </>
@@ -714,12 +714,12 @@ export default function OrganizationsPage() {
                           {invite.status === "PENDING" && (
                             <button type="button" disabled={busy !== null}
                               className="btn-ghost px-3 py-1.5 text-[13px] text-danger disabled:opacity-50"
-                              onClick={() => void run(`revoke-${invite.id}`, async () => {
+                              onClick={() => { if (window.confirm(`Revoke the invite for @${invite.invitedUsername}?`)) void run(`revoke-${invite.id}`, async () => {
                                 await organizationsApi.revokeInvite(selected.id, invite.id);
                                 const invites = await organizationsApi.invites(selected.id);
                                 setOrgInvites(Array.isArray(invites) ? invites : []);
                                 return `Invite for @${invite.invitedUsername} revoked.`;
-                              })}>
+                              }); }}>
                               Revoke
                             </button>
                           )}

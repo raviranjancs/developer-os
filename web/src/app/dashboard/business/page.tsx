@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Trash2, X } from "lucide-react";
 import { businessApi, type Business, type BusinessInput } from "@/lib/api";
 import { DEFAULT_BUSINESS_SECTIONS } from "@/lib/business";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
@@ -14,15 +14,26 @@ const empty: BusinessInput = { slug: "", name: "", tagline: null, about: null, e
   phone: null, whatsapp: null, address: null, mapEmbedUrl: null, hours: [],
   sections: DEFAULT_BUSINESS_SECTIONS };
 
-function ListEditor<T extends { id: string }>({ title, items, fields, onAdd, onRemove, onMove }: {
+function ListEditor<T extends { id: string }>({ title, items, fields, onAdd, onUpdate, onRemove, onMove }: {
   title: string; items: T[];
   fields: { key: string; label: string; type?: string }[];
   onAdd: (v: Record<string, unknown>) => Promise<void>;
+  onUpdate: (id: string, v: Record<string, unknown>) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
   onMove: (id: string, dir: -1 | 1) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const labelOf = (item: T) => String((item as Record<string, unknown>)[fields[0].key] ?? title);
+  const startEdit = (item: T) => {
+    setEditingId(item.id);
+    setDraft(Object.fromEntries(fields.map((f) => {
+      const v = (item as Record<string, unknown>)[f.key];
+      return [f.key, v == null ? "" : String(v)];
+    })));
+  };
+  const cancelEdit = () => { setEditingId(null); setDraft({}); };
   return (
     <section className="rounded-2xl border border-line bg-surface p-5">
       <h2 className="text-lg font-semibold">{title}</h2>
@@ -38,8 +49,10 @@ function ListEditor<T extends { id: string }>({ title, items, fields, onAdd, onR
               onClick={() => void onMove(item.id, -1)}><ArrowUp size={15} /></button>
             <button type="button" aria-label="Move down" disabled={i === items.length - 1} className="btn-ghost px-2 py-1 disabled:opacity-40"
               onClick={() => void onMove(item.id, 1)}><ArrowDown size={15} /></button>
-            <button type="button" aria-label="Delete" className="btn-ghost px-2 py-1"
-              onClick={() => void onRemove(item.id)}><Trash2 size={15} /></button>
+            <button type="button" aria-label={`Edit ${labelOf(item)}`} className="btn-ghost px-2 py-1"
+              onClick={() => startEdit(item)}><Pencil size={15} /></button>
+            <button type="button" aria-label={`Delete ${labelOf(item)}`} className="btn-ghost px-2 py-1"
+              onClick={() => { if (window.confirm(`Delete "${labelOf(item)}"? This cannot be undone.`)) void onRemove(item.id); }}><Trash2 size={15} /></button>
           </li>))}
         {items.length === 0 && <li className="text-sm text-muted">Nothing added yet — this section stays hidden on the public page.</li>}
       </ul>
@@ -50,14 +63,23 @@ function ListEditor<T extends { id: string }>({ title, items, fields, onAdd, onR
               value={draft[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} />
           </Field>))}
       </div>
-      <button type="button" disabled={busy} className="btn-primary mt-3 inline-flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-50"
-        onClick={async () => { setBusy(true);
-          const v: Record<string, unknown> = { ...draft };
-          if (v.price) v.price = Number(v.price);
-          if (v.rating) v.rating = Number(v.rating);
-          try { await onAdd(v); setDraft({}); } finally { setBusy(false); } }}>
-        <Plus size={15} /> Add
-      </button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" disabled={busy} className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-50"
+          onClick={async () => { setBusy(true);
+            const v: Record<string, unknown> = { ...draft };
+            if (v.price) v.price = Number(v.price);
+            if (v.rating) v.rating = Number(v.rating);
+            try {
+              if (editingId) { await onUpdate(editingId, v); cancelEdit(); }
+              else { await onAdd(v); setDraft({}); }
+            } finally { setBusy(false); } }}>
+          {editingId ? <><Pencil size={15} /> Save changes</> : <><Plus size={15} /> Add</>}
+        </button>
+        {editingId && (
+          <button type="button" disabled={busy} className="btn-ghost inline-flex items-center gap-1.5 px-4 py-2 text-sm"
+            onClick={cancelEdit}><X size={15} /> Cancel edit</button>)}
+      </div>
+      {editingId && <p className="mt-2 text-xs text-muted">Editing — save, then re-publish to update the live page.</p>}
     </section>
   );
 }
@@ -190,6 +212,11 @@ export default function BusinessPage() {
                 "Re-published with latest changes.")}>Save &amp; re-publish</button>)}
           {biz && <Link href={`/b/${biz.slug}`} target="_blank" className="btn-ghost px-5 py-2.5 text-sm">
             Live preview</Link>}
+          {biz && (
+            <button type="button" disabled={busy} className="btn-ghost px-5 py-2.5 text-sm text-red-600"
+              onClick={() => { if (window.confirm(`Delete business portfolio "${biz.name}" and all its services, products, gallery and testimonials? This cannot be undone.`))
+                void run(() => businessApi.remove(), "Business portfolio deleted."); }}>
+              Delete business</button>)}
         </div>
         {biz && <p className="mt-3 text-xs text-muted">
           {biz.published ? `Live at /b/${biz.slug}` : "Draft — not public yet. Publish to go live."}</p>}
@@ -199,22 +226,22 @@ export default function BusinessPage() {
         <ListEditor title="Services" items={biz.services ?? []}
           fields={[{ key: "title", label: "Service title *" }, { key: "priceText", label: "Price text (e.g. From ₹999)" },
             { key: "description", label: "Description" }]}
-          onAdd={(v) => run(() => businessApi.services.add(v))} onRemove={(id) => run(() => businessApi.services.remove(id))}
+          onAdd={(v) => run(() => businessApi.services.add(v))} onUpdate={(id, v) => run(() => businessApi.services.update(id, v), "Saved. Re-publish to update the live page.")} onRemove={(id) => run(() => businessApi.services.remove(id))}
           onMove={move("services")} />
         <ListEditor title="Products" items={biz.products ?? []}
           fields={[{ key: "name", label: "Product name *" }, { key: "price", label: "Price", type: "number" },
             { key: "currency", label: "Currency (INR)" }, { key: "imageUrl", label: "Image URL" },
             { key: "description", label: "Description" }]}
-          onAdd={(v) => run(() => businessApi.products.add(v))} onRemove={(id) => run(() => businessApi.products.remove(id))}
+          onAdd={(v) => run(() => businessApi.products.add(v))} onUpdate={(id, v) => run(() => businessApi.products.update(id, v), "Saved. Re-publish to update the live page.")} onRemove={(id) => run(() => businessApi.products.remove(id))}
           onMove={move("products")} />
         <ListEditor title="Gallery" items={biz.gallery ?? []}
           fields={[{ key: "imageUrl", label: "Image URL *" }, { key: "caption", label: "Caption" }]}
-          onAdd={(v) => run(() => businessApi.gallery.add(v))} onRemove={(id) => run(() => businessApi.gallery.remove(id))}
+          onAdd={(v) => run(() => businessApi.gallery.add(v))} onUpdate={(id, v) => run(() => businessApi.gallery.update(id, v), "Saved. Re-publish to update the live page.")} onRemove={(id) => run(() => businessApi.gallery.remove(id))}
           onMove={move("gallery")} />
         <ListEditor title="Testimonials" items={biz.testimonials ?? []}
           fields={[{ key: "author", label: "Author *" }, { key: "role", label: "Role / company" },
             { key: "quote", label: "Quote *" }, { key: "rating", label: "Rating 1–5", type: "number" }]}
-          onAdd={(v) => run(() => businessApi.testimonials.add(v))} onRemove={(id) => run(() => businessApi.testimonials.remove(id))}
+          onAdd={(v) => run(() => businessApi.testimonials.add(v))} onUpdate={(id, v) => run(() => businessApi.testimonials.update(id, v), "Saved. Re-publish to update the live page.")} onRemove={(id) => run(() => businessApi.testimonials.remove(id))}
           onMove={move("testimonials")} />
       </>)}
     </main>

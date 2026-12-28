@@ -633,6 +633,15 @@ public class PortfolioService {
         return toInboxItem(contactInquiryRepository.save(inquiry));
     }
 
+    /** Soft-delete own inbox message (cross-user id = 404, same as update). */
+    public void deleteInboxItem(UUID ownerId, UUID inquiryId) {
+        ContactInquiry inquiry = contactInquiryRepository
+                .findByIdAndOwnerIdAndDeletedAtIsNull(inquiryId, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Inbox message not found"));
+        inquiry.setDeletedAt(java.time.Instant.now());
+        contactInquiryRepository.save(inquiry);
+    }
+
     static InquiryStatus parseInquiryStatus(String raw) {
         String value = raw.trim().toUpperCase(Locale.ROOT);
         return switch (value) {

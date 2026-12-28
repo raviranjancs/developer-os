@@ -8,6 +8,7 @@ import {
   Inbox as InboxIcon,
   Mail,
   ShieldAlert,
+  Trash2,
 } from "lucide-react";
 import {
   INBOX_STATUSES,
@@ -44,12 +45,14 @@ function formatDateTime(iso: string): string {
 function InboxCard({
   item,
   onUpdated,
+  onDeleted,
 }: {
   item: InboxItem;
   onUpdated: (item: InboxItem) => void;
+  onDeleted: (id: string) => void;
 }) {
   const [notes, setNotes] = useState(item.notes ?? "");
-  const [busy, setBusy] = useState<"status" | "notes" | null>(null);
+  const [busy, setBusy] = useState<"status" | "notes" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -77,6 +80,14 @@ function InboxCard({
     } finally {
       setBusy(null);
     }
+  }
+
+  async function deleteItem() {
+    if (!window.confirm(`Delete the message from ${item.name}? This cannot be undone.`)) return;
+    setBusy("delete"); setError(null);
+    try { await inboxApi.remove(item.id); onDeleted(item.id); }
+    catch (err) { setError(err instanceof Error ? err.message : "Could not delete the message."); }
+    finally { setBusy(null); }
   }
 
   const notesDirty = notes !== (item.notes ?? "");
@@ -186,6 +197,10 @@ function InboxCard({
             </button>
           </div>
         </div>
+        <button type="button" onClick={() => void deleteItem()} disabled={busy !== null}
+          className="btn-ghost inline-flex items-center gap-1.5 px-3.5 py-2 text-danger disabled:opacity-50">
+          <Trash2 size={15} aria-hidden /> {busy === "delete" ? "Deleting…" : "Delete"}
+        </button>
       </div>
     </li>
   );
@@ -316,7 +331,7 @@ export default function InboxPage() {
           </p>
           <ul className="space-y-5">
             {items.map((item) => (
-              <InboxCard key={item.id} item={item} onUpdated={handleUpdated} />
+              <InboxCard key={item.id} item={item} onUpdated={handleUpdated} onDeleted={(id) => setResult((r) => r ? { ...r, content: r.content.filter((x) => x.id !== id), totalElements: Math.max(0, r.totalElements - 1) } : r)} />
             ))}
           </ul>
           {totalPages > 1 && (

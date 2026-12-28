@@ -163,6 +163,15 @@ public class MePortfolioController {
                 portfolioService.updateInboxItem(ownerId(authentication), id, request)));
     }
 
+    @DeleteMapping("/inbox/{id}")
+    @Operation(summary = "Delete an inbox message (soft delete, cross-user id = 404)")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> deleteInboxItem(
+            @PathVariable UUID id, Authentication authentication) {
+        portfolioService.deleteInboxItem(ownerId(authentication), id);
+        return ResponseEntity.ok(ApiResponse.success("Inbox message deleted",
+                java.util.Map.of("deleted", true)));
+    }
+
     private UUID ownerId(Authentication authentication) {
         if (authentication != null
                 && authentication.getPrincipal() instanceof UserPrincipal principal
