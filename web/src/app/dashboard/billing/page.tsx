@@ -72,7 +72,7 @@ const FREE_FEATURES = [
 const PREMIUM_FEATURES = [
   "Everything in Free",
   "Higher AI generation limits (1,000/month vs 100)",
-  "Growth, Customers and Tasks modules when they launch",
+  "Growth, Customers and Tasks modules — Coming soon",
   "Support Shilp development",
 ];
 

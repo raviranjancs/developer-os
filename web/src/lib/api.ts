@@ -707,7 +707,7 @@ export interface PublicPortfolio {
   homepageSections?: HomepageSection[] | null;
   /** Phase 17: legacy resume-builder header overrides; null/absent on
       snapshots published before Phase 17 (fall back to profile fields). */
-  resume?: { fullName: string | null; headline: string | null; summary: string | null } | null;
+  resume?: { fullName: string | null; headline: string | null; summary: string | null; email?: string | null } | null;
 }
 
 export const portfolioApi = {

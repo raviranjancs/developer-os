@@ -1,4 +1,5 @@
 import type { PublicPortfolio } from "@/lib/api";
+import { SITE_URL } from "@/lib/public-portfolio";
 
 /**
  * Phase 17 — auto-generated resume sheet, like legacy raviranjan-os
@@ -303,15 +304,15 @@ export function ResumeSheet({
           )}
         </div>
         <div className="shrink-0 space-y-0.5 text-sm text-neutral-600 sm:text-right">
-          {profile.email && (
+          {data.resume?.email && (
             <p>
-              <a href={`mailto:${profile.email}`} className="hover:underline">
-                {profile.email}
+              <a href={`mailto:${data.resume.email}`} className="hover:underline">
+                {data.resume.email}
               </a>
             </p>
           )}
           {profile.location && <p>{profile.location}</p>}
-          <p className="font-mono text-xs text-neutral-500">/u/{data.username}</p>
+          <p className="break-all font-mono text-xs text-neutral-500">{SITE_URL}/u/{data.username}</p>
           {socials.length > 0 && (
             <p className="flex flex-wrap gap-x-2 pt-0.5 font-semibold text-indigo-700 sm:justify-end">
               {socials.map((link) => (

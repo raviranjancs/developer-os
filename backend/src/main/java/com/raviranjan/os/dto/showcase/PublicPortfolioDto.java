@@ -131,7 +131,11 @@ public record PublicPortfolioDto(
      * profile fullName/headline/bio when the resume is generated).
      * Null on snapshots published before Phase 17.
      */
-    public record Resume(String fullName, String headline, String summary) {}
+    public record Resume(String fullName, String headline, String summary, String email) {
+        public Resume(String fullName, String headline, String summary) {
+            this(fullName, headline, summary, null);
+        }
+    }
 
     /** Phase 13 homepage builder order/visibility (canonical section keys). */
     public record HomepageSection(

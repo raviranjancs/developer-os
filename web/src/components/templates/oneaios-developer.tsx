@@ -88,12 +88,12 @@ function VerificationLinks({ job }: { job: PublicPortfolio["experiences"][number
     <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
       {offer && (
         <a href={offer} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-success hover:text-success">
-          <BadgeCheck size={13} aria-hidden /> Offer Letter ↗
+          Offer Letter ↗
         </a>
       )}
       {certificate && (
         <a href={certificate} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-success hover:text-success">
-          <BadgeCheck size={13} aria-hidden /> Completion Certificate ↗
+          Completion Certificate ↗
         </a>
       )}
     </div>
@@ -293,7 +293,7 @@ export function OneaiosDeveloperTemplate({
     n += 1;
     return (
       <div key={key} className="mt-14">
-        <ModuleSections data={data} variant="oneaios" startIndex={startIndex} only={key} alwaysRender />
+        <ModuleSections data={data} variant="oneaios" startIndex={startIndex} only={key} />
       </div>
     );
   };
@@ -302,7 +302,7 @@ export function OneaiosDeveloperTemplate({
     hero: () => (
       <>
       {/* Hero / identity */}
-      <header className="mt-10 flex animate-fade-up flex-wrap items-start gap-6">
+      <header className="mt-6 flex animate-fade-up flex-wrap items-start gap-6">
         <Avatar data={data} className="h-24 w-24 rounded-[10px] text-3xl" />
         <div className="min-w-0 flex-1">
           <p className="inline-flex max-w-full flex-wrap items-center gap-2 break-words rounded-full border border-success/25 bg-success/10 px-3 py-1 text-xs text-success">
@@ -346,13 +346,8 @@ export function OneaiosDeveloperTemplate({
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
             {next()} · Identity
           </p>
-          {profile.bio ? (
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted">
-              {profile.bio}
-            </p>
-          ) : (
-            <p className="mt-3 text-sm text-muted">{profile.headline ?? name}</p>
-          )}
+          <p className="mt-3 text-sm font-medium text-ink">{name}</p>
+          <p className="mt-0.5 font-mono text-xs text-muted">@{data.username}</p>
           {profile.location && (
             <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted">
               <MapPin size={20} aria-hidden className="text-faint" /> {profile.location}
@@ -361,7 +356,7 @@ export function OneaiosDeveloperTemplate({
         </Panel>
         <Panel>
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
-            {next()} · Core Tech Matrix
+            {next()} · Core Skills
           </p>
           {topSkills.length > 0 ? (
             <ul className="mt-3 flex flex-wrap gap-1.5">
@@ -399,28 +394,28 @@ export function OneaiosDeveloperTemplate({
       </div>
       </>
     ),
-    projects: () => (
+    projects: () => projects.length === 0 ? null : (
         <div className="mt-14">
           <div id="projects" className="scroll-mt-24">
             <Section
               index={next()}
-              label="Production Builds"
+              label="Projects"
               title="Featured Projects"
-              subtitle="Production systems with architecture & milestone telemetry."
+              subtitle="Selected work and production systems."
             >
               <ProjectFilter projects={projects} />
             </Section>
           </div>
         </div>
       ),
-    activity: () => (
+    activity: () => stats.every(([, v]) => v === 0) ? null : (
         <div className="mt-14">
           <div id="activity" className="scroll-mt-24">
             <Section
               index={next()}
-              label="Live Coding & Repository Metrics"
-              title="Developer Activity"
-              subtitle="Activity synchronized from connected platforms"
+              label="Activity"
+              title="Activity"
+              subtitle="Counts from this published page."
             >
               <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card sm:grid-cols-3 lg:grid-cols-5">
                 {stats.map(([label, value]) => (
@@ -473,11 +468,6 @@ export function OneaiosDeveloperTemplate({
                     {skills.map((skill) => (
                       <li key={skill.name} className="flex items-baseline justify-between gap-3">
                         <span className="min-w-0 break-words text-sm font-medium text-ink">{skill.name}</span>
-                        {skill.proficiency > 0 && (
-                          <span className="font-mono text-xs text-accent">
-                            {Math.min(100, Math.round(skill.proficiency))}%
-                          </span>
-                        )}
                       </li>
                     ))}
                   </ul>
@@ -487,19 +477,20 @@ export function OneaiosDeveloperTemplate({
           </Section>
         </div>
       ),
-    experience: () => (
+    experience: () => experiences.length + education.length + achievements.length + certifications.length === 0 ? null : (
         <div className="mt-14">
           <div id="experience" className="scroll-mt-24">
             <Section
               index={next()}
-              label="Neon DB Verified"
+              label="Experience & Credentials"
               title="Internships, Experience & Credentials"
-              subtitle="Verified industrial internships, offer letters, completion certificates, academic background, and achievements."
+              subtitle="Internships, offer letters, completion certificates, academic background, and achievements."
             >
               <div className="space-y-4">
+                {internships.length > 0 && (
                 <SubPanel
                   title="Internships & Industrial Training"
-                  eyebrow="Offer Letters & Completion Certificates Verified"
+                  eyebrow="Offer Letters & Completion Certificates"
                   icon={<BadgeCheck size={16} aria-hidden />}
                 >
                   {internships.length > 0 ? (
@@ -512,7 +503,9 @@ export function OneaiosDeveloperTemplate({
                     <p className="text-center text-sm text-muted">No internships recorded yet.</p>
                   )}
                 </SubPanel>
+                )}
                 <div className="grid gap-4 md:grid-cols-2">
+                  {workExperience.length > 0 && (
                   <SubPanel title="Work Experience & Roles" eyebrow="Career Timeline" icon={<Briefcase size={16} aria-hidden />}>
                     {workExperience.length > 0 ? (
                       workExperience.map((job) => (
@@ -522,6 +515,8 @@ export function OneaiosDeveloperTemplate({
                       <p className="text-center text-sm text-muted">No work experience entries yet.</p>
                     )}
                   </SubPanel>
+                  )}
+                  {education.length > 0 && (
                   <SubPanel title="Education & Academic Degrees" eyebrow="Academic Record" icon={<GraduationCap size={16} aria-hidden />}>
                     {education.length > 0 ? (
                       education.map((edu) => (
@@ -542,7 +537,9 @@ export function OneaiosDeveloperTemplate({
                       <p className="text-center text-sm text-muted">No education entries yet.</p>
                     )}
                   </SubPanel>
-                  <SubPanel title="Achievements & Honors" eyebrow="Verified Milestones" icon={<Trophy size={16} aria-hidden className="text-amber-500 dark:text-amber-400" />}>
+                  )}
+                  {achievements.length > 0 && (
+                  <SubPanel title="Achievements & Honors" eyebrow="Milestones" icon={<Trophy size={16} aria-hidden className="text-amber-500 dark:text-amber-400" />}>
                     {achievements.length > 0 ? (
                       achievements.map((a) => (
                         <div key={`${a.title}-${a.displayOrder}`} className="border-b border-line pb-4 last:border-b-0 last:pb-0">
@@ -569,6 +566,8 @@ export function OneaiosDeveloperTemplate({
                       <p className="text-center text-sm text-muted">No achievements yet.</p>
                     )}
                   </SubPanel>
+                  )}
+                  {certifications.length > 0 && (
                   <SubPanel title="Certifications & Credentials" eyebrow="Accreditations" icon={<BadgeCheck size={16} aria-hidden className="text-success" />}>
                     {certifications.length > 0 ? (
                       certifications.map((c) => (
@@ -588,6 +587,7 @@ export function OneaiosDeveloperTemplate({
                       <p className="text-center text-sm text-muted">No certifications yet.</p>
                     )}
                   </SubPanel>
+                  )}
                 </div>
               </div>
             </Section>
@@ -623,12 +623,6 @@ export function OneaiosDeveloperTemplate({
         <span>whoami</span>
         <span aria-hidden className="text-faint">|</span>
         <span className="min-w-0 break-all text-ink">@{data.username}</span>
-        {profile.availableForHire && (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-success">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
-            AVAILABLE
-          </span>
-        )}
       </div>
       {resolveOrder(data).map((key) => (
         <Reveal key={key}>{blocks[key]()}</Reveal>

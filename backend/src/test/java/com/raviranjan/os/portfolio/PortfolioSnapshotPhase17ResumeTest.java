@@ -113,6 +113,26 @@ class PortfolioSnapshotPhase17ResumeTest {
     }
 
     @Test
+    void resumeEmailAbsentByDefault() {
+        when(siteSettingRepository.findByOwnerId(alice.getId())).thenReturn(List.of(
+                setting("resumeFullName", "Alice Anderson")));
+        PublicPortfolioDto snapshot =
+                builder.build(alice, profile, "showcase-default", Instant.now());
+        assertNotNull(snapshot.resume());
+        assertNull(snapshot.resume().email());
+    }
+
+    @Test
+    void resumeEmailCapturedOnlyOnOptIn() {
+        when(siteSettingRepository.findByOwnerId(alice.getId())).thenReturn(List.of(
+                setting("resumeShowEmail", "true")));
+        PublicPortfolioDto snapshot =
+                builder.build(alice, profile, "showcase-default", Instant.now());
+        assertNotNull(snapshot.resume());
+        assertEquals("alice@example.com", snapshot.resume().email());
+    }
+
+    @Test
     void blankOrAbsentOverridesYieldNullResumeBlock() {
         when(siteSettingRepository.findByOwnerId(alice.getId())).thenReturn(List.of(
                 setting("resumeFullName", "  "),

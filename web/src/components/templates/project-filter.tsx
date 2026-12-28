@@ -12,6 +12,13 @@ import { ProjectLinks } from "./shared";
 const TABS = ["All", "AI / ML", "Backend", "Full-Stack"] as const;
 type Tab = (typeof TABS)[number];
 
+export function formatCategory(category: string): string {
+  const key = category.trim().toLowerCase().replace(/[_\s]+/g, "-");
+  if (key === "full-stack" || key === "fullstack") return "Full-Stack";
+  if (key === "ai-ml" || key === "ai/ml" || key === "ml" || key === "ai") return "AI / ML";
+  return category.trim().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function matches(project: PublicProject, tab: Tab): boolean {
   if (tab === "All") return true;
   const category = (project.category ?? "").toLowerCase().replace(/[_-]+/g, " ");
@@ -48,8 +55,8 @@ export function ProjectFilter({ projects }: { projects: PublicProject[] }) {
           >
             <div className="flex items-center gap-2">
               {project.category && (
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
-                  {project.category}
+                <span className="font-mono text-[11px] font-semibold tracking-wide text-accent">
+                  {formatCategory(project.category)}
                 </span>
               )}
               {project.featured && (

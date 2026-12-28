@@ -55,6 +55,16 @@
   --accent-soft: 238 242 255; --danger: 185 28 28; --success: 21 128 61;
   color-scheme: light;
   background: rgb(var(--bg)); color: rgb(var(--ink));
+}
+/* Phase 21: subtle grid + glow on the public page, both themes
+   (line/accent tokens flip with .dark, so no per-theme values). */
+.public-shell {
+  background-image:
+    radial-gradient(720px 360px at 50% -80px, rgb(var(--accent) / 0.14), transparent 70%),
+    linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--line) / 0.35) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  background-attachment: fixed;
   transition: background-color 0.35s ease, color 0.35s ease;
 }
 .dark .admin-shell, .dark .public-shell {
