@@ -41,18 +41,29 @@
 :root {
   --admin-canvas: 248 250 252; --admin-panel: 255 255 255; --admin-card: 255 255 255;
   --admin-raised: 241 245 249; --admin-hover: 241 245 249; --admin-line: 226 232 240;
-  --admin-brand: 79 70 229;
+  --admin-brand: 37 99 235; /* #2563EB Phase 3 */
 }
 .dark {
   --admin-canvas: 10 10 18; --admin-panel: 15 15 26; --admin-card: 20 20 33;
   --admin-raised: 31 36 48; --admin-hover: 22 25 36; --admin-line: 35 41 56;
-  --admin-brand: 94 92 230;
+  --admin-brand: 37 99 235; /* #2563EB Phase 3 */
 }
-.admin-shell, .public-shell {
+.public-shell {
   --bg: 248 250 252; --surface: 255 255 255; --raised: 241 245 249;
   --ink: 15 23 42; --muted: 71 85 105; --faint: 100 116 139;
   --line: 226 232 240; --accent: 79 70 229; --accent-ink: 255 255 255;
   --accent-soft: 238 242 255; --danger: 185 28 28; --success: 21 128 61;
+  color-scheme: light;
+  background: rgb(var(--bg)); color: rgb(var(--ink));
+}
+/* Phase 3 dashboard: ONE solid blue #2563EB for buttons, active menu
+   and highlights in both themes. No gradients, no glow. White text
+   on the blue (contrast 5.2:1); blue text on light surfaces. */
+.admin-shell {
+  --bg: 248 250 252; --surface: 255 255 255; --raised: 241 245 249;
+  --ink: 15 23 42; --muted: 71 85 105; --faint: 100 116 139;
+  --line: 226 232 240; --accent: 37 99 235; --accent-ink: 255 255 255;
+  --accent-soft: 219 234 254; --danger: 185 28 28; --success: 21 128 61;
   color-scheme: light;
   background: rgb(var(--bg)); color: rgb(var(--ink));
 }
@@ -67,18 +78,30 @@
   background-attachment: fixed;
   transition: background-color 0.35s ease, color 0.35s ease;
 }
-.dark .admin-shell, .dark .public-shell {
+.dark .public-shell {
   --bg: 10 10 18; --surface: 20 20 33; --raised: 31 36 48;
   --ink: 241 245 249; --muted: 203 213 225; --faint: 148 163 184;
   --line: 35 41 56; --accent: 129 140 248; --accent-ink: 255 255 255;
   --accent-soft: 30 27 75; --danger: 248 113 113; --success: 74 222 128;
   color-scheme: dark;
 }
+.dark .admin-shell {
+  --bg: 10 10 18; --surface: 20 20 33; --raised: 31 36 48;
+  --ink: 241 245 249; --muted: 203 213 225; --faint: 148 163 184;
+  --line: 35 41 56; --accent: 37 99 235; --accent-ink: 255 255 255;
+  --accent-soft: 23 37 84; --danger: 248 113 113; --success: 74 222 128;
+  color-scheme: dark;
+}
+/* #2563EB as small text on the dark canvas is low contrast, so
+   accent-coloured text (not solid buttons/active items, which keep
+   white text on #2563EB) uses a lighter blue in dark theme. */
+.dark .admin-shell .text-accent { color: #93c5fd; }
+.dark .admin-shell .eyebrow { color: #93c5fd; }
 .admin-shell .card { @apply rounded-2xl border-line bg-surface shadow-card transition duration-200; }
 .admin-shell .card:hover { @apply -translate-y-px border-accent/40 shadow-raised; }
 .admin-shell .input { @apply border-line bg-bg shadow-inset; }
 .admin-shell .input:focus { @apply border-accent ring-4 ring-accent/15; box-shadow: none; }
-.admin-shell .btn-primary { @apply bg-admin-brand text-white shadow-glow; }
+.admin-shell .btn-primary { @apply bg-[#2563EB] text-white shadow-none; }
 .admin-shell .btn-primary:hover { @apply brightness-110; }
 .admin-shell table { font-family: var(--font-sans), system-ui, sans-serif; font-size: 0.875rem; }
 

@@ -215,7 +215,7 @@ export default function BillingPage() {
           <button
             type="button"
             onClick={() => void load()}
-            className="rounded-lg border border-[#232938] bg-[#1f2430] px-3 py-2 text-sm text-slate-200 transition-colors hover:border-indigo-500/40"
+            className="rounded-lg border border-[#232938] bg-[#1f2430] px-3 py-2 text-sm text-slate-200 transition-colors hover:border-[#2563EB]/40"
           >
             Retry
           </button>
@@ -245,13 +245,13 @@ export default function BillingPage() {
             <section
               aria-label="Free plan"
               className={`rounded-2xl border bg-[#12121f] p-5 ${
-                isPremium ? "border-[#232938]" : "border-indigo-500/40"
+                isPremium ? "border-[#232938]" : "border-[#2563EB]/40"
               }`}
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-semibold text-slate-100">Free</h2>
                 {!isPremium && (
-                  <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-semibold text-indigo-300">
+                  <span className="rounded-full border border-[#2563EB]/30 bg-[#2563EB]/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                     Current plan
                   </span>
                 )}
@@ -326,14 +326,14 @@ export default function BillingPage() {
                       value={coupon}
                       onChange={(e) => setCoupon(e.target.value)}
                       placeholder="e.g. LAUNCH50"
-                      className="mt-1 w-full rounded-lg border border-[#232938] bg-[#0f0f1a] px-3 py-2 text-sm text-slate-100 outline-none transition-colors placeholder:text-slate-600 focus:border-indigo-500/60"
+                      className="mt-1 w-full rounded-lg border border-[#232938] bg-[#0f0f1a] px-3 py-2 text-sm text-slate-100 outline-none transition-colors placeholder:text-slate-600 focus:border-[#2563EB]"
                     />
                   </label>
                   <button
                     type="button"
                     onClick={() => void upgrade()}
                     disabled={busy !== null || !paymentsLive}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {busy === "checkout" ? (
                       <Loader2 size={16} className="animate-spin" aria-hidden />
@@ -355,7 +355,7 @@ export default function BillingPage() {
           {checkout && !isSuccessStatus(checkout.status) && (
             <section
               aria-label="Checkout"
-              className="rounded-2xl border border-indigo-500/30 bg-[#12121f] p-5 text-sm text-slate-300"
+              className="rounded-2xl border border-[#2563EB]/30 bg-[#12121f] p-5 text-sm text-slate-300"
             >
               <h2 className="font-semibold text-slate-100">Checkout created</h2>
               <p className="mt-1">
@@ -370,7 +370,7 @@ export default function BillingPage() {
                   type="button"
                   onClick={() => void simulate()}
                   disabled={busy !== null}
-                  className="mt-3 flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+                  className="mt-3 flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-50"
                 >
                   {busy === "simulate" && (
                     <Loader2 size={15} className="animate-spin" aria-hidden />
