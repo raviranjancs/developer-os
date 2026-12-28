@@ -22,6 +22,10 @@ public class ContactInquiry extends BaseEntity {
     @Column(length = 150)
     private String company;
 
+    /** PORTFOLIO (default) or BUSINESS (Phase 4 enquiry). */
+    @Column(length = 30)
+    private String source = "PORTFOLIO";
+
     @Column(length = 255)
     private String subject;
 
@@ -108,6 +112,8 @@ public class ContactInquiry extends BaseEntity {
     public void setName(String name) { this.name = name; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public String getSource() { return source != null ? source : "PORTFOLIO"; }
+    public void setSource(String source) { this.source = source; }
     public String getCompany() { return company; }
     public void setCompany(String company) { this.company = company; }
     public String getSubject() { return subject; }

@@ -11,6 +11,7 @@ public class ContactInquiryResponse {
     private String name;
     private String email;
     private String company;
+    private String source;
     private String subject;
     private String message;
     private InquiryStatus status;
@@ -46,6 +47,8 @@ public class ContactInquiryResponse {
     public void setName(String name) { this.name = name; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
     public String getCompany() { return company; }
     public void setCompany(String company) { this.company = company; }
     public String getSubject() { return subject; }
