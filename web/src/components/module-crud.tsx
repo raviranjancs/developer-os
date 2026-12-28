@@ -529,9 +529,11 @@ export function IntegrationsSection({ provider }: { provider: IntegrationProvide
           <Plug size={22} aria-hidden />
         </span>
         <p className="text-sm leading-relaxed text-muted">
-          <span className="font-semibold text-ink">Honest scope:</span> connecting a
-          username publishes a profile link on your public page. Platform
-          stats sync is not available yet, so no stats are shown or estimated.
+          <span className="font-semibold text-ink">How it works:</span> connect a
+          username, click <span className="font-semibold text-ink">Sync Now</span> to
+          fetch your real platform stats, then re-publish from Homepage Builder —
+          stat cards and the contribution heatmap then appear in the Activity
+          section of your public page.
         </p>
       </div>
 
@@ -593,7 +595,11 @@ function ProviderCard({
     setNotice(null);
     try {
       await integrationsApi.put(meta.provider, { accountIdentifier, enabled });
-      setNotice(saved ? "Integration updated." : `${meta.name} connected.`);
+      setNotice(
+        saved
+          ? "Integration updated. Click Sync Now, then re-publish from Homepage Builder to update your public page."
+          : `${meta.name} connected. Click Sync Now to fetch your stats, then re-publish from Homepage Builder so they appear on your public page.`,
+      );
       await onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save. Please try again.");
@@ -608,12 +614,17 @@ function ProviderCard({
     setNotice(null);
     try {
       const result = (await integrationsApi.sync(meta.provider)) as
-        | { message?: string; status?: string }
+        | { message?: string; status?: string; synced?: boolean; stale?: boolean }
         | null;
-      setNotice(result?.message ?? result?.status ?? `${meta.name} sync completed.`);
+      const base = result?.message ?? result?.status ?? `${meta.name} sync completed.`;
+      setNotice(
+        result?.synced
+          ? `${base} Re-publish from Homepage Builder to show the latest stats on your public page.`
+          : base,
+      );
       await onChanged();
     } catch (err) {
-      // Includes an honest 501 when provider sync is not implemented yet.
+      // Backend reports provider outcomes in-band; HTTP errors are real failures.
       setError(err instanceof Error ? err.message : "Sync failed. Please try again.");
     } finally {
       setSyncing(false);
@@ -663,7 +674,7 @@ function ProviderCard({
       )}
       {saved && (
         <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-faint">
-          {lastSync ? `Last sync ${lastSync}` : "No sync yet — profile link only"}
+          {lastSync ? `Last synced ${lastSync}` : "Not synced yet — click Sync Now"}
         </p>
       )}
 
@@ -707,12 +718,12 @@ function ProviderCard({
             <button
               type="button"
               onClick={() => void onSync()}
-              disabled
-              title="Stats sync is not available yet"
+              disabled={syncing || busy || !saved.enabled}
+              title={saved.enabled ? `Fetch latest ${meta.name} stats` : "Enable this integration to sync"}
               className="btn-ghost px-4 py-2 disabled:opacity-50"
             >
               <RefreshCw size={15} aria-hidden className={syncing ? "animate-spin" : ""} />
-              Sync coming soon
+              {syncing ? "Syncing…" : "Sync Now"}
             </button>
           )}
           {saved &&

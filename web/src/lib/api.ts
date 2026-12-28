@@ -432,8 +432,8 @@ export const integrationsApi = {
   remove: (provider: IntegrationProvider) =>
     apiFetch<unknown>(`/api/v1/me/integrations/${provider}`, json("DELETE")),
   /**
-   * Phase 13: trigger a provider sync. The backend may answer 501 with
-   * an honest "not implemented" message — callers surface it verbatim.
+   * Phase 23: force-refresh own stats cache. HTTP 200 with in-band
+   * synced/stale outcome; 404 not connected, 400 disabled/unknown.
    */
   sync: (provider: IntegrationProvider) =>
     apiFetch<unknown>(`/api/v1/me/integrations/${provider}/sync`, json("POST")),
