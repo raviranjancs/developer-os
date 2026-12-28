@@ -23,6 +23,7 @@ import com.raviranjan.os.repository.ResearchRepository;
 import com.raviranjan.os.repository.SiteSettingRepository;
 import com.raviranjan.os.repository.SkillRepository;
 import com.raviranjan.os.repository.SocialLinkRepository;
+import com.raviranjan.os.repository.UserAvatarRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -65,6 +66,9 @@ public class PortfolioSnapshotBuilder {
     private final IntegrationAccountRepository integrationRepository;
     private final HomepageSectionRepository homepageSectionRepository;
     private final SiteSettingRepository siteSettingRepository;
+    /** Phase 20 avatar bytes; null in legacy test constructors. */
+    private final UserAvatarRepository userAvatarRepository;
+    private final AvatarUrlResolver avatarUrlResolver;
 
     @Autowired
     public PortfolioSnapshotBuilder(ProjectRepository projectRepository,
@@ -82,7 +86,9 @@ public class PortfolioSnapshotBuilder {
                                     ContributionStoryRepository storyRepository,
                                     IntegrationAccountRepository integrationRepository,
                                     HomepageSectionRepository homepageSectionRepository,
-                                    SiteSettingRepository siteSettingRepository) {
+                                    SiteSettingRepository siteSettingRepository,
+                                    UserAvatarRepository userAvatarRepository,
+                                    AvatarUrlResolver avatarUrlResolver) {
         this.projectRepository = projectRepository;
         this.experienceRepository = experienceRepository;
         this.educationRepository = educationRepository;
@@ -99,6 +105,32 @@ public class PortfolioSnapshotBuilder {
         this.integrationRepository = integrationRepository;
         this.homepageSectionRepository = homepageSectionRepository;
         this.siteSettingRepository = siteSettingRepository;
+        this.userAvatarRepository = userAvatarRepository;
+        this.avatarUrlResolver = avatarUrlResolver;
+    }
+
+    /** Pre-Phase-20 constructor (tests); avatar from profile row only. */
+    public PortfolioSnapshotBuilder(ProjectRepository projectRepository,
+                                    ExperienceRepository experienceRepository,
+                                    EducationRepository educationRepository,
+                                    SkillRepository skillRepository,
+                                    AchievementRepository achievementRepository,
+                                    CertificationRepository certificationRepository,
+                                    SocialLinkRepository socialLinkRepository,
+                                    ArticleRepository articleRepository,
+                                    LabExperimentRepository labRepository,
+                                    ResearchRepository researchRepository,
+                                    DsaProblemRepository dsaProblemRepository,
+                                    DsaNoteRepository dsaNoteRepository,
+                                    ContributionStoryRepository storyRepository,
+                                    IntegrationAccountRepository integrationRepository,
+                                    HomepageSectionRepository homepageSectionRepository,
+                                    SiteSettingRepository siteSettingRepository) {
+        this(projectRepository, experienceRepository, educationRepository, skillRepository,
+                achievementRepository, certificationRepository, socialLinkRepository,
+                articleRepository, labRepository, researchRepository, dsaProblemRepository,
+                dsaNoteRepository, storyRepository, integrationRepository,
+                homepageSectionRepository, siteSettingRepository, null, null);
     }
 
     /** Pre-Phase-13 constructor (tests); homepage sections omitted. */
@@ -298,8 +330,30 @@ public class PortfolioSnapshotBuilder {
         }
         return new PublicPortfolioDto.Profile(
                 profile.getFullName(), profile.getHeadline(), profile.getBio(),
-                profile.getAvatarUrl(), profile.getLocation(), email,
+                avatarUrl(user, profile), profile.getLocation(), email,
                 profile.isAvailableForHire(), profile.getResumeUrl());
+    }
+
+    /**
+     * Phase 20: uploaded avatar -> absolute API URL (when
+     * SHILP_API_PUBLIC_BASE_URL is set; keeps snapshot JSON small) or a
+     * data URL from stored bytes; otherwise the legacy profile value.
+     */
+    private String avatarUrl(User user, Profile profile) {
+        if (userAvatarRepository != null && user.getId() != null) {
+            var row = userAvatarRepository.findByOwnerId(user.getId());
+            if (row.isPresent()) {
+                if (avatarUrlResolver != null) {
+                    String url = avatarUrlResolver.publicAvatarUrl(
+                            user.getUsername(), row.get().getUpdatedAt());
+                    if (url != null) return url;
+                }
+                return "data:" + row.get().getContentType() + ";base64,"
+                        + java.util.Base64.getEncoder()
+                                .encodeToString(row.get().getImageData());
+            }
+        }
+        return profile.getAvatarUrl();
     }
 
     private List<PublicPortfolioDto.SocialLink> socialLinks(Profile profile) {

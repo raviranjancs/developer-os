@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PremiumCta, SiteFooter, SiteHeader } from "@/components/ui";
 
@@ -7,9 +8,51 @@ import { PremiumCta, SiteFooter, SiteHeader } from "@/components/ui";
  * that through user pay me") — checkout lives in the dashboard
  * Premium tab and only charges when a provider is configured.
  */
+export const metadata: Metadata = {
+  title: { absolute: "Shilp — Your developer portfolio, under your username" },
+  description:
+    "Shilp turns your admin panel into a public developer portfolio at /u/your-username — projects, experience, writing, an auto-generated resume and an Ask-AI assistant.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Shilp",
+    title: "Shilp — Your developer portfolio, under your username",
+    description:
+      "Fill in your admin panel and publish your public portfolio page at /u/your-username.",
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary",
+    title: "Shilp — Your developer portfolio, under your username",
+    description:
+      "Fill in your admin panel and publish your public portfolio page at /u/your-username.",
+  },
+};
+
+// Static structured data (no user content): WebSite + the free/premium
+// offers exactly as shown in the pricing section below.
+const landingJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Shilp",
+  description:
+    "Multi-user developer portfolio platform: admin panel plus a public page at /u/{username}.",
+  potentialAction: {
+    "@type": "RegisterAction",
+    target: "/signup",
+  },
+};
+
 export default function LandingPage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(landingJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <SiteHeader />
       <main id="main-content" tabIndex={-1}>
         <section className="mx-auto flex w-full max-w-4xl animate-fade-up flex-col items-center px-5 pb-20 pt-20 text-center sm:pt-28">

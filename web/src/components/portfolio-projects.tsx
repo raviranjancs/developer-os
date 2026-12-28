@@ -369,7 +369,7 @@ export function PortfolioProjects({
                     <Rocket size={13} aria-hidden /> Re-publish
                   </button>
                 )}
-                <Link href={portfolio.publicUrl} target="_blank" className={smallBtn}>
+                <Link href={portfolio.publicUrl} target="_blank" rel="noopener noreferrer" className={smallBtn}>
                   <ExternalLink size={13} aria-hidden /> Open public page
                 </Link>
                 <button type="button" onClick={() => void copyLink(portfolio)} className={smallBtn}>

@@ -21,7 +21,11 @@ import com.raviranjan.os.dto.project.MilestoneDto;
 import com.raviranjan.os.dto.project.TaskDto;
 import com.raviranjan.os.exception.BadRequestException;
 import com.raviranjan.os.security.UserPrincipal;
+import com.raviranjan.os.dto.ai.AiStudioDtos.TestRequest;
+import com.raviranjan.os.dto.ai.AiStudioDtos.TestResultDto;
+import com.raviranjan.os.service.AvatarService;
 import com.raviranjan.os.service.MeAiAgentService;
+import com.raviranjan.os.service.ai.ByokAiService;
 import com.raviranjan.os.service.MeModulesService;
 import com.raviranjan.os.service.MeProjectSubresourcesService;
 import com.raviranjan.os.service.MeService;
@@ -73,6 +77,8 @@ public class MePhase13Controller {
     private final MeProjectSubresourcesService subresourcesService;
     private final MeModulesService modulesService;
     private final ObjectMapper objectMapper;
+    private final ByokAiService byokAiService;
+    private final AvatarService avatarService;
 
     public MePhase13Controller(OwnerNotificationService notificationService,
                                MeSiteService siteService,
@@ -81,7 +87,9 @@ public class MePhase13Controller {
                                UserAccountService userAccountService,
                                MeProjectSubresourcesService subresourcesService,
                                MeModulesService modulesService,
-                               ObjectMapper objectMapper) {
+                               ObjectMapper objectMapper,
+                               ByokAiService byokAiService,
+                               AvatarService avatarService) {
         this.notificationService = notificationService;
         this.siteService = siteService;
         this.aiAgentService = aiAgentService;
@@ -90,6 +98,8 @@ public class MePhase13Controller {
         this.subresourcesService = subresourcesService;
         this.modulesService = modulesService;
         this.objectMapper = objectMapper;
+        this.byokAiService = byokAiService;
+        this.avatarService = avatarService;
     }
 
     // ------------------------------------------------------------ notifications
@@ -231,6 +241,21 @@ public class MePhase13Controller {
                 aiAgentService.updateConfig(ownerId(authentication), dto)));
     }
 
+    @PostMapping("/ai-config/test")
+    @Operation(summary = "Test provider/model/baseUrl with typed or stored key (not saved)")
+    public ResponseEntity<ApiResponse<TestResultDto>> testAiConfig(
+            @RequestBody(required = false) TestRequest request,
+            Authentication authentication) {
+        var result = byokAiService.testConnection(ownerId(authentication),
+                request != null ? request.provider() : null,
+                request != null ? request.model() : null,
+                request != null ? request.baseUrl() : null,
+                request != null ? request.apiKey() : null);
+        return ResponseEntity.ok(ApiResponse.success(new TestResultDto(
+                result.ok(), result.ok(), result.ok(), result.message(),
+                result.provider(), result.model(), result.latencyMs())));
+    }
+
     // ------------------------------------------------------------ avatar
 
     @PostMapping(value = "/profile/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -248,6 +273,16 @@ public class MePhase13Controller {
         }
         return ResponseEntity.ok(ApiResponse.success("Avatar updated",
                 meService.uploadAvatar(ownerId(authentication), bytes, file.getContentType())));
+    }
+
+    @GetMapping("/profile/avatar")
+    @Operation(summary = "Own avatar image bytes")
+    public ResponseEntity<byte[]> ownAvatar(Authentication authentication,
+            @org.springframework.web.bind.annotation.RequestHeader(
+                    value = org.springframework.http.HttpHeaders.IF_NONE_MATCH,
+                    required = false) String ifNoneMatch) {
+        return PublicAvatarController.imageResponse(
+                avatarService.byOwnerId(ownerId(authentication)), ifNoneMatch);
     }
 
     @DeleteMapping("/profile/avatar")

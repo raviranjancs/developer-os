@@ -47,6 +47,7 @@ public class GeminiProvider implements AiProvider {
         this.objectMapper = objectMapper;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
+                .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
     }
 
@@ -95,14 +96,20 @@ public class GeminiProvider implements AiProvider {
                             objectMapper.writeValueAsString(body), StandardCharsets.UTF_8))
                     .build();
 
-            HttpResponse<String> response = httpClient.send(request,
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<java.io.InputStream> response = httpClient.send(request,
+                    HttpResponse.BodyHandlers.ofInputStream());
+            String responseBody;
+            try (java.io.InputStream in = response.body()) {
+                byte[] bytes = in.readNBytes(1024 * 1024 + 1);
+                if (bytes.length > 1024 * 1024) throw AiException.providerError();
+                responseBody = new String(bytes, StandardCharsets.UTF_8);
+            }
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 // Status only: the body may echo request details.
                 log.warn("[ai-studio] Gemini returned HTTP {}", response.statusCode());
                 throw AiException.providerError();
             }
-            return parse(response.body());
+            return parse(responseBody);
         } catch (AiException e) {
             throw e;
         } catch (InterruptedException e) {

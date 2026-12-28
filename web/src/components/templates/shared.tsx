@@ -141,6 +141,8 @@ export function Avatar({
         alt={`Portrait of ${name}`}
         width={112}
         height={112}
+        decoding="async"
+        fetchPriority="high"
         className={`shrink-0 border border-line object-cover ${className}`}
       />
     );
@@ -179,17 +181,17 @@ export function MetaLine({
     <div className={className}>
       <AvailableBadge data={data} />
       {profile.location && (
-        <span className="inline-flex items-center gap-1.5">
-          <MapPin size={15} aria-hidden className="text-faint" />
+        <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
+          <MapPin size={15} aria-hidden className="shrink-0 text-faint" />
           {profile.location}
         </span>
       )}
       {profile.email && (
         <a
           href={`mailto:${profile.email}`}
-          className="inline-flex items-center gap-1.5 transition hover:text-ink"
+          className="inline-flex min-w-0 items-center gap-1.5 break-all transition hover:text-ink"
         >
-          <Mail size={15} aria-hidden className="text-faint" />
+          <Mail size={15} aria-hidden className="shrink-0 text-faint" />
           {profile.email}
         </a>
       )}
@@ -243,7 +245,7 @@ export function SocialLinks({
             href={safeUrl(link.url) ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-muted transition hover:text-accent"
+            className="inline-flex min-w-0 items-center gap-1 break-all font-medium text-muted transition hover:text-accent"
           >
             {link.handle ? `${link.platform} · ${link.handle}` : link.platform}
             <span className="sr-only">(opens in a new tab)</span>

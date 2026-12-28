@@ -125,6 +125,9 @@ export function EditorialTemplate({
                   src={safeUrl(leadProject.featuredImageUrl) ?? undefined}
                   alt={`Featured image for ${leadProject.title}`}
                   loading="lazy"
+                  decoding="async"
+                  width={1280}
+                  height={720}
                   className="mb-7 aspect-[16/7] w-full border border-line object-cover"
                 />
               )}
@@ -164,6 +167,9 @@ export function EditorialTemplate({
                       src={safeUrl(project.featuredImageUrl) ?? undefined}
                       alt={`Featured image for ${project.title}`}
                       loading="lazy"
+                  decoding="async"
+                  width={1280}
+                  height={720}
                       className="mt-4 aspect-video w-full border border-line object-cover"
                     />
                   )}

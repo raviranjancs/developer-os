@@ -649,9 +649,9 @@ function ProviderCard({
       <h3 className="mt-4 font-heading text-lg font-semibold">{meta.name}</h3>
       <p className="mt-1 text-sm leading-relaxed text-muted">{meta.blurb}</p>
 
-      {saved?.profileUrl && (
+      {saved?.profileUrl && /^https?:\/\//i.test(saved.profileUrl.trim()) && (
         <a
-          href={saved.profileUrl}
+          href={saved.profileUrl.trim()}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-3 inline-flex items-center gap-1.5 break-all font-mono text-xs text-accent hover:underline"

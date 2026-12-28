@@ -64,7 +64,8 @@ class AiAssistantServiceTest {
         req.setQuery("Explain RakshaGrid.");
         req.setSessionId("sess-123");
 
-        when(configRepository.findAll()).thenReturn(List.of(activeConfig));
+        when(configRepository.findFirstByOwnerIdIsNullOrderByCreatedAtAsc())
+                .thenReturn(java.util.Optional.of(activeConfig));
         when(ragRetriever.retrieveRelevantChunks("Explain RakshaGrid.", 4)).thenReturn(List.of(rakshaGridChunk));
         when(chatEngine.generateAnswer("Explain RakshaGrid.", List.of(rakshaGridChunk), activeConfig))
                 .thenReturn("RakshaGrid is a decentralized microgrid fault isolation architecture built by Raviranjan. Learn more on the [RakshaGrid Project Page](/projects/rakshagrid).");
@@ -84,7 +85,8 @@ class AiAssistantServiceTest {
         AiChatRequest req = new AiChatRequest();
         req.setQuery("What is his favorite pizza topping?");
 
-        when(configRepository.findAll()).thenReturn(List.of(activeConfig));
+        when(configRepository.findFirstByOwnerIdIsNullOrderByCreatedAtAsc())
+                .thenReturn(java.util.Optional.of(activeConfig));
         when(ragRetriever.retrieveRelevantChunks("What is his favorite pizza topping?", 4)).thenReturn(List.of());
         when(chatEngine.generateAnswer("What is his favorite pizza topping?", List.of(), activeConfig))
                 .thenReturn("I don't have that information in Raviranjan's portfolio.");
@@ -99,7 +101,8 @@ class AiAssistantServiceTest {
     @DisplayName("Should return administrative pause message when AI is disabled")
     void testDisabledAiAssistant() {
         activeConfig.setEnabled(false);
-        when(configRepository.findAll()).thenReturn(List.of(activeConfig));
+        when(configRepository.findFirstByOwnerIdIsNullOrderByCreatedAtAsc())
+                .thenReturn(java.util.Optional.of(activeConfig));
 
         AiChatRequest req = new AiChatRequest();
         req.setQuery("What projects has he built?");

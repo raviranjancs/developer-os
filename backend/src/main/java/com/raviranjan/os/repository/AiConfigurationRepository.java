@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface AiConfigurationRepository extends JpaRepository<AiConfiguration, UUID> {
     // Phase 13 owner-scoped; legacy row has owner_id null.
     java.util.Optional<AiConfiguration> findByOwnerId(UUID ownerId);
+    /** Legacy platform-owner row; user BYOK rows must never be used as platform config. */
+    java.util.Optional<AiConfiguration> findFirstByOwnerIdIsNullOrderByCreatedAtAsc();
 }

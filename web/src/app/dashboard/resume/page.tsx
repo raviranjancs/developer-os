@@ -183,6 +183,7 @@ export default function ResumePage() {
                 <Link
                   href={`/u/${sheetData.username}/resume`}
                   target="_blank"
+                  rel="noopener noreferrer"
                   className="btn-ghost w-full px-4 py-2"
                 >
                   <ExternalLink size={15} aria-hidden /> Public resume /u/

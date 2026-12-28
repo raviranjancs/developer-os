@@ -57,13 +57,14 @@ public class AiAssistantServiceImpl implements AiAssistantService {
     public AiChatResponse ask(AiChatRequest request, String clientIp, String userAgent) {
         long startTime = System.currentTimeMillis();
 
-        AiConfiguration config = configRepository.findAll().stream().findFirst()
+        AiConfiguration config = configRepository.findFirstByOwnerIdIsNullOrderByCreatedAtAsc()
                 .orElseGet(() -> {
                     AiConfiguration defaultConfig = new AiConfiguration();
                     defaultConfig.setEnabled(true);
                     defaultConfig.setSystemPrompt("You are \"" + AssistantIdentity.NAME + "\", the portfolio assistant on Raviranjan's website.");
                     defaultConfig.setModelName("gemini-1.5-flash");
-                    return configRepository.save(defaultConfig);
+                    AiConfiguration saved = configRepository.save(defaultConfig);
+                    return saved != null ? saved : defaultConfig;
                 });
 
         if (!config.isEnabled()) {

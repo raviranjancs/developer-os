@@ -45,18 +45,18 @@ export function RecruiterMode({ brief }: { brief: RecruiterBrief }) {
     <section
       id="recruiter"
       aria-label="Recruiter mode"
-      className="mb-10 animate-scale-in scroll-mt-24 rounded-2xl border border-success/30 bg-surface p-6 shadow-raised"
+      className="mb-10 min-w-0 animate-scale-in scroll-mt-24 rounded-2xl border border-success/30 bg-surface p-6 shadow-raised"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded border border-success/30 bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
               RECRUITER 1-MINUTE BRIEF
             </span>
             <span className="text-xs text-muted">Executive Summary for Hiring Teams</span>
           </div>
-          <h2 className="mt-2 font-heading text-2xl font-bold text-ink">{brief.name}</h2>
-          {brief.headline && <p className="mt-0.5 text-sm text-muted">{brief.headline}</p>}
+          <h2 className="mt-2 break-words font-heading text-2xl font-bold text-ink [overflow-wrap:anywhere]">{brief.name}</h2>
+          {brief.headline && <p className="mt-0.5 break-words text-sm text-muted">{brief.headline}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
@@ -66,7 +66,7 @@ export function RecruiterMode({ brief }: { brief: RecruiterBrief }) {
             <Mail size={14} aria-hidden /> Get in Touch
           </a>
           <a
-            href={`/u/${brief.username}/resume`}
+            href={`/u/${encodeURIComponent(brief.username)}/resume`}
             className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-raised px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:border-accent/40"
           >
             <FileDown size={14} aria-hidden className="text-accent" /> Download Resume
@@ -94,7 +94,7 @@ export function RecruiterMode({ brief }: { brief: RecruiterBrief }) {
           {brief.roles.length > 0 && (
             <ul className="mt-3 space-y-1 text-muted">
               {brief.roles.map((role) => (
-                <li key={role} className="flex items-center gap-1.5">
+                <li key={role} className="flex min-w-0 items-center gap-1.5 break-words">
                   <Briefcase size={13} aria-hidden className="shrink-0 text-accent" /> {role}
                 </li>
               ))}
@@ -110,7 +110,7 @@ export function RecruiterMode({ brief }: { brief: RecruiterBrief }) {
               {brief.skills.map((skill) => (
                 <li
                   key={skill}
-                  className="rounded border border-line bg-raised px-2 py-1 font-mono text-[11px] text-ink"
+                  className="max-w-full break-all rounded border border-line bg-raised px-2 py-1 font-mono text-[11px] text-ink"
                 >
                   {skill}
                 </li>

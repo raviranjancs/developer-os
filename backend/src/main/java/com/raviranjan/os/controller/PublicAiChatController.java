@@ -46,7 +46,8 @@ public class PublicAiChatController {
         PublicAiChatResponse response = aiAgentService.chat(
                 username,
                 body != null ? body.message() : null,
-                clientIpResolver.resolveClientIp(request));
+                clientIpResolver.resolveClientIp(request),
+                body != null ? body.history() : null);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 }

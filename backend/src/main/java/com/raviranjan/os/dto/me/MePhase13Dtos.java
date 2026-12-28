@@ -1,6 +1,7 @@
 package com.raviranjan.os.dto.me;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -81,13 +82,42 @@ public final class MePhase13Dtos {
             @Size(max = 4000) String systemPrompt,
             @Size(max = 100) String modelName,
             Double temperature,
-            Integer maxTokens
-    ) {}
+            Integer maxTokens,
+            String provider,
+            @Size(max = 100) String model,
+            @Size(max = 500) String baseUrl,
+            Boolean hasApiKey,
+            Boolean keyConfigured,
+            String apiKeyMasked,
+            String maskedApiKey,
+            Boolean platformConfigured,
+            @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) String apiKey,
+            Boolean removeApiKey
+    ) {
+        /** Legacy 5-field constructor (pre-Phase-20 tests/callers). */
+        public AiConfigDto(Boolean enabled, String systemPrompt, String modelName,
+                           Double temperature, Integer maxTokens) {
+            this(enabled, systemPrompt, modelName, temperature, maxTokens,
+                    null, null, null, null, null, null, null, null, null, null);
+        }
+    }
 
     /** POST /api/v1/public/u/{username}/ai/chat body. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PublicAiChatRequest(
-            @Size(max = 1000) String message
+            @Size(max = 1000) String message,
+            java.util.List<HistoryTurn> history
+    ) {
+        public PublicAiChatRequest(String message) {
+            this(message, null);
+        }
+    }
+
+    /** One prior Ask-AI turn, sent by the client for follow-up questions. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record HistoryTurn(
+            @Size(max = 20) String role,
+            @Size(max = 500) String content
     ) {}
 
     /**

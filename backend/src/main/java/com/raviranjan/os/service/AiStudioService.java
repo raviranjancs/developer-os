@@ -35,7 +35,11 @@ import com.raviranjan.os.repository.SkillRepository;
 import com.raviranjan.os.repository.SubscriptionRepository;
 import com.raviranjan.os.repository.UserAiKeyRepository;
 import com.raviranjan.os.security.CredentialEncryptionService;
+import com.raviranjan.os.dto.ai.AiStudioDtos.KeyRequest;
+import com.raviranjan.os.repository.UserAvatarRepository;
 import com.raviranjan.os.service.ai.AiProvider;
+import com.raviranjan.os.service.ai.AiProviderType;
+import com.raviranjan.os.service.ai.ByokAiService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -94,7 +98,16 @@ public class AiStudioService {
     private final long proDaily;
     private final long proMonthly;
     private final long ratePerMinute;
+    /** Phase 20 BYOK gateway; null in legacy unit tests (Gemini-only path). */
+    private final ByokAiService byokAiService;
+    private UserAvatarRepository userAvatarRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setUserAvatarRepository(UserAvatarRepository userAvatarRepository) {
+        this.userAvatarRepository = userAvatarRepository;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
     public AiStudioService(AiProvider provider,
                            UserAiKeyRepository userAiKeyRepository,
                            AiUsageLogRepository usageLogRepository,
@@ -113,7 +126,8 @@ public class AiStudioService {
                            @Value("${app.ai.free-monthly-limit:100}") long freeMonthly,
                            @Value("${app.ai.pro-daily-limit:100}") long proDaily,
                            @Value("${app.ai.pro-monthly-limit:1000}") long proMonthly,
-                           @Value("${app.ai.rate-limit-per-minute:10}") long ratePerMinute) {
+                           @Value("${app.ai.rate-limit-per-minute:10}") long ratePerMinute,
+                           ByokAiService byokAiService) {
         this.provider = provider;
         this.userAiKeyRepository = userAiKeyRepository;
         this.usageLogRepository = usageLogRepository;
@@ -133,6 +147,31 @@ public class AiStudioService {
         this.proDaily = proDaily;
         this.proMonthly = proMonthly;
         this.ratePerMinute = ratePerMinute;
+        this.byokAiService = byokAiService;
+    }
+
+    /** Legacy constructor (pre-Phase-20 unit tests): platform Gemini only. */
+    public AiStudioService(AiProvider provider,
+                           UserAiKeyRepository userAiKeyRepository,
+                           AiUsageLogRepository usageLogRepository,
+                           ProfileRepository profileRepository,
+                           ProjectRepository projectRepository,
+                           SkillRepository skillRepository,
+                           ExperienceRepository experienceRepository,
+                           EducationRepository educationRepository,
+                           PortfolioRepository portfolioRepository,
+                           SubscriptionRepository subscriptionRepository,
+                           AuditLogRepository auditLogRepository,
+                           CredentialEncryptionService encryptionService,
+                           MeService meService,
+                           ObjectMapper objectMapper,
+                           long freeDaily, long freeMonthly,
+                           long proDaily, long proMonthly, long ratePerMinute) {
+        this(provider, userAiKeyRepository, usageLogRepository, profileRepository,
+                projectRepository, skillRepository, experienceRepository,
+                educationRepository, portfolioRepository, subscriptionRepository,
+                auditLogRepository, encryptionService, meService, objectMapper,
+                freeDaily, freeMonthly, proDaily, proMonthly, ratePerMinute, null);
     }
 
     // ---------------------------------------------------------------- usage
@@ -140,24 +179,53 @@ public class AiStudioService {
     public UsageDto usage(UUID ownerId) {
         Optional<UserAiKey> byok = userAiKeyRepository.findByUserId(ownerId);
         boolean pro = isPro(ownerId);
+        String effectiveProvider = provider.providerKey() != null
+                ? provider.providerKey().toUpperCase(java.util.Locale.ROOT) : "GEMINI";
+        String effectiveModel = provider.model();
+        String baseUrl = null;
+        boolean platform = provider.platformConfigured();
+        boolean configured = platform || byok.isPresent();
+        if (byokAiService != null) {
+            platform = byokAiService.platformConfigured();
+            var resolved = byokAiService.resolve(ownerId);
+            configured = resolved.isPresent();
+            if (resolved.isPresent()) {
+                effectiveProvider = resolved.get().provider().name();
+                effectiveModel = resolved.get().model();
+                baseUrl = resolved.get().baseUrl();
+            } else if (byok.isPresent()) {
+                effectiveProvider = AiProviderType.parse(byok.get().getProvider()).name();
+            }
+        }
         return new UsageDto(
-                provider.platformConfigured() || byok.isPresent(),
-                provider.providerKey(),
+                configured,
+                effectiveProvider,
                 byok.isPresent(),
                 byok.map(UserAiKey::getMaskedHint).orElse(null),
                 pro ? "pro" : "free",
                 usedToday(ownerId), pro ? proDaily : freeDaily,
                 usedThisMonth(ownerId), pro ? proMonthly : freeMonthly,
-                FEATURES);
+                FEATURES, effectiveModel, baseUrl, platform);
     }
 
     @Transactional
     public UsageDto putKey(UUID ownerId, String principal, String apiKey) {
-        String key = apiKey != null ? apiKey.trim() : "";
-        if (key.length() < 10 || key.length() > 500
-                || key.chars().anyMatch(c -> c <= ' ' || c == 0x7f)) {
-            throw new BadRequestException("A valid API key is required");
+        return putKey(ownerId, principal, new KeyRequest(apiKey));
+    }
+
+    /** Phase 20: save key + provider/model/baseUrl selection (key optional if stored). */
+    @Transactional
+    public UsageDto putKey(UUID ownerId, String principal, KeyRequest request) {
+        KeyRequest req = request != null ? request : new KeyRequest(null);
+        if (byokAiService != null) {
+            byokAiService.saveKeyAndSelection(ownerId, req.provider(), req.model(),
+                    req.baseUrl(), req.apiKey());
+            audit(principal, "AI_KEY_SET", ownerId, null,
+                    "provider=" + AiProviderType.parse(req.provider()).name());
+            return usage(ownerId);
         }
+        String key = req.apiKey() != null ? req.apiKey().trim() : "";
+        ByokAiService.validateApiKey(key);
         UserAiKey row = userAiKeyRepository.findByUserId(ownerId).orElseGet(UserAiKey::new);
         row.setUserId(ownerId);
         row.setProvider(provider.providerKey());
@@ -198,12 +266,19 @@ public class AiStudioService {
         Review review = "portfolio-review".equals(feature) ? buildReview(ownerId) : null;
 
         Optional<UserAiKey> byok = userAiKeyRepository.findByUserId(ownerId);
-        boolean configured = provider.platformConfigured() || byok.isPresent();
+        ByokAiService.Resolved resolved = byokAiService != null
+                ? byokAiService.resolve(ownerId).orElse(null) : null;
+        boolean configured = byokAiService != null
+                ? resolved != null
+                : provider.platformConfigured() || byok.isPresent();
         if (!configured) {
             if (review != null) {
                 // Deterministic review is still useful without AI.
-                return new GenerateResponse(feature, List.of(), provider.model(),
-                        provider.providerKey(), summary(ownerId, false), review, false);
+                return new GenerateResponse(feature, List.of(),
+                        resolved != null ? resolved.model() : provider.model(),
+                        resolved != null ? resolved.provider().name()
+                                : provider.providerKey(),
+                        summary(ownerId, false), review, false);
             }
             throw AiException.notConfigured();
         }
@@ -215,7 +290,8 @@ public class AiStudioService {
         }
 
         boolean pro = isPro(ownerId);
-        if (byok.isEmpty()) {
+        boolean usingByok = resolved != null ? resolved.byok() : byok.isPresent();
+        if (!usingByok) {
             if (usedToday(ownerId) >= (pro ? proDaily : freeDaily)) {
                 throw AiException.limitReached(
                         "Daily AI limit reached. Add your own API key or upgrade to Pro for more.");
@@ -241,19 +317,26 @@ public class AiStudioService {
         }
         user.append("<user_data>\n").append(context).append("\n</user_data>");
 
-        String byokKey = byok.map(row -> encryptionService.decrypt(row.getEncryptedKey()))
-                .orElse(null);
         AiProvider.AiCompletion completion;
         try {
-            completion = provider.complete(byokKey, system, user.toString());
+            if (byokAiService != null) {
+                completion = byokAiService.complete(resolved, system, user.toString(),
+                        0.7, 2048);
+            } else {
+                String byokKey = byok.map(
+                        row -> encryptionService.decrypt(row.getEncryptedKey())).orElse(null);
+                completion = provider.complete(byokKey, system, user.toString());
+            }
         } catch (RuntimeException e) {
-            logUsage(ownerId, feature, 0, byok.isPresent(), "ERROR");
+            logUsage(ownerId, feature, 0, usingByok, "ERROR", resolved);
             throw e;
         }
         List<Suggestion> suggestions = parseSuggestions(completion.text(), spec);
-        logUsage(ownerId, feature, completion.approxTokens(), byok.isPresent(), "SUCCESS");
-        return new GenerateResponse(feature, suggestions, provider.model(),
-                provider.providerKey(), summary(ownerId, byok.isPresent()), review, true);
+        logUsage(ownerId, feature, completion.approxTokens(), usingByok, "SUCCESS", resolved);
+        return new GenerateResponse(feature, suggestions,
+                resolved != null ? resolved.model() : provider.model(),
+                resolved != null ? resolved.provider().name() : provider.providerKey(),
+                summary(ownerId, usingByok), review, true);
     }
 
     // ---------------------------------------------------------------- apply
@@ -326,7 +409,9 @@ public class AiStudioService {
                 bio.isEmpty() ? "Write a bio of at least 100 characters."
                         : "Bio is " + bio.length() + " characters.");
         score += check(checks, "avatar", "Avatar",
-                profile != null && notBlank(profile.getAvatarUrl()), 5,
+                (profile != null && notBlank(profile.getAvatarUrl()))
+                        || (userAvatarRepository != null
+                                && userAvatarRepository.existsByOwnerId(ownerId)), 5,
                 "A profile photo builds trust.");
         score += check(checks, "location", "Location",
                 profile != null && notBlank(profile.getLocation()), 5,
@@ -573,12 +658,13 @@ public class AiStudioService {
     }
 
     private void logUsage(UUID ownerId, String feature, int tokens, boolean byok,
-                          String status) {
+                          String status, ByokAiService.Resolved resolved) {
         AiUsageLog log = new AiUsageLog();
         log.setUserId(ownerId);
         log.setFeature(feature);
-        log.setProvider(provider.providerKey());
-        log.setModel(provider.model());
+        log.setProvider(resolved != null ? resolved.provider().name()
+                : provider.providerKey());
+        log.setModel(resolved != null ? resolved.model() : provider.model());
         log.setApproxTokens(Math.max(0, tokens));
         log.setByok(byok);
         log.setStatus(status);

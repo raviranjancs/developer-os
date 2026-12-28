@@ -5,6 +5,9 @@ import com.raviranjan.os.dto.ai.AiStudioDtos.ApplyRequest;
 import com.raviranjan.os.dto.ai.AiStudioDtos.GenerateRequest;
 import com.raviranjan.os.dto.ai.AiStudioDtos.GenerateResponse;
 import com.raviranjan.os.dto.ai.AiStudioDtos.KeyRequest;
+import com.raviranjan.os.dto.ai.AiStudioDtos.TestRequest;
+import com.raviranjan.os.dto.ai.AiStudioDtos.TestResultDto;
+import com.raviranjan.os.service.ai.ByokAiService;
 import com.raviranjan.os.dto.ai.AiStudioDtos.UsageDto;
 import com.raviranjan.os.dto.me.MeProfileDto;
 import com.raviranjan.os.security.UserPrincipal;
@@ -35,9 +38,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class MeAiController {
 
     private final AiStudioService aiStudioService;
+    private final ByokAiService byokAiService;
 
-    public MeAiController(AiStudioService aiStudioService) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public MeAiController(AiStudioService aiStudioService, ByokAiService byokAiService) {
         this.aiStudioService = aiStudioService;
+        this.byokAiService = byokAiService;
+    }
+
+    /** Legacy constructor (pre-Phase-20 unit tests). */
+    public MeAiController(AiStudioService aiStudioService) {
+        this(aiStudioService, null);
     }
 
     @GetMapping("/usage")
@@ -48,21 +59,35 @@ public class MeAiController {
     }
 
     @PutMapping("/key")
-    @Operation(summary = "Store own Gemini API key (encrypted, returned only masked)")
+    @Operation(summary = "Store own provider API key + provider/model/baseUrl (encrypted, returned only masked)")
     public ResponseEntity<ApiResponse<UsageDto>> putKey(
             @RequestBody KeyRequest request, Authentication authentication) {
         UserPrincipal principal = owner(authentication);
         return ResponseEntity.ok(ApiResponse.success("API key saved",
-                aiStudioService.putKey(principal.getId(), principal.getUsername(),
-                        request != null ? request.apiKey() : null)));
+                aiStudioService.putKey(principal.getId(), principal.getUsername(), request)));
     }
 
     @DeleteMapping("/key")
-    @Operation(summary = "Remove own Gemini API key")
+    @Operation(summary = "Remove own provider API key")
     public ResponseEntity<ApiResponse<UsageDto>> deleteKey(Authentication authentication) {
         UserPrincipal principal = owner(authentication);
         return ResponseEntity.ok(ApiResponse.success("API key removed",
                 aiStudioService.deleteKey(principal.getId(), principal.getUsername())));
+    }
+
+    @PostMapping("/test-connection")
+    @Operation(summary = "Test provider/model/baseUrl with typed or stored key (not saved)")
+    public ResponseEntity<ApiResponse<TestResultDto>> testConnection(
+            @RequestBody(required = false) TestRequest request,
+            Authentication authentication) {
+        var result = byokAiService.testConnection(owner(authentication).getId(),
+                request != null ? request.provider() : null,
+                request != null ? request.model() : null,
+                request != null ? request.baseUrl() : null,
+                request != null ? request.apiKey() : null);
+        return ResponseEntity.ok(ApiResponse.success(new TestResultDto(
+                result.ok(), result.ok(), result.ok(), result.message(),
+                result.provider(), result.model(), result.latencyMs())));
     }
 
     @PostMapping("/{feature}")

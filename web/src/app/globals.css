@@ -336,3 +336,22 @@ a[href] {
     print-color-adjust: exact;
   }
 }
+
+/* Phase 20 — overflow + layout-shift guards (public + dashboard).
+   Long names/headlines/URLs/emails/model ids are user data: they must
+   wrap inside their card instead of widening the page. `anywhere`
+   (unlike break-word) also shrinks flex/grid min-content sizing. */
+html, body { max-width: 100%; overflow-x: clip; }
+.public-shell :where(h1, h2, h3, h4, h5, h6, p, li, a, span, dd, dt, td, th),
+.admin-shell :where(h1, h2, h3, h4, h5, h6, p, li, a, span, dd, dt, td, th),
+.resume-sheet :where(h1, h2, h3, h4, p, li, a, span) {
+  overflow-wrap: anywhere;
+}
+.public-shell :where(.grid, .flex) > *,
+.admin-shell :where(.grid, .flex) > * { min-width: 0; }
+img { max-width: 100%; }
+pre { max-width: 100%; overflow-x: auto; }
+code { overflow-wrap: anywhere; }
+pre code { overflow-wrap: normal; }
+.input, select.input { min-width: 0; text-overflow: ellipsis; }
+textarea.input { text-overflow: clip; }
