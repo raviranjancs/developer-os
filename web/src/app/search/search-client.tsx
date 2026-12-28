@@ -19,6 +19,7 @@ import {
 } from "@/lib/api";
 import { Alert, Spinner } from "@/components/ui";
 import { SearchTypeBadge, SearchTypeIcon } from "@/components/search-shared";
+import { safeHttpUrl, safeImageUrl, safeInternalPath } from "@/lib/safe-url";
 
 const PAGE_SIZES = [10, 20, 50];
 
@@ -336,12 +337,12 @@ export function SearchClient() {
                 {result.items.map((item) => {
                   const body = (
                     <>
-                      {item.imageUrl ? (
+                      {safeImageUrl(item.imageUrl) ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={item.imageUrl}
+                          src={safeImageUrl(item.imageUrl) ?? undefined}
                           alt=""
-                          loading="lazy"
+                          loading="lazy" decoding="async" width={40} height={40}
                           className="h-10 w-10 shrink-0 rounded-lg object-cover"
                         />
                       ) : (
@@ -376,13 +377,13 @@ export function SearchClient() {
                     "flex items-center gap-3.5 rounded-xl border border-line bg-surface p-4 shadow-card transition hover:border-accent/40";
                   return (
                     <li key={`${item.type}-${item.id || item.url}-${item.title}`}>
-                      {item.url.startsWith("/") ? (
-                        <Link href={item.url} className={className}>
+                      {safeInternalPath(item.url) ? (
+                        <Link href={safeInternalPath(item.url) as string} className={className}>
                           {body}
                         </Link>
-                      ) : item.url ? (
+                      ) : safeHttpUrl(item.url) ? (
                         <a
-                          href={item.url}
+                          href={safeHttpUrl(item.url) as string}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={className}

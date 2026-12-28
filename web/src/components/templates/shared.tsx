@@ -20,6 +20,7 @@ import type {
   PublicSocialLink,
 } from "@/lib/api";
 import { ContactForm } from "@/components/showcase/contact-form";
+import { safeHttpUrl, safeImageUrl } from "@/lib/safe-url";
 
 /**
  * Shared building blocks for the Phase 5 template component sets.
@@ -32,23 +33,14 @@ import { ContactForm } from "@/components/showcase/contact-form";
 
 /* ---------------------------------------------------------------- helpers */
 
-/** Only http(s) URLs become links; anything else is dropped, never rendered raw. */
-export function safeUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
-}
-
 /**
- * Image sources additionally allow data:image/ URIs — uploaded profile
- * pictures are stored that way (Phase 13 avatar upload). Never use this
- * for links: only for <img src>.
+ * Only http(s) URLs become links; anything else is dropped, never
+ * rendered raw. Delegates to @/lib/safe-url (URL parsing, credential
+ * and control-char rejection) — see that file before adding a check.
  */
-export function safeImageUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed) ? trimmed : null;
-}
+export const safeUrl = safeHttpUrl;
+/** <img src> only: also allows raster data:image/ avatar uploads. */
+export { safeImageUrl };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

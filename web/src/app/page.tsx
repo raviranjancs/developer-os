@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { PremiumCta, SiteFooter, SiteHeader } from "@/components/ui";
+import { jsonLdScriptContent } from "@/lib/safe-url";
 
 /**
  * Landing: cloned raviranjan-os admin + public panel, multiuser.
@@ -51,7 +52,7 @@ export default function LandingPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(landingJsonLd).replace(/</g, "\\u003c"),
+          __html: jsonLdScriptContent(landingJsonLd),
         }}
       />
       <SiteHeader />

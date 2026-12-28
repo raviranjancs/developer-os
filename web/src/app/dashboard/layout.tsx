@@ -25,7 +25,15 @@ import { useAuth } from "@/lib/auth";
 import { ACTIVE_PORTFOLIO_EVENT, isSuperAdmin, meApi } from "@/lib/api";
 import { NotificationBell } from "@/components/notifications";
 import { LazyAskAiRail } from "@/components/showcase/lazy-public-widgets";
-import { CommandPalette } from "@/components/command-palette";
+import dynamic from "next/dynamic";
+
+// Interaction-only: split out of the dashboard shell bundle and only
+// mounted after the first open, so its chunk is not even fetched for
+// users who never press Cmd+K.
+const CommandPalette = dynamic(
+  () => import("@/components/command-palette").then((m) => m.CommandPalette),
+  { ssr: false },
+);
 import { Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 import { activeNavHref } from "@/lib/nav-active";
@@ -122,6 +130,8 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteMounted, setPaletteMounted] = useState(false);
+  const togglePalette = () => { setPaletteMounted(true); setPaletteOpen((o) => !o); };
   const [createOpen, setCreateOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -138,7 +148,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault(); setPaletteOpen((o) => !o);
+        e.preventDefault(); togglePalette();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -276,7 +286,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="flex items-center gap-1.5 text-xs sm:gap-2">
-            <button type="button" onClick={() => setPaletteOpen(true)}
+            <button type="button" onClick={() => { setPaletteMounted(true); setPaletteOpen(true); }}
               aria-label="Search pages and actions (Ctrl+K)"
               className="flex items-center gap-2 rounded-lg border border-line bg-raised px-2.5 py-2 text-muted hover:text-ink">
               <Search size={15} aria-hidden /><span className="hidden md:inline">Search</span>
@@ -324,11 +334,11 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           className="flex flex-1 flex-col items-center gap-0.5 py-2 text-muted">
           <Menu size={20} aria-hidden /><span className="text-[10px] font-semibold leading-none">Menu</span></button>
       </nav>
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} username={user.username} />
+      {paletteMounted && <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} username={user.username} />}
     </div>);
 }
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  return (<Suspense fallback={<main className="admin-shell flex min-h-screen items-center justify-center px-5">
+  return (<Suspense fallback={<main id="main-content" tabIndex={-1} className="admin-shell flex min-h-screen items-center justify-center px-5">
     <Spinner label="Loading your dashboard…" /></main>}><DashboardLayoutInner>{children}</DashboardLayoutInner></Suspense>);
 }

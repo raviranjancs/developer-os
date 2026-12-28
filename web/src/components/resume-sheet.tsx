@@ -1,3 +1,4 @@
+import { safeHttpUrl } from "@/lib/safe-url";
 import type { PublicPortfolio } from "@/lib/api";
 import { formatCategory } from "@/lib/category";
 import { SITE_URL } from "@/lib/public-portfolio";
@@ -76,11 +77,7 @@ function dateRange(
   return from ?? to;
 }
 
-function safeUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
-}
+const safeUrl = safeHttpUrl;
 
 function byDisplayOrder<T extends { displayOrder: number }>(items: T[]): T[] {
   return [...items].sort((a, b) => a.displayOrder - b.displayOrder);

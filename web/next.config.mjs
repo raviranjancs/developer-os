@@ -39,6 +39,13 @@ function contentSecurityPolicy(frameAncestors) {
     "font-src 'self' data:",
     `connect-src 'self' ${apiOrigin()}${isDev ? " ws: wss:" : ""}`,
     "object-src 'none'",
+    // Only same-origin (Live Preview) and Google Maps embeds may be
+    // iframed; matches safeMapEmbedUrl in src/lib/safe-url.ts. Without
+    // frame-src this fell back to default-src 'self' and the business
+    // map embed was silently blocked.
+    "frame-src 'self' https://www.google.com https://maps.google.com",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",
     `frame-ancestors ${frameAncestors}`,
@@ -55,6 +62,8 @@ function securityHeaders(frameAncestors, xFrameOptions) {
       key: "Permissions-Policy",
       value: "camera=(), microphone=(), geolocation=(), payment=()",
     },
+    // Isolate the browsing context from cross-origin openers/popups.
+    { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
     // Ignored by browsers over plain HTTP (local dev); no
     // includeSubDomains/preload so a new domain is not locked in.
     { key: "Strict-Transport-Security", value: "max-age=31536000" },
@@ -67,6 +76,7 @@ const sameOriginFramingHeaders = securityHeaders("'self'", "SAMEORIGIN");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   async headers() {
     return [
       // Public pages the dashboard Live Preview iframes: same-origin

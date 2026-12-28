@@ -22,6 +22,7 @@ import type {
 } from "@/lib/api";
 import { ContactForm } from "./contact-form";
 import { ModuleSections } from "@/components/templates/module-sections";
+import { safeHttpUrl, safeImageUrl } from "@/lib/safe-url";
 
 /**
  * Showcase Template #1 renderer (Phase 4).
@@ -34,19 +35,8 @@ import { ModuleSections } from "@/components/templates/module-sections";
 
 /* ---------------------------------------------------------------- helpers */
 
-/** Only http(s) URLs become links; anything else is dropped, never rendered raw. */
-function safeUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
-}
-
-/** Avatar <img> sources also allow data:image/ (uploaded profile pictures). */
-function safeImageUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed) ? trimmed : null;
-}
+/** URL allowlists live in @/lib/safe-url; never hand-roll scheme checks. */
+const safeUrl = safeHttpUrl;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
