@@ -30,7 +30,7 @@ export function SubTabs<T extends string>({
           onClick={() => onChange(tab.id)}
           className={`-mb-px shrink-0 whitespace-nowrap rounded-t-md border px-4 py-2 text-[13px] font-medium transition-colors ${
             active === tab.id
-              ? "border-sky-500/30 border-b-transparent bg-sky-500/10 text-sky-400"
+              ? "border-accent/30 border-b-transparent bg-accent/10 text-accent"
               : "border-transparent text-muted hover:bg-surface hover:text-ink"
           }`}
         >

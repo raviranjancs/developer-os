@@ -87,7 +87,7 @@ function byDisplayOrder<T extends { displayOrder: number }>(items: T[]): T[] {
 }
 
 const headingClass =
-  "border-b border-neutral-300 pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-700";
+  "border-b border-neutral-300 pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#2563EB]";
 
 export function ResumeSheet({
   data,
@@ -151,9 +151,9 @@ export function ResumeSheet({
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <p className="text-sm font-bold text-neutral-900">
                       {job.role}{" "}
-                      <span className="font-semibold text-indigo-700">@ {job.company}</span>
+                      <span className="font-semibold text-[#2563EB]">@ {job.company}</span>
                       {job.current && (
-                        <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                        <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
                           Current
                         </span>
                       )}
@@ -204,19 +204,19 @@ export function ResumeSheet({
                     <p className="text-sm font-bold text-neutral-900">
                       {project.title}
                       {project.category && (
-                        <span className="ml-2 text-xs font-semibold text-indigo-700">
+                        <span className="ml-2 text-xs font-semibold text-[#2563EB]">
                           [{formatCategory(project.category)}]
                         </span>
                       )}
                     </p>
                     <span className="flex gap-3 text-xs font-semibold">
                       {live && (
-                        <a href={live} target="_blank" rel="noopener noreferrer" className="text-indigo-700 hover:underline">
+                        <a href={live} target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:underline">
                           Live ↗
                         </a>
                       )}
                       {repo && (
-                        <a href={repo} target="_blank" rel="noopener noreferrer" className="text-indigo-700 hover:underline">
+                        <a href={repo} target="_blank" rel="noopener noreferrer" className="text-[#2563EB] hover:underline">
                           GitHub ↗
                         </a>
                       )}
@@ -251,7 +251,7 @@ export function ResumeSheet({
                       {[edu.degree, edu.field].filter(Boolean).join(", ") || edu.institution}
                     </p>
                     {(edu.degree || edu.field) && (
-                      <p className="text-sm font-medium text-indigo-700">{edu.institution}</p>
+                      <p className="text-sm font-medium text-[#2563EB]">{edu.institution}</p>
                     )}
                     {edu.description && (
                       <p className="mt-0.5 text-sm text-neutral-600">{edu.description}</p>
@@ -301,7 +301,7 @@ export function ResumeSheet({
         <div className="min-w-0">
           <h2 className="text-3xl font-bold tracking-tight">{name}</h2>
           {headline && (
-            <p className="mt-1 text-sm font-semibold text-indigo-700">{headline}</p>
+            <p className="mt-1 text-sm font-semibold text-[#2563EB]">{headline}</p>
           )}
         </div>
         <div className="shrink-0 space-y-0.5 text-sm text-neutral-600 sm:text-right">
@@ -315,7 +315,7 @@ export function ResumeSheet({
           {profile.location && <p>{profile.location}</p>}
           <p className="break-all font-mono text-xs text-neutral-500">{SITE_URL}/u/{data.username}</p>
           {socials.length > 0 && (
-            <p className="flex flex-wrap gap-x-2 pt-0.5 font-semibold text-indigo-700 sm:justify-end">
+            <p className="flex flex-wrap gap-x-2 pt-0.5 font-semibold text-[#2563EB] sm:justify-end">
               {socials.map((link) => (
                 <a
                   key={`${link.platform}-${link.url}`}

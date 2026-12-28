@@ -210,7 +210,7 @@ export function CommandPalette({
                   onClick={() => choose(item)}
                   className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm ${
                     index === active
-                      ? "bg-sky-500/10 text-sky-300"
+                      ? "bg-accent/10 text-accent"
                       : "text-slate-300"
                   }`}
                 >

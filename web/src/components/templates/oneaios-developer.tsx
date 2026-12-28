@@ -105,7 +105,7 @@ function VerificationLinks({ job }: { job: PublicPortfolio["experiences"][number
 function ExperienceEntry({ job }: { job: PublicPortfolio["experiences"][number] }) {
   return (
     <div className="relative border-b border-line pb-4 pl-5 last:border-b-0 last:pb-0">
-      <span aria-hidden className="absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent shadow-glow" />
+      <span aria-hidden className="absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent" />
       <span aria-hidden className="absolute bottom-0 left-[4px] top-5 w-px bg-line" />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="font-heading text-base font-semibold text-ink">
