@@ -12,6 +12,7 @@ import {
   type ResumeSectionKey,
 } from "@/components/resume-sheet";
 import {
+  meApi,
   portfolioApi,
   siteSettingsApi,
   type PublicPortfolio,
@@ -21,7 +22,7 @@ import {
  * Phase 17 — Resume tab: auto-generated resume from the owner's real
  * data, like legacy raviranjan-os ("Interactive Resume Builder & Live
  * PDF Generator" in admin_cms.html + public Resume modal). Content is
- * pulled live from Profile & Bio, Skills Matrix, Internships & Career,
+ * pulled live from Profile & Bio, Skills, Internships & Career,
  * Projects, Education and Achievements & Certs via the draft preview
  * payload; nothing is typed twice and nothing is invented.
  *
@@ -35,17 +36,20 @@ interface Overrides {
   resumeFullName: string;
   resumeHeadline: string;
   resumeSummary: string;
+  resumeShowEmail: string;
 }
 
 const EMPTY_OVERRIDES: Overrides = {
   resumeFullName: "",
   resumeHeadline: "",
   resumeSummary: "",
+  resumeShowEmail: "false",
 };
 
 export default function ResumePage() {
   const [data, setData] = useState<PublicPortfolio | null>(null);
   const [published, setPublished] = useState<boolean | null>(null);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Overrides>(EMPTY_OVERRIDES);
   const [order, setOrder] = useState<ResumeSectionKey[]>(DEFAULT_RESUME_ORDER);
   const [hidden, setHidden] = useState<ReadonlySet<ResumeSectionKey>>(new Set());
@@ -60,7 +64,9 @@ export default function ResumePage() {
       portfolioApi.preview(),
       portfolioApi.status(),
       siteSettingsApi.list(),
-    ]).then(([preview, status, settings]) => {
+      meApi.get(),
+    ]).then(([preview, status, settings, me]) => {
+      if (me.status === "fulfilled") setAccountEmail(me.value.email);
       if (!live) return;
       if (preview.status === "fulfilled") {
         setData(preview.value);
@@ -96,9 +102,13 @@ export default function ResumePage() {
       fullName: overrides.resumeFullName.trim() || data.resume?.fullName || null,
       headline: overrides.resumeHeadline.trim() || data.resume?.headline || null,
       summary: overrides.resumeSummary.trim() || data.resume?.summary || null,
+      email:
+        overrides.resumeShowEmail === "true"
+          ? data.profile.email || accountEmail
+          : null,
     };
     return { ...data, resume };
-  }, [data, overrides]);
+  }, [data, overrides, accountEmail]);
 
   const counts = sheetData ? resumeSectionCounts(sheetData) : null;
   const externalResume =
@@ -267,7 +277,7 @@ export default function ResumePage() {
                   Edit Internships &amp; Career
                 </Link>
                 <Link href="/dashboard/skills" className="block font-medium text-accent hover:underline">
-                  Edit Skills Matrix
+                  Edit Skills
                 </Link>
                 <Link href="/dashboard/achievements" className="block font-medium text-accent hover:underline">
                   Edit Achievements &amp; Certs
@@ -326,6 +336,26 @@ export default function ResumePage() {
                   placeholder={data?.profile.bio || "Short executive summary"}
                 />
               </Field>
+              <label className="flex items-start gap-2.5 text-sm text-muted">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={overrides.resumeShowEmail === "true"}
+                  onChange={(e) =>
+                    setOverrides((o) => ({
+                      ...o,
+                      resumeShowEmail: e.target.checked ? "true" : "false",
+                    }))
+                  }
+                />
+                <span>
+                  Show my email on the resume
+                  <span className="block text-xs text-faint">
+                    Off by default. When on, your email appears on the public
+                    resume after you re-publish.
+                  </span>
+                </span>
+              </label>
               <button type="submit" className="btn-primary px-4 py-2" disabled={saving}>
                 {saving ? "Saving…" : "Save resume header"}
               </button>

@@ -62,7 +62,7 @@ export function Reveal({
 
 export function AnimatedCounter({ value }: { value: number }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [display, setDisplay] = useState(0);
+  const [display, setDisplay] = useState(value); // SSR/no-JS shows the real count, never 0
 
   useEffect(() => {
     const node = ref.current;
@@ -77,6 +77,7 @@ export function AnimatedCounter({ value }: { value: number }) {
         observer.disconnect();
         const duration = 900;
         const start = performance.now();
+        setDisplay(0);
         const tick = (now: number) => {
           const progress = Math.min(1, (now - start) / duration);
           const eased = 1 - Math.pow(1 - progress, 3);

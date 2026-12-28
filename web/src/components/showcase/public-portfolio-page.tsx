@@ -153,7 +153,7 @@ export async function PublicPortfolioPage({
     <div className="public-shell min-h-screen font-sans">
       {/* Legacy public-panel sticky nav */}
       <header className="sticky top-0 z-40 border-b border-line bg-bg/85 shadow-card backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <a href="#overview" className="flex min-w-0 items-center gap-2.5" aria-label={`${name} home`}>
             <span
               aria-hidden
@@ -200,16 +200,14 @@ export async function PublicPortfolioPage({
         </div>
         {/* Legacy status strip */}
         <div className="border-t border-line bg-surface">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-muted sm:px-6">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs text-muted sm:px-6">
             <span className="flex items-center gap-2">
               <span className="relative flex h-2 w-2" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
               </span>
               <span className="min-w-0 break-words font-medium text-ink">
-                {data.profile.availableForHire
-                  ? "Available for hire"
-                  : `@${data.username}`}
+                @{data.username}
               </span>
             </span>
             {data.profile.location && <span className="min-w-0 break-words">{data.profile.location}</span>}
@@ -217,10 +215,16 @@ export async function PublicPortfolioPage({
         </div>
       </header>
 
+      {/* Side section dots — very wide screens only */}
+      <nav aria-label="Sections" className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 min-[1600px]:flex">
+        {nav.map(([href, label]) => (
+          <a key={href} href={href} title={label} aria-label={label} className="h-2.5 w-2.5 rounded-full border border-line bg-surface transition hover:scale-125 hover:bg-accent" />
+        ))}
+      </nav>
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14"
+        className="mx-auto w-full max-w-7xl px-4 pb-20 pt-4 sm:px-6 sm:pt-6"
       >
         <script
           type="application/ld+json"
@@ -269,7 +273,7 @@ export async function PublicPortfolioPage({
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-faint sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-faint sm:px-6">
           <span className="min-w-0 break-words">
             {name} · <span className="break-all font-mono">/u/{data.username}</span>
           </span>

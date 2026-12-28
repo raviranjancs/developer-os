@@ -19,7 +19,7 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import { meApi, type Me } from "@/lib/api";
+import { meApi, type Me, type Profile } from "@/lib/api";
 import { Alert, Spinner } from "@/components/ui";
 import { PublishControls } from "@/components/publish-controls";
 
@@ -45,9 +45,11 @@ interface StatCard {
 
 export default function DashboardOverview() {
   const [me, setMe] = useState<Me | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    meApi.getProfile().then(setProfile).catch(() => setProfile(null));
     meApi
       .get()
       .then(setMe)
@@ -73,7 +75,7 @@ export default function DashboardOverview() {
       hoverClassName: "hover:border-accent/30",
     },
     {
-      label: "Skills Matrix",
+      label: "Skills",
       value: c.skills,
       hint: "Core tech capabilities",
       href: "/dashboard/skills",
@@ -102,7 +104,7 @@ export default function DashboardOverview() {
     {
       label: "Achievements & Certs",
       value: c.achievements + c.certifications,
-      hint: `${c.achievements} achievements · ${c.certifications} certifications`,
+      hint: `${c.achievements} ${c.achievements === 1 ? "achievement" : "achievements"} · ${c.certifications} ${c.certifications === 1 ? "certification" : "certifications"}`,
       href: "/dashboard/achievements",
       icon: Trophy,
       iconClassName: "text-amber-500",
@@ -179,7 +181,7 @@ export default function DashboardOverview() {
       <div className="flex flex-col justify-between gap-4 border-b border-admin-line pb-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-ink">
-            Platform Executive Telemetry
+            Overview
           </h1>
           <p className="mt-0.5 text-xs text-muted">
             Aggregated metrics from your CMS content. Public page:{" "}
@@ -227,6 +229,36 @@ export default function DashboardOverview() {
           </Link>
         ))}
       </div>
+
+      {percent < 100 && (
+        <section className="card p-6" aria-label="Profile completion">
+          <h2 className="text-sm font-semibold text-ink">
+            Profile {percent}% complete — still missing
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+            {[
+              [!profile?.fullName?.trim(), "Full name", "/dashboard/showcase"],
+              [!profile?.headline?.trim(), "Headline", "/dashboard/showcase"],
+              [!profile?.bio?.trim(), "Bio", "/dashboard/showcase"],
+              [!profile?.avatarUrl?.trim(), "Profile picture", "/dashboard/showcase"],
+              [!profile?.location?.trim(), "Location", "/dashboard/showcase"],
+              [!profile?.currentFocus?.trim(), "Current focus", "/dashboard/showcase"],
+              [!profile?.resumeUrl?.trim(), "Resume link", "/dashboard/showcase"],
+              [c.projects === 0, "A project", "/dashboard/showcase#projects"],
+              [c.skills === 0, "Skills", "/dashboard/skills"],
+              [c.experiences === 0, "Experience", "/dashboard/experience"],
+            ]
+              .filter(([missing]) => missing)
+              .map(([, label, href]) => (
+                <li key={label as string}>
+                  <Link href={href as string} className="inline-block rounded-full border border-line bg-raised px-3 py-1.5 text-muted transition hover:border-accent/40 hover:text-ink">
+                    Add {label as string} →
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
 
       <PublishControls />
 

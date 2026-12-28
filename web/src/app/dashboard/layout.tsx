@@ -103,7 +103,7 @@ const navGroups: NavGroup[] = [
   {
     label: "Knowledge & career",
     items: [
-      { href: "/dashboard/skills", label: "Skills Matrix", icon: Cpu },
+      { href: "/dashboard/skills", label: "Skills", icon: Cpu },
       { href: "/dashboard/experience", label: "Internships & Career", icon: Briefcase },
       { href: "/dashboard/achievements", label: "Achievements & Certs", icon: Trophy },
       { href: "/dashboard/dsa", label: "DSA Notes Repo", icon: Binary },
@@ -240,7 +240,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     : navGroups;
 
   const monogram = user.username.trim().slice(0, 2).toUpperCase() || "?";
-  const role = isSuperAdmin(user.roles) ? "SUPER_ADMIN" : "USER";
+  const role = isSuperAdmin(user.roles) ? "Super admin" : "Portfolio owner";
 
   const sidebar = (
     <div className="flex h-full flex-col overflow-hidden">
@@ -257,7 +257,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold tracking-tight text-ink">Shilp</span>
               <span className="rounded border border-accent/20 bg-accent/10 px-1 py-0.5 text-[10px] text-accent">
-                ADMIN
+                Admin panel
               </span>
             </div>
             <span className="block text-xs text-faint">Personal Developer OS</span>
@@ -345,7 +345,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => void logout()}
-            title="Lock Admin & Return to Public Site"
+            title="Log out"
             className="flex items-center space-x-1 rounded-lg border border-line bg-raised px-2 py-1 text-xs text-muted transition-colors hover:border-rose-500/30 hover:text-rose-400"
           >
             <LogOut size={12} aria-hidden />
@@ -553,7 +553,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             <span className="lg:hidden">
               <NotificationBell />
             </span>
-            <ThemeToggle />
+            <span className="lg:hidden">
+              <ThemeToggle />
+            </span>
             <Link
               href={`/u/${user.username}`}
               className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-muted transition-colors hover:border-accent/40 hover:text-ink"

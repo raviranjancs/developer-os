@@ -62,6 +62,8 @@ public class MeSiteService {
         SETTING_DEFAULTS.put("resumeFullName", "");
         SETTING_DEFAULTS.put("resumeHeadline", "");
         SETTING_DEFAULTS.put("resumeSummary", "");
+        // Phase 21: opt-in only — email enters the snapshot solely when "true".
+        SETTING_DEFAULTS.put("resumeShowEmail", "false");
     }
 
     /** Legacy/admin key spellings accepted on write, mapped to canonical. */

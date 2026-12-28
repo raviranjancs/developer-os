@@ -72,7 +72,43 @@ export default function LandingPage() {
             <Link href="/login" className="btn-ghost px-6 py-3">
               Log in
             </Link>
+            <Link href="/u/shilptest" className="btn-ghost px-6 py-3">
+              View live example
+            </Link>
           </div>
+        </section>
+        {/* Product preview: stylised frame of the real public-page
+            sections (not a screenshot); the live example is linked. */}
+        <section aria-label="Product preview" className="mx-auto w-full max-w-4xl px-5 pb-24">
+          <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-raised">
+            <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line" />
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line" />
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line" />
+              <span className="ml-2 truncate font-mono text-xs text-muted">/u/your-username</span>
+            </div>
+            <div className="grid gap-4 p-6 text-left sm:grid-cols-3">
+              {[
+                ["Hero", "Name, headline, bio, social links and availability."],
+                ["Projects", "Featured work with category filters and links."],
+                ["Experience", "Roles, internships, education and achievements."],
+                ["Activity", "Counts from your published page."],
+                ["Resume", "Auto-generated from your data, print or save as PDF."],
+                ["Ask AI", "Visitors ask about your portfolio; answers stay on-topic."],
+              ].map(([title, text]) => (
+                <div key={title} className="rounded-xl border border-line bg-raised p-4">
+                  <h2 className="font-heading text-sm font-semibold">{title}</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="mt-3 text-center text-sm text-muted">
+            Preview of a published Shilp page.{" "}
+            <Link href="/u/shilptest" className="font-medium text-accent hover:underline">
+              Open the live example →
+            </Link>
+          </p>
         </section>
         <section
           aria-label="Pricing"
@@ -88,6 +124,7 @@ export default function LandingPage() {
               <li>Public page at /u/username</li>
               <li>Notifications, inbox, analytics</li>
               <li>Ask AI agent on your public page</li>
+              <li>AI generation limit: 100/month</li>
             </ul>
             <Link href="/signup" className="btn-ghost mt-6 inline-block px-5 py-2.5">
               Start free
@@ -101,7 +138,7 @@ export default function LandingPage() {
             <ul className="mt-4 space-y-2 text-sm text-muted">
               <li>Everything in Free</li>
               <li>Higher AI generation limits (1,000/month)</li>
-              <li>Growth, Customers &amp; Tasks modules at launch</li>
+              <li>Growth, Customers &amp; Tasks modules — Coming soon</li>
               <li>Support Shilp development</li>
             </ul>
             <PremiumCta />

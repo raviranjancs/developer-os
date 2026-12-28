@@ -505,29 +505,31 @@ export function ModuleSections({
   // Contribution Stories, Coding Journey & DSA, Research Hub,
   // Engineering Lab, Engineering Notes & Writing, connected profiles.
   if (stories.length > 0 || alwaysRender)
-    sections.push({ id: "contributions", eyebrow: "Why I Contributed", title: "Contribution Stories", subtitle: "Key engineering takeaways from open-source work.", body: stories.length > 0 ? <Stories items={stories} styles={styles} /> : <EmptyState text="No open-source contribution stories yet." styles={styles} /> });
+    sections.push({ id: "contributions", eyebrow: "Open Source", title: "Contribution Stories", subtitle: "Key engineering takeaways from open-source work.", body: stories.length > 0 ? <Stories items={stories} styles={styles} /> : <EmptyState text="No open-source contribution stories yet." styles={styles} /> });
   if (dsa.length > 0 || alwaysRender)
     sections.push({
       id: "coding",
-      eyebrow: "Algorithmic Mastery",
+      eyebrow: "DSA",
       title: "Coding Journey & DSA Notes",
       subtitle: "Algorithmic patterns & complexity notes.",
       body: (
         <div>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink">Featured Algorithmic Case Notes</span>
-            <span className="text-xs text-muted">LeetCode + GeeksforGeeks Telemetry</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-ink">Featured Notes</span>
+            {integrations.some((i) => /leetcode|geeksforgeeks|gfg/i.test(i.provider)) && (
+              <span className="text-xs text-muted">LeetCode + GeeksforGeeks</span>
+            )}
           </div>
           {dsa.length > 0 ? <Dsa items={dsa} styles={styles} /> : <EmptyState text="No DSA problem notes saved yet." styles={styles} />}
         </div>
       ),
     });
   if (research.length > 0 || alwaysRender)
-    sections.push({ id: "research", eyebrow: "Investigations & Papers", title: "Research Hub", subtitle: "Systems architecture & AI pipeline notes.", body: research.length > 0 ? <Research items={research} styles={styles} /> : <EmptyState text="No research publications yet." styles={styles} /> });
+    sections.push({ id: "research", eyebrow: "Research", title: "Research Hub", subtitle: "Systems architecture & AI pipeline notes.", body: research.length > 0 ? <Research items={research} styles={styles} /> : <EmptyState text="No research publications yet." styles={styles} /> });
   if (lab.length > 0 || alwaysRender)
-    sections.push({ id: "lab", eyebrow: "Experimental Builds", title: "Engineering Lab", subtitle: "Rapid prototypes & technical experiments.", body: lab.length > 0 ? <Lab items={lab} styles={styles} /> : <EmptyState text="No engineering lab experiments yet." styles={styles} /> });
+    sections.push({ id: "lab", eyebrow: "Lab", title: "Engineering Lab", subtitle: "Rapid prototypes & technical experiments.", body: lab.length > 0 ? <Lab items={lab} styles={styles} /> : <EmptyState text="No engineering lab experiments yet." styles={styles} /> });
   if (articles.length > 0 || alwaysRender)
-    sections.push({ id: "writing", eyebrow: "Technical Essays", title: "Engineering Notes & Writing", subtitle: "Concise essays on backend & system design.", body: articles.length > 0 ? <Writing items={articles} styles={styles} /> : <EmptyState text="No engineering articles yet." styles={styles} /> });
+    sections.push({ id: "writing", eyebrow: "Writing", title: "Engineering Notes & Writing", subtitle: "Concise essays on backend & system design.", body: articles.length > 0 ? <Writing items={articles} styles={styles} /> : <EmptyState text="No engineering articles yet." styles={styles} /> });
   if (integrations.length > 0)
     sections.push({ id: "profiles", eyebrow: "Connected Platforms", title: "Connected Profiles", body: <Integrations items={integrations} styles={styles} /> });
 

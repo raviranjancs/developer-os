@@ -220,12 +220,13 @@ public class PortfolioSnapshotBuilder {
                 integrations(ownerId),
                 null, null,
                 homepageSections(ownerId),
-                resumeOverrides(ownerId)
+                resumeOverrides(user, profile)
         );
     }
 
     /** Phase 17: legacy resume header overrides from own site settings. */
-    private PublicPortfolioDto.Resume resumeOverrides(UUID ownerId) {
+    private PublicPortfolioDto.Resume resumeOverrides(User user, Profile profile) {
+        UUID ownerId = user.getId();
         if (siteSettingRepository == null) return null;
         Map<String, String> values = new java.util.HashMap<>();
         siteSettingRepository.findByOwnerId(ownerId).forEach(setting -> {
@@ -235,10 +236,18 @@ public class PortfolioSnapshotBuilder {
                 values.put(key, setting.getSettingValue().trim());
             }
         });
-        if (values.isEmpty()) return null;
+        // Phase 21: email is opt-in for the resume specifically; it is
+        // captured only when resumeShowEmail=true, never by default.
+        boolean showEmail = "true".equalsIgnoreCase(values.get("resumeShowEmail"));
+        String email = showEmail
+                ? (profile.getEmail() != null && !profile.getEmail().isBlank()
+                        ? profile.getEmail() : user.getEmail())
+                : null;
+        if (values.get("resumeFullName") == null && values.get("resumeHeadline") == null
+                && values.get("resumeSummary") == null && email == null) return null;
         return new PublicPortfolioDto.Resume(
                 values.get("resumeFullName"), values.get("resumeHeadline"),
-                values.get("resumeSummary"));
+                values.get("resumeSummary"), email);
     }
 
     private List<PublicPortfolioDto.HomepageSection> homepageSections(UUID ownerId) {

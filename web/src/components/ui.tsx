@@ -73,6 +73,13 @@ export function SiteFooter() {
             <Link href="/signup" className="block text-muted hover:text-ink">Sign up</Link>
             <Link href="/dashboard" className="block text-muted hover:text-ink">Dashboard</Link>
           </div>
+          <div className="space-y-2">
+            <p className="eyebrow">Legal</p>
+            <Link href="/privacy" className="block text-muted hover:text-ink">Privacy</Link>
+            <Link href="/terms" className="block text-muted hover:text-ink">Terms</Link>
+            <Link href="/refund" className="block text-muted hover:text-ink">Refund</Link>
+            <Link href="/contact" className="block text-muted hover:text-ink">Contact</Link>
+          </div>
         </div>
       </div>
       <div className="border-t border-line">
