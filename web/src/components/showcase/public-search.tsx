@@ -5,8 +5,29 @@ import { Search } from "lucide-react";
 export interface SearchItem { label: string; hint: string; href: string }
 
 /** Phase 23 Cmd/Ctrl+K search across sections + projects + skills. */
-export function PublicSearch({ items }: { items: SearchItem[] }) {
-  const [open, setOpen] = useState(false);
+export function PublicSearch({
+  items,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+}: {
+  items: SearchItem[];
+  /** Controlled mode (public navbar): dialog mounted once, triggers live in the menus. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  // The Cmd+K listener is registered once, so it must read the latest
+  // open value through a ref rather than a stale closure.
+  const openRef = useRef(open);
+  openRef.current = open;
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(openRef.current) : next;
+    setUncontrolledOpen(value);
+    onOpenChange?.(value);
+  };
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,12 +57,14 @@ export function PublicSearch({ items }: { items: SearchItem[] }) {
 
   return (
     <>
+      {!hideTrigger && (
       <button type="button" onClick={() => setOpen(true)} aria-label="Search this page (Ctrl+K)"
         className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-2 text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent">
         <Search size={15} aria-hidden />
         <span className="hidden min-[900px]:inline">Search</span>
         <kbd className="hidden rounded border border-line bg-raised px-1 font-mono text-[10px] text-faint min-[900px]:inline">⌘K</kbd>
       </button>
+      )}
       {open && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Search this page"
           onClick={() => setOpen(false)}>

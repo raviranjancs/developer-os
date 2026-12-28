@@ -3,7 +3,16 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
-export function ThemeToggle({ className = "" }: { className?: string }) {
+export function ThemeToggle({
+  className = "",
+  withLabel = false,
+  menuItem = false,
+}: {
+  className?: string;
+  /** Row style with visible text, for use inside menus. */
+  withLabel?: boolean;
+  menuItem?: boolean;
+}) {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -51,10 +60,16 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={toggle}
+      role={menuItem ? "menuitem" : undefined}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-sm transition hover:-translate-y-px hover:border-accent/50 hover:text-accent ${className}`}
+      className={
+        withLabel
+          ? `flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-ink transition hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`
+          : `inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-sm transition hover:-translate-y-px hover:border-accent/50 hover:text-accent ${className}`
+      }
     >
       {dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
+      {withLabel && <span>{dark ? "Light theme" : "Dark theme"}</span>}
     </button>
   );
 }

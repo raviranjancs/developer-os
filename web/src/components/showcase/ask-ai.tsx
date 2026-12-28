@@ -98,8 +98,28 @@ function AnswerText({ text }: { text: string }) {
   );
 }
 
-export function AskAi({ username, ownerName, rail = false }: { username: string; ownerName: string; rail?: boolean }) {
-  const [open, setOpen] = useState(false);
+export function AskAi({
+  username,
+  ownerName,
+  rail = false,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+}: {
+  username: string;
+  ownerName: string;
+  rail?: boolean;
+  /** Controlled mode (public navbar): drawer mounted once, triggers live in the bar/menus. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -174,6 +194,7 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
 
   return (
     <>
+      {!hideTrigger && (
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -189,6 +210,7 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
       >
         <Sparkles size={rail ? 20 : 15} aria-hidden /> {!rail && "Ask AI"}
       </button>
+      )}
 
       {open &&
         createPortal(

@@ -7,12 +7,11 @@ import {
   truncate,
 } from "@/lib/public-portfolio";
 import type { PublicPortfolio } from "@/lib/api";
-import { LazyAskAi, LazyRecruiterMode } from "./lazy-public-widgets";
-import { Briefcase } from "lucide-react";
-import { ThemeToggle } from "@/components/theme";
+import { LazyRecruiterMode } from "./lazy-public-widgets";
 import { isNoindexUsername } from "@/lib/test-accounts";
 import { fetchPublicActivity } from "@/lib/activity";
-import { PublicSearch, type SearchItem } from "./public-search";
+import type { SearchItem } from "./public-search";
+import { PublicNavbar } from "./public-navbar";
 
 /**
  * Phase 12 public panel: /u/{username} renders the owner's published
@@ -145,7 +144,6 @@ export async function PublicPortfolioPage({
   const activity = await fetchPublicActivity(data.username);
 
   const name = displayName(data);
-  const initial = name.trim().charAt(0).toUpperCase() || "?";
   const searchItems: SearchItem[] = [
     { label: "Overview", hint: "Section", href: "#overview" },
     { label: "Projects", hint: "Section", href: "#projects" },
@@ -168,70 +166,28 @@ export async function PublicPortfolioPage({
 
   return (
     <div className="public-shell min-h-screen w-full overflow-x-clip font-sans">
-      {/* Legacy public-panel sticky nav */}
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/85 shadow-card backdrop-blur-xl">
-        <div className="flex h-16 w-full items-center justify-between gap-3 px-6 lg:px-12">
-          <a href="#overview" className="flex min-w-0 items-center gap-2.5" aria-label={`${name} home`}>
-            <span
-              aria-hidden
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white"
-            >
-              {initial}
-            </span>
-            <span className="hidden max-w-40 truncate text-sm font-semibold tracking-tight text-ink min-[420px]:inline sm:max-w-56">
-              {name}
-            </span>
-          </a>
-          <nav className="hidden items-center gap-6 text-sm text-muted lg:flex" aria-label="Primary">
-            {nav.map(([href, label]) => (
-              <a key={href} href={href} className="transition hover:text-ink">
-                {label}
-              </a>
-            ))}
-          </nav>
-          <div className="flex shrink-0 items-center gap-2">
-            <a
-              href="#recruiter"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-sm font-semibold text-ink transition hover:border-success/40 hover:text-success sm:px-4"
-              aria-label="Recruiter mode"
-              title="Recruiter mode"
-            >
-              <Briefcase size={15} aria-hidden />
-              <span className="hidden min-[640px]:inline">Recruiter</span>
-            </a>
-            <a
-              href={`/u/${encodeURIComponent(data.username)}/resume`}
-              className="hidden rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent min-[420px]:inline-block"
-            >
-              Resume
-            </a>
-            <PublicSearch items={searchItems} />
-            <ThemeToggle />
-            <LazyAskAi username={data.username} ownerName={name} />
-            <a
-              href="#contact"
-              className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-bg shadow-sm transition hover:-translate-y-px hover:opacity-90"
-            >
-              Contact
-            </a>
-          </div>
-        </div>
-        {/* Legacy status strip */}
-        <div className="border-t border-line bg-surface">
-          <div className="flex w-full flex-wrap items-center justify-between gap-2 px-6 py-1.5 text-xs text-muted lg:px-12">
-            <span className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2" aria-hidden>
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+      <PublicNavbar
+        name={name}
+        username={data.username}
+        nav={nav}
+        searchItems={searchItems}
+        statusStrip={
+          <div className="border-t border-line bg-surface">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 px-6 py-1.5 text-xs text-muted lg:px-12">
+              <span className="flex items-center gap-2">
+                <span className="relative flex h-2 w-2" aria-hidden>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+                </span>
+                <span className="min-w-0 break-words font-medium text-ink">
+                  @{data.username}
+                </span>
               </span>
-              <span className="min-w-0 break-words font-medium text-ink">
-                @{data.username}
-              </span>
-            </span>
-            {data.profile.location && <span className="min-w-0 break-words">{data.profile.location}</span>}
+              {data.profile.location && <span className="min-w-0 break-words">{data.profile.location}</span>}
+            </div>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       {/* Side section dots — very wide screens only */}
       <nav aria-label="Sections" className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 min-[1600px]:flex">
