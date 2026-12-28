@@ -7,8 +7,12 @@ import { PostList, SocialShell } from "@/components/social";
 export default function SocialPage(){
  const {user,loading}=useAuth();const [mine,setMine]=useState<SocialPost[]>([]);const [saved,setSaved]=useState<SocialPost[]>([]);
  const [settings,setSettings]=useState<{source:string;enabled:boolean}[]>([]);const [err,setErr]=useState("");
- useEffect(()=>{if(!user)return;Promise.all([socialApi.myPosts(),socialApi.saved(),socialApi.autoshare()])
-  .then(([a,b,c])=>{setMine(a??[]);setSaved(b??[]);setSettings(c?.settings??[])}).catch(e=>setErr(e.message))},[user]);
+ useEffect(()=>{if(!user)return;let live=true;
+  // Independent loads: one failing request must not blank My posts.
+  socialApi.myPosts().then(a=>{if(live)setMine(Array.isArray(a)?a:[])}).catch(e=>{if(live)setErr(e.message)});
+  socialApi.saved().then(b=>{if(live)setSaved(Array.isArray(b)?b:[])}).catch(()=>{});
+  socialApi.autoshare().then(c=>{if(live)setSettings(c?.settings??[])}).catch(()=>{});
+  return ()=>{live=false}},[user]);
  if(loading)return <SocialShell><p className="text-muted">Loading…</p></SocialShell>;
  if(!user)return <SocialShell><div className="panel text-center"><h1 className="h-section">Shilp Social</h1><p className="body-copy mt-2">Log in to post, follow people, like and save.</p><Link className="btn-primary mt-4" href="/login">Log in</Link></div></SocialShell>;
  return <SocialShell><h1 className="h-section mb-4">My posts</h1>{err&&<p className="mb-4 text-danger">{err}</p>}

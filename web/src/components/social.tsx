@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bookmark, Heart, Home, MessageCircle, Plus, Trash2, Pencil, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { socialApi, type SocialPost } from "@/lib/social";
@@ -16,8 +16,9 @@ export function SocialShell({children}:{children:React.ReactNode}){
   <div className="mb-6 flex items-center justify-between gap-3"><Link href="/social" className="text-xl font-bold text-ink">Shilp Social</Link>
   <Link href="/social/create" className="btn-primary hidden sm:inline-flex"><Plus size={16}/>Create post</Link></div>{children}<SocialBottomNav/></main>;
 }
-export function PostCard({post:initial,onDeleted}:{post:SocialPost;onDeleted?:(id:string|number)=>void}){
- const [post,setPost]=useState(initial);const {user}=useAuth();const [err,setErr]=useState("");
+export function PostCard({post:initial,onDeleted,commentCountOverride}:{post:SocialPost;onDeleted?:(id:string|number)=>void;commentCountOverride?:number}){
+ const [post,setPost]=useState(initial);
+ useEffect(()=>{setPost(initial)},[initial]);const {user}=useAuth();const [err,setErr]=useState("");
  const own=user?.username===post.author.username;
  async function act(fn:()=>Promise<SocialPost>){try{setPost(await fn())}catch(e){setErr(e instanceof Error?e.message:"Failed")}}
  return <article className="panel space-y-3">
@@ -33,12 +34,15 @@ export function PostCard({post:initial,onDeleted}:{post:SocialPost;onDeleted?:(i
   {err&&<p className="text-sm text-danger">{err}</p>}
   <footer className="flex gap-2 border-t border-line pt-3">
    <button className={`btn-ghost !min-h-10 ${post.likedByMe?"!text-[#2563EB]":""}`} onClick={()=>user?act(()=>socialApi.like(post.id,!post.likedByMe)):location.assign("/login")}><Heart size={16} fill={post.likedByMe?"currentColor":"none"}/>{post.likeCount}</button>
-   <Link className="btn-ghost !min-h-10" href={`/p/${post.id}`}><MessageCircle size={16}/>{post.commentCount}</Link>
+   <Link className="btn-ghost !min-h-10" href={`/p/${post.id}`}><MessageCircle size={16}/>{commentCountOverride??post.commentCount}</Link>
    <button className={`btn-ghost !min-h-10 ${post.savedByMe?"!text-[#2563EB]":""}`} onClick={()=>user?act(()=>socialApi.save(post.id,!post.savedByMe)):location.assign("/login")}><Bookmark size={16} fill={post.savedByMe?"currentColor":"none"}/>{post.saveCount}</button>
   </footer></article>;
 }
 export function PostList({posts,empty}:{posts:SocialPost[];empty:string}){
- const [list,setList]=useState(posts);
+ // Derive from props: posts arrive async after mount, so copying them
+ // into useState once left the list permanently empty (live bug).
+ const [deleted,setDeleted]=useState<Set<string>>(new Set());
+ const list=(Array.isArray(posts)?posts:[]).filter(p=>!deleted.has(String(p.id)));
  if(!list.length)return <div className="panel text-center text-muted">{empty}</div>;
- return <div className="space-y-4">{list.map(p=><PostCard key={p.id} post={p} onDeleted={id=>setList(x=>x.filter(y=>y.id!==id))}/>)}</div>;
+ return <div className="space-y-4">{list.map(p=><PostCard key={p.id} post={p} onDeleted={id=>setDeleted(x=>new Set(x).add(String(id)))}/>)}</div>;
 }
