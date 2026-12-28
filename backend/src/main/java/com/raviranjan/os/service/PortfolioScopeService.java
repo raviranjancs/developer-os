@@ -31,27 +31,35 @@ import java.util.function.Predicate;
 @Transactional
 public class PortfolioScopeService {
 
-    public static final int FREE_LIMIT = 1;
-    public static final int PREMIUM_LIMIT = 5;
+    /** Aliases of the central limits (EntitlementService owns the rule). */
+    public static final int FREE_LIMIT = EntitlementService.FREE_PORTFOLIO_LIMIT;
+    public static final int PREMIUM_LIMIT = EntitlementService.PREMIUM_PORTFOLIO_LIMIT;
 
     private final PortfolioRepository portfolioRepository;
     private final Predicate<UUID> premium;
+    /** Central entitlement rules; null in predicate-only test wiring. */
+    private final EntitlementService entitlementService;
 
     @Autowired
     public PortfolioScopeService(PortfolioRepository portfolioRepository,
-                                 TemplateEntitlementService entitlementService) {
-        this(portfolioRepository, entitlementService::isPremium);
+                                 EntitlementService entitlementService) {
+        this.portfolioRepository = portfolioRepository;
+        this.entitlementService = entitlementService;
+        this.premium = entitlementService::isPremium;
     }
 
     /** Test / PortfolioService fallback wiring. */
     public PortfolioScopeService(PortfolioRepository portfolioRepository,
                                  Predicate<UUID> premium) {
         this.portfolioRepository = portfolioRepository;
+        this.entitlementService = null;
         this.premium = premium;
     }
 
     public int limitFor(UUID ownerId) {
-        return premium.test(ownerId) ? PREMIUM_LIMIT : FREE_LIMIT;
+        return entitlementService != null
+                ? entitlementService.portfolioLimit(ownerId)
+                : premium.test(ownerId) ? PREMIUM_LIMIT : FREE_LIMIT;
     }
 
     public boolean isPremium(UUID ownerId) { return premium.test(ownerId); }

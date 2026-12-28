@@ -107,6 +107,14 @@ public class AiStudioService {
         this.userAvatarRepository = userAvatarRepository;
     }
 
+    /** Phase 5: central premium rule; null in legacy unit tests. */
+    private EntitlementService entitlementService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEntitlementService(EntitlementService entitlementService) {
+        this.entitlementService = entitlementService;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     public AiStudioService(AiProvider provider,
                            UserAiKeyRepository userAiKeyRepository,
@@ -631,6 +639,7 @@ public class AiStudioService {
     }
 
     private boolean isPro(UUID ownerId) {
+        if (entitlementService != null) return entitlementService.isPremium(ownerId);
         Instant now = Instant.now();
         return subscriptionRepository.findByUserIdOrderByCreatedAtDesc(ownerId)
                 .stream().anyMatch(s -> s.grantsAccess(now));

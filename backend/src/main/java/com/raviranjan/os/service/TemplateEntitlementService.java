@@ -18,4 +18,11 @@ public interface TemplateEntitlementService {
 
     /** Premium plan active (Phase 11 multi-portfolio gate). */
     default boolean isPremium(UUID userId) { return false; }
+
+    /** Portfolio limit for the plan; central rule in EntitlementService. */
+    default int portfolioLimit(UUID userId) {
+        return isPremium(userId)
+                ? EntitlementService.PREMIUM_PORTFOLIO_LIMIT
+                : EntitlementService.FREE_PORTFOLIO_LIMIT;
+    }
 }

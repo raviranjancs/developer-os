@@ -110,7 +110,7 @@ public class ResendAuthMailService implements AuthMailService {
     }
 
     /** Resend JSON payload; extracted so it is testable without network. */
-    static String buildPayload(ObjectMapper objectMapper, String from, String to,
+    public static String buildPayload(ObjectMapper objectMapper, String from, String to,
                                String subject, String text, String html)
             throws JsonProcessingException {
         Map<String, Object> payload = new LinkedHashMap<>();

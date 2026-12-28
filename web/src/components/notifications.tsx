@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Bell, CheckCheck, Trash2, X } from "lucide-react";
+import { Bell, CheckCheck, Settings2, Trash2, X } from "lucide-react";
 import { notificationsApi, type NotificationItem } from "@/lib/api";
 import { Alert, Spinner } from "@/components/ui";
 
@@ -320,6 +320,16 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                   })}
                 </ul>
               )}
+              </div>
+              <div className="shrink-0 border-t border-line px-5 py-3">
+                <Link
+                  href="/dashboard/settings#notifications"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-ink"
+                >
+                  <Settings2 size={15} aria-hidden />
+                  Notification preferences
+                </Link>
               </div>
             </aside>
           </>,

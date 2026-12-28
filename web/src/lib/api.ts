@@ -12,6 +12,16 @@
  */
 
 import { normalizeBusiness } from "./business";
+import {
+  normalizeEntitlements,
+  normalizeNotificationPreferences,
+  normalizeSearchPage,
+  normalizeSuggestions,
+  type AnalyticsBeaconPayload,
+  type EntitlementsSummary,
+  type NotificationPreferences,
+  type SearchPage,
+} from "./services";
 import { brand } from "@/lib/brand";
 import {
   PORTFOLIO_ID_HEADER,
@@ -1624,3 +1634,115 @@ export const organizationsApi = {
   acceptInviteByToken: (token: string) =>
     apiFetch<Organization>("/api/v1/me/organization-invites/accept-by-token", json("POST", { token })),
 };
+
+/* ------------------------------------------- VEYRA Phase 5: services */
+
+export type {
+  AnalyticsBeaconPayload,
+  EntitlementsSummary,
+  FeatureEntitlement,
+  NotificationPreferences,
+  PreferenceToggle,
+  SearchPage,
+  SearchResultItem,
+} from "./services";
+export {
+  SEARCH_FILTERS,
+  collectPreferenceToggles,
+  humanizeKey,
+  safeSearchUrl,
+  searchTypeLabel,
+  setPreferenceValue,
+} from "./services";
+
+/**
+ * Public global search. Contract: GET /api/v1/public/search?q&type&page&size
+ * with envelope data { items: [{ type, id, title, subtitle, url }],
+ * page, size, total }; page is 0-based like the inbox API. The type
+ * filter is omitted for "All". Suggestions come from
+ * GET /api/v1/public/search/suggestions?q.
+ */
+export const searchApi = {
+  search: async (params: {
+    q: string;
+    type?: string;
+    page?: number;
+    size?: number;
+    signal?: AbortSignal;
+  }): Promise<SearchPage> => {
+    const page = params.page ?? 0;
+    const size = params.size ?? 20;
+    const query = new URLSearchParams({
+      q: params.q,
+      page: String(page),
+      size: String(size),
+    });
+    if (params.type) query.set("type", params.type);
+    const raw = await apiFetch<unknown>(`/api/v1/public/search?${query.toString()}`, {
+      signal: params.signal,
+    });
+    return normalizeSearchPage(raw, { page, size });
+  },
+  suggestions: async (q: string, signal?: AbortSignal): Promise<string[]> => {
+    const raw = await apiFetch<unknown>(
+      `/api/v1/public/search/suggestions?q=${encodeURIComponent(q)}`,
+      { signal },
+    );
+    return normalizeSuggestions(raw);
+  },
+};
+
+/**
+ * Notification preferences (GET/PUT /api/v1/me/notification-preferences).
+ * The payload round-trips opaquely — see services.ts; the UI toggles
+ * boolean leaves and PUTs the whole record back.
+ */
+export const notificationPreferencesApi = {
+  get: async (): Promise<NotificationPreferences> =>
+    normalizeNotificationPreferences(
+      await apiFetch<unknown>("/api/v1/me/notification-preferences"),
+    ),
+  put: async (
+    preferences: NotificationPreferences,
+  ): Promise<NotificationPreferences> =>
+    normalizeNotificationPreferences(
+      await apiFetch<unknown>(
+        "/api/v1/me/notification-preferences",
+        // Backend PUT body is { preferences: [...] }; server-state
+        // fields from the GET (emailDeliveryConfigured) are not sent back.
+        json(
+          "PUT",
+          Array.isArray(preferences.preferences)
+            ? { preferences: preferences.preferences }
+            : preferences,
+        ),
+      ),
+    ),
+};
+
+/** Feature entitlements + limits for the signed-in account. */
+export const entitlementsApi = {
+  get: async (): Promise<EntitlementsSummary> =>
+    normalizeEntitlements(await apiFetch<unknown>("/api/v1/me/entitlements")),
+};
+
+/**
+ * Fire-and-forget public page-view beacon
+ * (POST /api/v1/public/analytics/beacon). Deliberately NOT apiFetch:
+ * no auth header (a public view must never clear/rotate the owner's
+ * session on a 401) and every failure is swallowed — analytics must
+ * never break or delay the public page. keepalive lets it complete
+ * across an immediate navigation away.
+ */
+export function sendAnalyticsBeacon(payload: AnalyticsBeaconPayload): void {
+  try {
+    void fetch(`${API_BASE}/api/v1/public/analytics/beacon`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    /* analytics is best-effort only */
+  }
+}

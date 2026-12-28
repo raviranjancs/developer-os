@@ -20,6 +20,9 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LayoutTemplate,
+  Loader2,
+  Compass,
+  BellRing,
   PenLine,
   Plug,
   Plus,
@@ -33,6 +36,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useDialog } from "@/lib/use-dialog";
+import { searchApi, type SearchResultItem } from "@/lib/api";
+import { SearchTypeBadge, SearchTypeIcon } from "@/components/search-shared";
 
 interface CommandItem {
   label: string;
@@ -43,10 +48,18 @@ interface CommandItem {
 }
 
 /**
- * ⌘K command palette (VEYRA Phase 3 global search): jump to any
- * dashboard page/module or start a create action. Arrow keys move,
- * Enter opens, Escape closes; mouse hover/click works too.
+ * ⌘K command palette: jump to any dashboard page/module, start a
+ * create action, or open a global search result (VEYRA Phase 5 —
+ * GET /api/v1/public/search, debounced from 2 characters, shown
+ * above the local matches with a "see all results" row into
+ * /search). Arrow keys move across both lists, Enter opens,
+ * Escape closes; mouse hover/click works too. A failed global
+ * search never blocks the local commands.
  */
+type PaletteRow =
+  | { kind: "local"; group: string; item: CommandItem }
+  | { kind: "global"; group: string; item: SearchResultItem }
+  | { kind: "see-all"; group: string };
 export function CommandPalette({
   open,
   onClose,
@@ -59,6 +72,9 @@ export function CommandPalette({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const [globalItems, setGlobalItems] = useState<SearchResultItem[]>([]);
+  const [globalLoading, setGlobalLoading] = useState(false);
+  const [globalError, setGlobalError] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
   const dialogRef = useDialog<HTMLDivElement>({ onClose });
 
@@ -70,6 +86,7 @@ export function CommandPalette({
       { label: "New Article", group: "Create", href: "/dashboard/writing", icon: PenLine, keywords: "write blog article" },
       { label: "New Organization", group: "Create", href: "/dashboard/organizations", icon: LayoutGrid, keywords: "organization team company" },
       { label: "Build Resume", group: "Create", href: "/dashboard/resume", icon: ScrollText, keywords: "resume cv builder" },
+      { label: "Search / Explore", group: "Workspace", href: "/search", icon: Compass, keywords: "search explore discover people businesses organizations" },
       { label: "Overview", group: "Workspace", href: "/dashboard", icon: LayoutDashboard, keywords: "home dashboard" },
       { label: "My Posts", group: "Workspace", href: "/social", icon: PenLine, keywords: "posts saved social" },
       { label: "My Portfolios", group: "Identity", href: "/dashboard/portfolios", icon: LayoutGrid, keywords: "portfolios multiple premium locked select active editing" },
@@ -93,6 +110,7 @@ export function CommandPalette({
       { label: "AI Assistant Config", group: "Account", href: "/dashboard/ai-config", icon: Sparkles, keywords: "ai byok provider model key" },
       { label: "Subscription", group: "Account", href: "/dashboard/billing", icon: CreditCard, keywords: "plan premium payment upgrade" },
       { label: "Site Settings", group: "Account", href: "/dashboard/settings", icon: Settings, keywords: "settings theme title" },
+      { label: "Notification Preferences", group: "Account", href: "/dashboard/settings#notifications", icon: BellRing, keywords: "notifications email preferences alerts digest" },
       { label: "Account & Security", group: "Account", href: "/dashboard/account", icon: Settings, keywords: "account username email password" },
       { label: `Open public page /u/${username}`, group: "Account", href: `/u/${username}`, icon: Globe, keywords: "public live page view site" },
     ],
@@ -118,6 +136,60 @@ export function CommandPalette({
     setActive(0);
   }, [query]);
 
+  // Global results for the typed query (public search API).
+  useEffect(() => {
+    const term = query.trim();
+    if (!open || term.length < 2) {
+      setGlobalItems([]);
+      setGlobalLoading(false);
+      setGlobalError(false);
+      return;
+    }
+    const controller = new AbortController();
+    setGlobalLoading(true);
+    const timer = window.setTimeout(() => {
+      searchApi
+        .search({ q: term, page: 0, size: 6, signal: controller.signal })
+        .then((data) => {
+          if (controller.signal.aborted) return;
+          setGlobalItems(data.items);
+          setGlobalError(false);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setGlobalItems([]);
+          setGlobalError(true);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setGlobalLoading(false);
+        });
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, query]);
+
+  const rows = useMemo<PaletteRow[]>(() => {
+    const local: PaletteRow[] = filtered.map((item) => ({
+      kind: "local",
+      group: item.group,
+      item,
+    }));
+    if (query.trim().length < 2) return local;
+    const global: PaletteRow[] = globalItems.map((item) => ({
+      kind: "global",
+      group: "Global results",
+      item,
+    }));
+    return [...global, { kind: "see-all", group: "Global results" }, ...local];
+  }, [filtered, globalItems, query]);
+
+  // Keep the highlighted row in range as global results arrive/leave.
+  useEffect(() => {
+    setActive((a) => Math.min(a, Math.max(rows.length - 1, 0)));
+  }, [rows.length]);
+
   useEffect(() => {
     listRef.current
       ?.querySelector(`[data-index="${active}"]`)
@@ -126,22 +198,32 @@ export function CommandPalette({
 
   if (!open) return null;
 
-  const choose = (item: CommandItem) => {
+  const choose = (row: PaletteRow) => {
     onClose();
-    router.push(item.href);
+    if (row.kind === "local") {
+      router.push(row.item.href);
+    } else if (row.kind === "see-all") {
+      router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+    } else if (row.item.url.startsWith("/")) {
+      router.push(row.item.url);
+    } else if (row.item.url) {
+      window.open(row.item.url, "_blank", "noopener,noreferrer");
+    } else {
+      router.push(`/search?q=${encodeURIComponent(row.item.title)}`);
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((a) => Math.min(a + 1, filtered.length - 1));
+      setActive((a) => Math.min(a + 1, rows.length - 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const item = filtered[active];
-      if (item) choose(item);
+      const row = rows[active];
+      if (row) choose(row);
     }
   };
 
@@ -158,7 +240,7 @@ export function CommandPalette({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Search pages and actions"
+        aria-label="Search pages, actions and people"
         className="w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
@@ -167,13 +249,13 @@ export function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search pages, modules, actions…"
-            aria-label="Search pages and actions"
+            placeholder="Search pages, actions, people, projects…"
+            aria-label="Search pages, actions and people"
             role="combobox"
             aria-expanded="true"
             aria-controls="command-palette-list"
             aria-activedescendant={
-              filtered[active] ? `command-palette-item-${active}` : undefined
+              rows[active] ? `command-palette-item-${active}` : undefined
             }
             className="h-12 w-full bg-transparent text-sm text-ink outline-none placeholder:text-faint"
           />
@@ -188,19 +270,36 @@ export function CommandPalette({
           aria-label="Results"
           className="max-h-[50vh] overflow-y-auto p-2"
         >
-          {filtered.length === 0 && (
+          {rows.length === 0 && (
             <li className="px-3 py-6 text-center text-sm text-faint">
               No matches for “{query}”.
             </li>
           )}
-          {filtered.map((item, index) => {
-            const showGroup = item.group !== lastGroup;
-            lastGroup = item.group;
+          {query.trim().length >= 2 && globalLoading && globalItems.length === 0 && (
+            <li className="flex items-center gap-2 px-3 py-3 text-sm text-faint" role="status">
+              <Loader2 size={14} className="animate-spin" aria-hidden />
+              Searching people, organizations and projects…
+            </li>
+          )}
+          {query.trim().length >= 2 && globalError && (
+            <li className="px-3 py-2 text-xs text-faint" role="status">
+              Global search is unavailable right now — dashboard pages still work.
+            </li>
+          )}
+          {rows.map((row, index) => {
+            const showGroup = row.group !== lastGroup;
+            lastGroup = row.group;
+            const key =
+              row.kind === "local"
+                ? `local-${row.item.group}-${row.item.label}`
+                : row.kind === "global"
+                  ? `global-${row.item.type}-${row.item.id || row.item.url}-${row.item.title}`
+                  : "see-all";
             return (
-              <li key={`${item.group}-${item.label}`} role="presentation">
+              <li key={key} role="presentation">
                 {showGroup && (
                   <p className="px-3 pb-1 pt-3 font-mono text-[10px] font-semibold uppercase tracking-wider text-faint first:pt-1">
-                    {item.group}
+                    {row.group}
                   </p>
                 )}
                 <button
@@ -210,15 +309,39 @@ export function CommandPalette({
                   role="option"
                   aria-selected={index === active}
                   onMouseEnter={() => setActive(index)}
-                  onClick={() => choose(item)}
+                  onClick={() => choose(row)}
                   className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm ${
                     index === active
                       ? "bg-accent/10 text-accent"
                       : "text-muted"
                   }`}
                 >
-                  <item.icon size={17} aria-hidden className="shrink-0" />
-                  <span className="flex-1 truncate">{item.label}</span>
+                  {row.kind === "local" ? (
+                    <>
+                      <row.item.icon size={17} aria-hidden className="shrink-0" />
+                      <span className="flex-1 truncate">{row.item.label}</span>
+                    </>
+                  ) : row.kind === "global" ? (
+                    <>
+                      <SearchTypeIcon type={row.item.type} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-ink">{row.item.title}</span>
+                        {row.item.subtitle && (
+                          <span className="block truncate text-xs text-faint">
+                            {row.item.subtitle}
+                          </span>
+                        )}
+                      </span>
+                      <SearchTypeBadge type={row.item.type} />
+                    </>
+                  ) : (
+                    <>
+                      <Search size={17} aria-hidden className="shrink-0" />
+                      <span className="flex-1 truncate">
+                        See all results for “{query.trim()}”
+                      </span>
+                    </>
+                  )}
                   {index === active && (
                     <ArrowRight size={15} aria-hidden className="shrink-0" />
                   )}

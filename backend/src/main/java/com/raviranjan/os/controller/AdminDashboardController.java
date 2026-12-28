@@ -280,15 +280,21 @@ public class AdminDashboardController {
     }
 
     @PostMapping("/api/analytics/track")
-    @Operation(summary = "Track public event (e.g. PAGE_VIEW or RESUME_DOWNLOAD)")
-    public ResponseEntity<ApiResponse<Void>> trackEvent(@RequestBody Map<String, String> body, HttpServletRequest request) {
-        String type = body.getOrDefault("type", "PAGE_VIEW");
+    @Operation(summary = "Track public event (e.g. PAGE_VIEW or RESUME_DOWNLOAD); "
+            + "no IP address is read or stored")
+    public ResponseEntity<ApiResponse<Void>> trackEvent(
+            @RequestBody(required = false) Map<String, String> body) {
+        Map<String, String> safe = body != null ? body : Map.of();
+        String type = safe.getOrDefault("type", "PAGE_VIEW");
         AnalyticsEvent event = new AnalyticsEvent();
-        event.setEventType(type);
-        event.setPageSlug(body.getOrDefault("pageSlug", "home"));
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();
-        event.setIpHash(ip != null ? ip : UUID.randomUUID().toString());
+        event.setEventType(type != null && type.length() > 100
+                ? type.substring(0, 100) : type);
+        String pageSlug = safe.getOrDefault("pageSlug", "home");
+        event.setPageSlug(pageSlug != null && pageSlug.length() > 255
+                ? pageSlug.substring(0, 255) : pageSlug);
+        // Phase 5: previously this stored the raw client IP in ip_hash.
+        // The beacon contract is no IP at all (not even hashed).
+        event.setIpHash(null);
         event.setCreatedAt(Instant.now());
         analyticsRepository.save(event);
         return ResponseEntity.ok(ApiResponse.success(null));

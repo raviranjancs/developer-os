@@ -88,11 +88,24 @@ app:
       # Dev only: log raw auth tokens. NEVER enable in production.
       log-tokens: ${SHILP_AUTH_MAIL_LOG_TOKENS:false}
   mail:
+    outbox:
+      # Phase 5 email_outbox dispatcher. Honest disabled state: with no
+      # Resend key/from below, queued mail stays PENDING and nothing is
+      # sent. poll/batch/max-attempts only matter once mail is configured.
+      poll-ms: ${SHILP_MAIL_OUTBOX_POLL_MS:60000}
+      initial-delay-ms: ${SHILP_MAIL_OUTBOX_INITIAL_DELAY_MS:30000}
+      batch-size: ${SHILP_MAIL_OUTBOX_BATCH_SIZE:20}
+      max-attempts: ${SHILP_MAIL_OUTBOX_MAX_ATTEMPTS:5}
     resend:
       # Both must be set to send real auth email via Resend; otherwise the
       # dev log-only mail service is used and no email is sent.
       api-key: ${RESEND_API_KEY:}
       from: ${SHILP_MAIL_FROM:}
+  analytics:
+    beacon:
+      # Phase 5 public beacon global cap (no IPs are read or stored,
+      # so abuse control is a global fixed window, not per-IP).
+      max-per-minute: ${SHILP_ANALYTICS_BEACON_MAX_PER_MINUTE:600}
   web:
     # Base URL of the web app, used for verify/reset links in auth email.
     base-url: ${SHILP_WEB_BASE_URL:http://localhost:3000}

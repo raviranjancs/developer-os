@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { siteSettingsApi, type SiteSetting } from "@/lib/api";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
+import { NotificationPreferencesPanel } from "@/components/notification-preferences";
 
 /**
  * Phase 13 — legacy Site Settings: the owner's site key-value
@@ -89,7 +90,7 @@ export default function SettingsPage() {
       <PageHeading
         eyebrow="Admin Panel"
         title="Site Settings"
-        description="Your saved site preferences. Username, email verification, and password live in the Account tab."
+        description="Your saved site preferences and notification preferences. Username, email verification, and password live in the Account tab."
       />
 
       {loadError ? (
@@ -155,6 +156,7 @@ export default function SettingsPage() {
           </button>
         </form>
       )}
+      <NotificationPreferencesPanel />
     </div>
   );
 }

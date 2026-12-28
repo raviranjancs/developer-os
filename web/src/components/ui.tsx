@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { brand } from "@/lib/brand";
-import { AlertCircle, CheckCircle2, Hammer, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Hammer, Loader2, Search } from "lucide-react";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { ThemeToggle } from "./theme";
 import { useAuth } from "@/lib/auth";
@@ -25,6 +25,13 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
         <div className="flex items-center gap-2.5">
+          <Link
+            href="/search"
+            className="flex items-center gap-1.5 px-2 py-2 text-sm font-medium text-muted transition hover:text-ink"
+          >
+            <Search size={15} aria-hidden />
+            <span className="hidden sm:inline">Search</span>
+          </Link>
           <ThemeToggle />
           {!loading &&
             (user ? (
