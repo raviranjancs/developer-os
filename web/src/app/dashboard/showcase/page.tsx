@@ -190,7 +190,7 @@ function ProfileForm() {
                 ref={fileInputRef}
                 id="avatarFile"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 aria-label="Choose a profile picture to upload"
                 onChange={(e) => onPickAvatar(e.target.files?.[0] ?? null)}
                 className="block w-full text-sm text-muted file:mr-3 file:rounded file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink"
@@ -284,8 +284,8 @@ export default function ShowcasePage() {
         description="Profile, projects, and social links. Everything here feeds your public page at your username — preview the draft, then publish when it is ready."
       />
       <PublishControls />
-      <div id="projects" className="scroll-mt-24" />
       <ProfileForm />
+      <div id="projects" className="scroll-mt-24" />
       <CrudSection
         segment="projects"
         title="Projects"
@@ -296,7 +296,6 @@ export default function ShowcasePage() {
         subtitleKeys={["category", "status", "shortSummary"]}
         fields={[
           { key: "title", label: "Title", required: true, placeholder: "Shilp — multi-user portfolio platform" },
-          { key: "slug", label: "Slug", half: true, placeholder: "shilp", hint: "URL-friendly identifier for this project." },
           { key: "category", label: "Category", half: true, placeholder: "Web platform" },
           { key: "shortSummary", label: "Short summary", placeholder: "One sentence on what it is and why it matters." },
           { key: "fullDescription", label: "Full description", type: "textarea", placeholder: "The story: problem, approach, stack, outcome." },
@@ -307,6 +306,7 @@ export default function ShowcasePage() {
           { key: "featured", label: "Featured project", type: "checkbox", half: true },
         ]}
       />
+      <div id="project-editor" className="scroll-mt-24" />
       <ProjectSubresources />
       <CrudSection
         segment="social-links"

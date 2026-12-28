@@ -16,7 +16,7 @@ const KNOWN: { key: string; label: string; hint: string; group: string }[] = [
   { key: "theme", label: "Theme", hint: "Public page theme, e.g. dark or light.", group: "appearance" },
   { key: "accent", label: "Accent color", hint: "Accent color for your public page, e.g. #38bdf8.", group: "appearance" },
   { key: "siteTitle", label: "Site title", hint: "Browser / search title for your public page.", group: "seo" },
-  { key: "siteDescription", label: "Site description", hint: "Short description used in search and link previews.", group: "seo" },
+  { key: "siteDescription", label: "Site description", hint: "Short description of your site.", group: "seo" },
 ];
 
 function labelFor(key: string): string {
@@ -67,7 +67,7 @@ export default function SettingsPage() {
         })),
       );
       if (Array.isArray(saved) && saved.length > 0) setSettings(saved);
-      setNotice("Site settings saved. Re-publish from Homepage Builder to apply them publicly.");
+      setNotice("Site settings saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save site settings.");
     } finally {
@@ -86,7 +86,7 @@ export default function SettingsPage() {
       <PageHeading
         eyebrow="Admin Panel"
         title="Site Settings"
-        description="Theme, title, and description for your public page. Username, email verification, and password live in the Account tab."
+        description="Your saved site preferences. Username, email verification, and password live in the Account tab."
       />
 
       {loadError ? (

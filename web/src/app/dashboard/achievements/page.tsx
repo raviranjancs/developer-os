@@ -40,7 +40,6 @@ export default function AchievementsPage() {
           { key: "title", label: "Title", required: true, placeholder: "AWS Certified Solutions Architect" },
           { key: "issuer", label: "Issuer", required: true, half: true, placeholder: "Amazon Web Services" },
           { key: "issueDate", label: "Issue date", type: "date", required: true, half: true },
-          { key: "description", label: "Description", type: "textarea", placeholder: "Scope of the certification and what it covered." },
           { key: "credentialUrl", label: "Credential URL", type: "url", half: true, placeholder: "https://…" },
           { key: "displayOrder", label: "Display order", type: "number", half: true, placeholder: "1", hint: "Lower numbers appear first." },
         ]}

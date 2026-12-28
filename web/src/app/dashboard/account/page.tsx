@@ -111,7 +111,7 @@ export default function AccountPage() {
     try {
       await authApi.changePassword(pw.current, pw.next);
       setPw({ current: "", next: "", confirm: "" });
-      setPwState({ busy: false, error: null, notice: "Password changed." });
+      setPwState({ busy: false, error: null, notice: "Password changed. For security you will be signed out — please log in again." });
     } catch (err) {
       setPwState({
         busy: false,
@@ -204,7 +204,7 @@ export default function AccountPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="input font-mono text-[13px]"
-              placeholder="your-username"
+              placeholder="your_username" pattern="[a-z0-9_]{3,30}" title="3–30 characters: lowercase letters, numbers, underscores"
             />
           </Field>
           <button
@@ -242,18 +242,18 @@ export default function AccountPage() {
 
       <section aria-label="Change password">
         <h2 className="font-serif text-2xl tracking-tight">Change password</h2>
-        <p className="mt-1 text-sm text-muted">You will stay signed in on this device.</p>
+        <p className="mt-1 text-sm text-muted">For security, changing your password signs you out everywhere. Please log in again after.</p>
         <form onSubmit={changePassword} className="card mt-4 space-y-4 p-5 sm:p-6">
           {pwState.error && <Alert kind="error">{pwState.error}</Alert>}
           {pwState.notice && <Alert kind="success">{pwState.notice}</Alert>}
           <Field label="Current password" htmlFor="currentPassword">
             <input id="currentPassword" type="password" autoComplete="current-password" required value={pw.current} onChange={(e) => setPw((s) => ({ ...s, current: e.target.value }))} className="input" placeholder="••••••••" />
           </Field>
-          <Field label="New password" htmlFor="newPassword" hint="At least 8 characters.">
-            <input id="newPassword" type="password" autoComplete="new-password" required minLength={8} value={pw.next} onChange={(e) => setPw((s) => ({ ...s, next: e.target.value }))} className="input" placeholder="••••••••" />
+          <Field label="New password" htmlFor="newPassword" hint="10–72 characters.">
+            <input id="newPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={72} value={pw.next} onChange={(e) => setPw((s) => ({ ...s, next: e.target.value }))} className="input" placeholder="••••••••" />
           </Field>
           <Field label="Confirm new password" htmlFor="confirmPassword">
-            <input id="confirmPassword" type="password" autoComplete="new-password" required minLength={8} value={pw.confirm} onChange={(e) => setPw((s) => ({ ...s, confirm: e.target.value }))} className="input" placeholder="••••••••" />
+            <input id="confirmPassword" type="password" autoComplete="new-password" required minLength={10} maxLength={72} value={pw.confirm} onChange={(e) => setPw((s) => ({ ...s, confirm: e.target.value }))} className="input" placeholder="••••••••" />
           </Field>
           <button type="submit" className="btn-primary" disabled={pwState.busy}>
             {pwState.busy ? "Changing…" : "Change password"}

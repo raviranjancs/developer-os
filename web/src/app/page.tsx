@@ -2,10 +2,10 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/ui";
 
 /**
- * Phase 12 landing: simple page, Login / Sign up only. No module,
- * template or pricing marketing — the product is the cloned
- * raviranjan-os admin panel + public panel, made multiuser: sign up,
- * fill your admin panel, publish at /u/{username}.
+ * Landing: cloned raviranjan-os admin + public panel, multiuser.
+ * Phase 15 adds honest Free/Premium pricing (user: "make premium
+ * that through user pay me") — checkout lives in the dashboard
+ * Premium tab and only charges when a provider is configured.
  */
 export default function LandingPage() {
   return (
@@ -28,6 +28,41 @@ export default function LandingPage() {
             </Link>
             <Link href="/login" className="btn-ghost px-6 py-3">
               Log in
+            </Link>
+          </div>
+        </section>
+        <section
+          aria-label="Pricing"
+          className="mx-auto grid w-full max-w-3xl gap-4 px-5 pb-24 sm:grid-cols-2"
+        >
+          <div className="rounded-2xl border border-line bg-surface p-6 text-left">
+            <h2 className="font-heading text-lg font-semibold">Free</h2>
+            <p className="mt-1 text-3xl font-bold">
+              ₹0<span className="text-sm font-normal text-muted"> / forever</span>
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-muted">
+              <li>Full portfolio admin panel</li>
+              <li>Public page at /u/username</li>
+              <li>Notifications, inbox, analytics</li>
+              <li>Ask AI agent on your public page</li>
+            </ul>
+            <Link href="/signup" className="btn-ghost mt-6 inline-block px-5 py-2.5">
+              Start free
+            </Link>
+          </div>
+          <div className="rounded-2xl border border-amber-400/40 bg-surface p-6 text-left">
+            <h2 className="font-heading text-lg font-semibold">Premium</h2>
+            <p className="mt-1 text-3xl font-bold">
+              ₹199<span className="text-sm font-normal text-muted"> / month</span>
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-muted">
+              <li>Everything in Free</li>
+              <li>Higher AI generation limits (1,000/month)</li>
+              <li>Growth, Customers &amp; Tasks modules at launch</li>
+              <li>Support Shilp development</li>
+            </ul>
+            <Link href="/signup" className="btn-primary mt-6 inline-block px-5 py-2.5">
+              Go Premium
             </Link>
           </div>
         </section>

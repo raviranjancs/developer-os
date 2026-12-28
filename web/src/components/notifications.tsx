@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Bell, CheckCheck, Trash2, X } from "lucide-react";
 import { notificationsApi, type NotificationItem } from "@/lib/api";
@@ -54,6 +55,20 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
       // Badge only — the drawer itself surfaces the server error on open.
     }
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
 
   useEffect(() => {
     void refreshCount();
@@ -149,19 +164,22 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
         )}
       </button>
 
-      {open && (
-        <>
-          <button
-            type="button"
-            aria-label="Close notifications"
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 z-40 cursor-default bg-black/60 backdrop-blur-sm"
-          />
-          <aside
-            aria-label="Notifications"
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-[#232938] bg-[#0f0f1a] shadow-2xl"
-          >
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#232938] px-5">
+      {open &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              aria-label="Close notifications"
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-[70] cursor-default bg-black/60 backdrop-blur-sm"
+            />
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Notifications"
+              className="fixed inset-y-0 right-0 z-[80] flex w-full max-w-sm flex-col border-l border-[#232938] bg-[#0f0f1a] text-slate-100 shadow-2xl"
+            >
+              <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-[#232938] bg-[#0f0f1a] px-5 py-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-100">Notifications</h2>
                 <p className="text-xs text-slate-500">
@@ -302,10 +320,11 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                   })}
                 </ul>
               )}
-            </div>
-          </aside>
-        </>
-      )}
+              </div>
+            </aside>
+          </>,
+          document.body,
+        )}
     </>
   );
 }

@@ -61,13 +61,13 @@ export default function SignupPage() {
           htmlFor="username"
           hint={form.username.trim() ? `Your page will live at /u/${form.username.trim()}` : "This becomes your public address: /u/username"}
         >
-          <input id="username" autoComplete="username" required pattern="[A-Za-z0-9_-]+" title="Letters, numbers, hyphens, and underscores only" value={form.username} onChange={set("username")} className="input" placeholder="your-username" />
+          <input id="username" autoComplete="username" required pattern="[a-z0-9_]{3,30}" title="3–30 characters: lowercase letters, numbers, underscores" value={form.username} onChange={set("username")} className="input" placeholder="your_username" />
         </Field>
         <Field label="Email" htmlFor="email">
           <input id="email" type="email" autoComplete="email" required value={form.email} onChange={set("email")} className="input" placeholder="you@example.com" />
         </Field>
-        <Field label="Password" htmlFor="password" hint="At least 8 characters.">
-          <input id="password" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set("password")} className="input" placeholder="••••••••" />
+        <Field label="Password" htmlFor="password" hint="10–72 characters.">
+          <input id="password" type="password" autoComplete="new-password" required minLength={10} maxLength={72} value={form.password} onChange={set("password")} className="input" placeholder="••••••••" />
         </Field>
         <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
           {busy ? "Creating your account…" : <>Create account <ArrowRight size={16} aria-hidden /></>}

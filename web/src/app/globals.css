@@ -234,3 +234,29 @@ button, input, select, textarea, nav, label { font-family: var(--font-sans), sys
   --accent-soft: 226 232 240;
 }
 
+
+/* Phase 15 professional polish: consistent keyboard focus, selection,
+   and scrollbars across the clone admin/public surfaces. */
+:focus-visible {
+  outline: 2px solid rgb(99 102 241 / 0.85);
+  outline-offset: 2px;
+}
+::selection {
+  background: rgb(99 102 241 / 0.35);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(100 116 139 / 0.45) transparent;
+}
+button:not(:disabled),
+a[href] {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
