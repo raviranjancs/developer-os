@@ -726,7 +726,7 @@ export const portfolioApi = {
 export const contactApi = {
   send: (
     username: string,
-    body: { name: string; email: string; subject?: string; message: string },
+    body: { name: string; email: string; company?: string; subject?: string; message: string },
     slug?: string | null,
   ) =>
     apiFetch<{ id: string; status: string; createdAt: string }>(
@@ -1418,11 +1418,12 @@ export interface PublicAiHistoryTurn {
 
 /** Public Ask-AI chat on /u/{username}; no auth, grounded in the snapshot. */
 export const publicAiApi = {
-  chat: (username: string, message: string, history: PublicAiHistoryTurn[] = []) =>
+  chat: (username: string, message: string, history: PublicAiHistoryTurn[] = [], language: "en" | "hi" | "hinglish" = "en") =>
     apiFetch<PublicAiChatResult>(
       `/api/v1/public/u/${encodeURIComponent(username)}/ai/chat`,
       json("POST", {
         message,
+        language,
         ...(history.length > 0
           ? {
               history: history.slice(-6).map((turn) => ({

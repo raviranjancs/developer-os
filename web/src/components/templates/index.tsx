@@ -1,4 +1,5 @@
 import type { PublicPortfolio } from "@/lib/api";
+import type { PublicActivity } from "@/lib/activity";
 import { OneaiosDeveloperTemplate } from "./oneaios-developer";
 
 /**
@@ -12,13 +13,15 @@ import { OneaiosDeveloperTemplate } from "./oneaios-developer";
 export function TemplateRenderer({
   data,
   preview = false,
+  activity = null,
 }: {
   data: PublicPortfolio;
   preview?: boolean;
+  activity?: PublicActivity | null;
 }) {
   return (
     <div className="rounded-2xl border border-line bg-bg px-5 py-8 text-ink shadow-card sm:px-8 sm:py-10">
-      <OneaiosDeveloperTemplate data={data} preview={preview} />
+      <OneaiosDeveloperTemplate data={data} preview={preview} activity={activity} />
     </div>
   );
 }

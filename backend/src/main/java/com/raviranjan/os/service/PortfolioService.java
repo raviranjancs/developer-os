@@ -35,6 +35,7 @@ import com.raviranjan.os.repository.ProfileRepository;
 import com.raviranjan.os.repository.UserRepository;
 import com.raviranjan.os.service.security.ContactModerationService;
 import com.raviranjan.os.service.security.ContactRateLimiter;
+import com.raviranjan.os.service.security.PublicContactRateLimiter;
 import com.raviranjan.os.service.security.ContactValidator;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -80,7 +81,8 @@ public class PortfolioService {
             java.util.regex.Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
     private static final java.util.Set<String> RESERVED_SLUGS = java.util.Set.of(
             "main", "admin", "api", "dashboard", "login", "signup", "settings",
-            "templates", "billing", "workspace", "preview", "inbox", "analytics");
+            "templates", "billing", "workspace", "preview", "inbox", "analytics",
+            "activity", "contact", "ai");
     private static final Duration VIEW_DEDUPE_WINDOW = Duration.ofMinutes(1);
 
     private record CacheEntry(UUID ownerId, PublicPortfolioDto payload, Instant expiresAt) {}
@@ -99,6 +101,8 @@ public class PortfolioService {
     private final ObjectMapper objectMapper;
     /** Phase 13 notifications/audit; null in unit tests using the legacy constructor. */
     private final OwnerNotificationService ownerNotificationService;
+    /** Phase 23 per (IP, username) public-contact limiter, 5/hour. */
+    private final PublicContactRateLimiter publicContactRateLimiter;
 
     private final Map<String, CacheEntry> publicCache = new ConcurrentHashMap<>();
     /** ipHash|username -> last recorded view, for per-minute dedupe. */
@@ -117,7 +121,8 @@ public class PortfolioService {
                             ContactModerationService moderationService,
                             TemplateService templateService,
                             ObjectMapper objectMapper,
-                            OwnerNotificationService ownerNotificationService) {
+                            OwnerNotificationService ownerNotificationService,
+                            PublicContactRateLimiter publicContactRateLimiter) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.portfolioRepository = portfolioRepository;
@@ -134,6 +139,8 @@ public class PortfolioService {
         this.objectMapper = objectMapper.copy().findAndRegisterModules()
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         this.ownerNotificationService = ownerNotificationService;
+        this.publicContactRateLimiter = publicContactRateLimiter != null
+                ? publicContactRateLimiter : new PublicContactRateLimiter(5);
     }
 
     /** Legacy constructor (pre-Phase-13 unit tests): no notifications/audit. */
@@ -152,7 +159,7 @@ public class PortfolioService {
         this(userRepository, profileRepository, portfolioRepository, publicationRepository,
                 contactInquiryRepository, analyticsEventRepository, snapshotBuilder,
                 contactValidator, contactRateLimiter, moderationService, templateService,
-                objectMapper, null);
+                objectMapper, null, new PublicContactRateLimiter(5));
     }
 
     // ---------------------------------------------------------------
@@ -359,10 +366,13 @@ public class PortfolioService {
         ContactInquiryRequest legacy = new ContactInquiryRequest();
         legacy.setName(request != null ? request.getName() : null);
         legacy.setEmail(request != null ? request.getEmail() : null);
+        legacy.setCompany(request != null ? request.getCompany() : null);
         legacy.setSubject(request != null ? request.getSubject() : null);
         legacy.setMessage(request != null ? request.getMessage() : null);
         ContactValidator.ValidatedContactInput validated = contactValidator.validateAndNormalize(legacy);
-        contactRateLimiter.checkAndIncrement(clientIp);
+        // Phase 23: 5/hour per (IP, username); the legacy per-IP
+        // limiter still guards the platform contact form only.
+        publicContactRateLimiter.checkAndIncrement(clientIp, owner.getUsername());
 
         long identicalPrior = contactInquiryRepository
                 .countByOwnerIdAndMessageHashAndDeletedAtIsNull(owner.getId(), validated.messageSha256());
@@ -376,13 +386,15 @@ public class PortfolioService {
         inquiry.setOwnerId(owner.getId());
         inquiry.setName(validated.normalizedName());
         inquiry.setEmail(validated.normalizedEmail());
+        inquiry.setCompany(validated.sanitizedCompany());
         inquiry.setSubject(validated.sanitizedSubject());
         inquiry.setMessage(validated.originalMessage());
         inquiry.setStatus(mod.isSpam() && mod.confidence() >= 0.85
                 ? InquiryStatus.REJECTED : InquiryStatus.NEW);
-        inquiry.setIpAddress(clientIp);
-        inquiry.setUserAgent(truncate(userAgent, 512));
-        inquiry.setReferrer(truncate(referrer, 512));
+        // Privacy (Phase 23): only the sender-provided fields
+        // (name/email/company/subject/message) are stored. Client IP,
+        // user-agent and referrer are used transiently for rate
+        // limiting and never persisted on public inquiries.
         inquiry.setMessageHash(validated.messageSha256());
         inquiry.setDisposableEmail(validated.disposableEmailDomain());
         inquiry.setRepeatSubmission(repeat);

@@ -26,8 +26,9 @@ import com.raviranjan.os.dto.ai.AiStudioDtos.TestResultDto;
 import com.raviranjan.os.service.AvatarService;
 import com.raviranjan.os.service.MeAiAgentService;
 import com.raviranjan.os.service.ai.ByokAiService;
-import com.raviranjan.os.service.MeModulesService;
 import com.raviranjan.os.service.MeProjectSubresourcesService;
+import com.raviranjan.os.dto.integration.IntegrationStatsDtos.IntegrationSyncResponse;
+import com.raviranjan.os.service.IntegrationStatsService;
 import com.raviranjan.os.service.MeService;
 import com.raviranjan.os.service.MeSiteService;
 import com.raviranjan.os.service.OwnerNotificationService;
@@ -75,7 +76,7 @@ public class MePhase13Controller {
     private final MeService meService;
     private final UserAccountService userAccountService;
     private final MeProjectSubresourcesService subresourcesService;
-    private final MeModulesService modulesService;
+    private final IntegrationStatsService integrationStatsService;
     private final ObjectMapper objectMapper;
     private final ByokAiService byokAiService;
     private final AvatarService avatarService;
@@ -86,7 +87,7 @@ public class MePhase13Controller {
                                MeService meService,
                                UserAccountService userAccountService,
                                MeProjectSubresourcesService subresourcesService,
-                               MeModulesService modulesService,
+                               IntegrationStatsService integrationStatsService,
                                ObjectMapper objectMapper,
                                ByokAiService byokAiService,
                                AvatarService avatarService) {
@@ -96,7 +97,7 @@ public class MePhase13Controller {
         this.meService = meService;
         this.userAccountService = userAccountService;
         this.subresourcesService = subresourcesService;
-        this.modulesService = modulesService;
+        this.integrationStatsService = integrationStatsService;
         this.objectMapper = objectMapper;
         this.byokAiService = byokAiService;
         this.avatarService = avatarService;
@@ -439,17 +440,16 @@ public class MePhase13Controller {
     // ------------------------------------------------------------ integration sync
 
     @PostMapping("/integrations/{provider}/sync")
-    @Operation(summary = "Sync own integration (501: per-user sync not available yet)")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> syncIntegration(
+    @Operation(summary = "Sync own integration now (force-refresh own stats cache)")
+    public ResponseEntity<ApiResponse<IntegrationSyncResponse>> syncIntegration(
             @PathVariable String provider, Authentication authentication) {
-        // Validates provider + own connected account (404/400), then
-        // honestly reports that per-user sync cannot run yet. See
-        // MeModulesService.integrationSyncUnavailableReason.
-        String reason = modulesService.integrationSyncUnavailableReason(
+        // Owner-scoped force refresh (Phase 23): provider outcomes are
+        // reported in-band (synced/stale), 400/404 only for an unknown
+        // provider or an account the caller has not connected.
+        IntegrationSyncResponse result = integrationStatsService.syncOwn(
                 ownerId(authentication), provider);
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-                .body(new ApiResponse<>(false, reason,
-                        Map.of("synced", false, "provider", provider.toUpperCase())));
+        return ResponseEntity.ok(new ApiResponse<>(result.synced(),
+                result.message(), result));
     }
 
     // ------------------------------------------------------------ helpers

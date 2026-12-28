@@ -18,6 +18,8 @@ import {
 } from "./shared";
 import { ProjectFilter } from "./project-filter";
 import { AnimatedCounter, Reveal } from "@/components/showcase/motion";
+import { ActivityCards } from "@/components/showcase/activity-cards";
+import type { PublicActivity } from "@/lib/activity";
 import {
   ModuleSections,
   hasModuleSection,
@@ -250,9 +252,11 @@ function resolveOrder(data: PublicPortfolio): BlockKey[] {
 export function OneaiosDeveloperTemplate({
   data,
   preview = false,
+  activity = null,
 }: {
   data: PublicPortfolio;
   preview?: boolean;
+  activity?: PublicActivity | null;
 }) {
   const { profile } = data;
   const name = displayName(data);
@@ -408,7 +412,7 @@ export function OneaiosDeveloperTemplate({
           </div>
         </div>
       ),
-    activity: () => stats.every(([, v]) => v === 0) ? null : (
+    activity: () => stats.every(([, v]) => v === 0) && !activity?.providers?.github && !activity?.providers?.leetcode && !activity?.providers?.gfg ? null : (
         <div className="mt-14">
           <div id="activity" className="scroll-mt-24">
             <Section
@@ -427,6 +431,7 @@ export function OneaiosDeveloperTemplate({
                   </div>
                 ))}
               </dl>
+              <ActivityCards activity={activity} />
               {(data.integrations ?? []).length > 0 ? (
                 <ul className="mt-4 flex flex-wrap gap-2" aria-label="Connected platforms">
                   {(data.integrations ?? []).map((integration) => {

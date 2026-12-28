@@ -19,7 +19,7 @@ export function ContactForm({
   /** Phase 11: set on /u/{username}/{slug} pages for attribution. */
   portfolioSlug?: string | null;
 }) {
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [form, setForm] = useState({ name: "", email: "", company: "", subject: "", message: "" });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -37,11 +37,12 @@ export function ContactForm({
       await contactApi.send(username, {
         name: form.name.trim(),
         email: form.email.trim(),
+        ...(form.company.trim() ? { company: form.company.trim() } : {}),
         ...(form.subject.trim() ? { subject: form.subject.trim() } : {}),
         message: form.message.trim(),
       }, portfolioSlug);
       setSent(true);
-      setForm({ name: "", email: "", subject: "", message: "" });
+      setForm({ name: "", email: "", company: "", subject: "", message: "" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         setError("This page is no longer accepting messages.");
@@ -103,6 +104,10 @@ export function ContactForm({
           />
         </Field>
       </div>
+      <Field label="Company (optional)" htmlFor="contact-company">
+        <input id="contact-company" value={form.company} onChange={set("company")} className="input"
+          placeholder="Where do you work?" autoComplete="organization" maxLength={150} />
+      </Field>
       <Field label="Subject (optional)" htmlFor="contact-subject">
         <input
           id="contact-subject"
@@ -130,8 +135,9 @@ export function ContactForm({
         {sending ? "Sending…" : "Send message"}
       </button>
       <p className="text-xs leading-relaxed text-faint">
-        Your message goes to {ownerName}&rsquo;s private inbox — it is never
-        shown publicly.
+        Your name, email, company (if given), subject and message are stored
+        in {ownerName}&rsquo;s private Shilp inbox so they can reply. Nothing
+        is shown publicly.
       </p>
     </form>
   );

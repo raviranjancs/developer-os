@@ -47,7 +47,8 @@ public class PublicAiChatController {
                 username,
                 body != null ? body.message() : null,
                 clientIpResolver.resolveClientIp(request),
-                body != null ? body.history() : null);
+                body != null ? body.history() : null,
+                body != null ? body.language() : null);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 }

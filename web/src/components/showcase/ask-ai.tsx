@@ -104,6 +104,7 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastQuestion, setLastQuestion] = useState<string | null>(null);
+  const [language, setLanguage] = useState<"en" | "hi" | "hinglish">("en");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -132,7 +133,7 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
       const history = messages
         .filter((m) => !m.unavailable)
         .map((m) => ({ role: m.role, content: m.text }));
-      const result = await publicAiApi.chat(username, question, history);
+      const result = await publicAiApi.chat(username, question, history, language);
       setMessages((prev) => [
         ...prev,
         {
@@ -306,6 +307,15 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
               </div>
             )}
 
+            <div className="flex shrink-0 items-center gap-2 border-t border-line px-4 pt-3" role="group" aria-label="Reply language">
+              <span className="text-xs text-faint">Reply in</span>
+              {([["en", "English"], ["hi", "Hindi"], ["hinglish", "Hinglish"]] as const).map(([value, label]) => (
+                <button key={value} type="button" onClick={() => setLanguage(value)} aria-pressed={language === value}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition ${language === value ? "border-accent/50 bg-accent/10 text-accent" : "border-line text-muted hover:text-ink"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
             <form
               onSubmit={onSend}
               className="flex shrink-0 items-center gap-2 border-t border-line p-4"

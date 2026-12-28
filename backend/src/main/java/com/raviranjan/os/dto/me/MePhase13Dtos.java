@@ -102,14 +102,25 @@ public final class MePhase13Dtos {
         }
     }
 
-    /** POST /api/v1/public/u/{username}/ai/chat body. */
+    /**
+     * POST /api/v1/public/u/{username}/ai/chat body. {@code language}
+     * is "en" (default), "hi" or "hinglish" (Phase 23); it is parsed
+     * to {@code AiReplyLanguage} in the service after the
+     * published-portfolio check, so unpublished usernames stay 404
+     * even with an invalid language value.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PublicAiChatRequest(
             @Size(max = 1000) String message,
-            java.util.List<HistoryTurn> history
+            java.util.List<HistoryTurn> history,
+            @Size(max = 20) String language
     ) {
         public PublicAiChatRequest(String message) {
-            this(message, null);
+            this(message, null, null);
+        }
+
+        public PublicAiChatRequest(String message, java.util.List<HistoryTurn> history) {
+            this(message, history, null);
         }
     }
 
