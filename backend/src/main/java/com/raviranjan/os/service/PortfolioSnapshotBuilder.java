@@ -340,7 +340,8 @@ public class PortfolioSnapshotBuilder {
         return new PublicPortfolioDto.Profile(
                 profile.getFullName(), profile.getHeadline(), profile.getBio(),
                 avatarUrl(user, profile), profile.getLocation(), email,
-                profile.isAvailableForHire(), profile.getResumeUrl());
+                profile.isAvailableForHire(), profile.getResumeUrl(),
+                profile.getCoverImageUrl());
     }
 
     /**

@@ -18,6 +18,8 @@ const emptyProfile = {
   email: "",
   currentFocus: "",
   resumeUrl: "",
+  coverImageUrl: "",
+  profileVisibility: "PUBLIC" as "PUBLIC" | "PRIVATE",
   availableForHire: false,
   emailPublic: false,
 };
@@ -49,6 +51,8 @@ function ProfileForm() {
           email: p.email ?? "",
           currentFocus: p.currentFocus ?? "",
           resumeUrl: p.resumeUrl ?? "",
+          coverImageUrl: p.coverImageUrl ?? "",
+          profileVisibility: p.profileVisibility ?? "PUBLIC",
           availableForHire: Boolean(p.availableForHire),
           emailPublic: Boolean(p.emailPublic),
         }),
@@ -61,7 +65,7 @@ function ProfileForm() {
 
   const set =
     (key: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setForm((f) => ({
         ...f,
         [key]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value,
@@ -157,7 +161,7 @@ function ProfileForm() {
     setError(null);
     setNotice(null);
     try {
-      const { availableForHire, emailPublic, email, avatarUrl, ...rest } = form;
+      const { availableForHire, emailPublic, email, avatarUrl, profileVisibility, ...rest } = form;
       await meApi.putProfile({
         // Send cleared fields as "" so clearing actually clears
         // server-side (compact() silently kept the old value).
@@ -173,6 +177,7 @@ function ProfileForm() {
         email: email.trim(),
         availableForHire,
         emailPublic,
+        profileVisibility,
       });
       setNotice("Profile saved.");
     } catch (err) {
@@ -204,6 +209,19 @@ function ProfileForm() {
         </div>
         <Field label="Headline" htmlFor="headline" hint="One line: what you build, and for whom.">
           <input id="headline" value={form.headline} onChange={set("headline")} className="input" placeholder="Backend engineer crafting reliable APIs" />
+        </Field>
+        <Field label="Cover image URL" htmlFor="coverImageUrl" hint="Banner across the top of your public page. Leave blank for no cover.">
+          <input id="coverImageUrl" type="url" value={form.coverImageUrl} onChange={set("coverImageUrl")} className="input" placeholder="https://…" />
+        </Field>
+        {/^https?:\/\//i.test(form.coverImageUrl.trim()) && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={form.coverImageUrl.trim()} alt="Cover preview" className="h-32 w-full rounded-xl border border-line object-cover" loading="lazy" />
+        )}
+        <Field label="Profile visibility" htmlFor="profileVisibility" hint="Private hides your public page, activity, Ask AI and contact form — visitors see “not found”. Your dashboard is unaffected.">
+          <select id="profileVisibility" value={form.profileVisibility} onChange={set("profileVisibility")} className="input">
+            <option value="PUBLIC">Public — anyone can view my page</option>
+            <option value="PRIVATE">Private — hidden from the public</option>
+          </select>
         </Field>
         <Field label="Bio" htmlFor="bio">
           <textarea id="bio" rows={5} value={form.bio} onChange={set("bio")} className="input resize-y" placeholder="A short paragraph about your work, your craft, and what you care about." />

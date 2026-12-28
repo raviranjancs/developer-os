@@ -85,6 +85,8 @@ public class MeService {
         if (dto.getAvailableForHire() != null) profile.setAvailableForHire(dto.getAvailableForHire());
         if (dto.getCurrentFocus() != null) profile.setCurrentFocus(blankToNull(dto.getCurrentFocus()));
         if (dto.getResumeUrl() != null) profile.setResumeUrl(validateHttpUrl(dto.getResumeUrl(), "resumeUrl"));
+        if (dto.getCoverImageUrl() != null) profile.setCoverImageUrl(validateCoverImageUrl(dto.getCoverImageUrl()));
+        if (dto.getProfileVisibility() != null) profile.setProfileVisibility(dto.getProfileVisibility());
         Profile saved = profileRepository.save(profile);
         if (ownerNotificationService != null) {
             ownerNotificationService.audit(ownerId,
@@ -252,6 +254,18 @@ public class MeService {
     }
 
     /** http(s) or site-relative URL only; blocks javascript:/data: XSS hrefs. */
+    /** VEYRA Phase 2 cover: http(s) URL up to 1000 chars, blank clears.
+     *  No data URLs (keeps published snapshots small; upload is avatar-only). */
+    static String validateCoverImageUrl(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String value = raw.trim();
+        if (value.length() > 1000 || !value.matches("https?://[^\\s]+")) {
+            throw new BadRequestException(
+                    "coverImageUrl must be an http(s) URL of at most 1000 characters");
+        }
+        return value;
+    }
+
     static String validateHttpUrl(String raw, String field) {
         if (raw == null || raw.isBlank()) return null;
         String value = raw.trim();
@@ -403,6 +417,8 @@ public class MeService {
         dto.setAvailableForHire(profile.isAvailableForHire());
         dto.setCurrentFocus(profile.getCurrentFocus());
         dto.setResumeUrl(profile.getResumeUrl());
+        dto.setCoverImageUrl(profile.getCoverImageUrl());
+        dto.setProfileVisibility(profile.getProfileVisibility());
         return dto;
     }
 
