@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import {
   Check,
@@ -355,7 +356,7 @@ export function CheckoutDialog({
                 <Lock size={13} aria-hidden className="mt-0.5 shrink-0" />
                 {sandbox
                   ? "Sandbox checkout: the next step simulates the payment and the provider webhook. No card is asked for and no real money moves."
-                  : "Payment is taken by the provider on the next step. Shilp never sees or stores your card details."}
+                  : `Payment is taken by the provider on the next step. ${brand.name} never sees or stores your card details.`}
               </p>
             </>
           ) : (
@@ -421,7 +422,7 @@ export function CheckoutDialog({
                     You will be redirected to{" "}
                     {provider ? humanize(provider) : "the payment provider"} to
                     pay {serverAmount} securely. Access is granted once the
-                    provider confirms payment to Shilp — check Billing if it
+                    provider confirms payment to ${brand.name} — check Billing if it
                     does not appear right away.
                   </p>
                   <div className="flex flex-wrap gap-2.5">

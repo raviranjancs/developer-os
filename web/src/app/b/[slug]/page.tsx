@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brand } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { Clock, Mail, MapPin, MessageCircle, Phone, Star } from "lucide-react";
 import { API_BASE, type Business } from "@/lib/api";
@@ -25,10 +26,10 @@ export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const b = await fetchBusiness(slug).catch(() => null);
-  if (!b) return { title: "Business not found — Shilp", robots: { index: false } };
-  const desc = b.tagline || b.about?.slice(0, 160) || `${b.name} on Shilp`;
+  if (!b) return { title: `Business not found — ${brand.name}`, robots: { index: false } };
+  const desc = b.tagline || b.about?.slice(0, 160) || `${b.name} on ${brand.name}`;
   return {
-    title: `${b.name} — Shilp`, description: desc,
+    title: `${b.name} — ${brand.name}`, description: desc,
     alternates: { canonical: `${SITE_URL}/b/${b.slug}` },
     openGraph: { title: b.name, description: desc, url: `${SITE_URL}/b/${b.slug}`, type: "website" },
   };
@@ -62,7 +63,7 @@ export default async function BusinessPublicPage(
             <article key={s.id} className="rounded-xl border border-line bg-surface p-5">
               <h3 className="font-semibold">{s.title}</h3>
               {s.description && <p className="mt-2 text-sm leading-relaxed text-muted">{s.description}</p>}
-              {s.priceText && <p className="mt-3 font-semibold text-[#2563EB]">{s.priceText}</p>}
+              {s.priceText && <p className="mt-3 font-semibold text-[#007A74]">{s.priceText}</p>}
             </article>))}
         </div></section>),
     products: show("products", b.products?.length > 0) && (
@@ -74,7 +75,7 @@ export default async function BusinessPublicPage(
                 <img src={p.imageUrl} alt={p.name} className="h-44 w-full object-cover" loading="lazy" />}
               <div className="p-5"><h3 className="font-semibold">{p.name}</h3>
                 {p.description && <p className="mt-2 text-sm leading-relaxed text-muted">{p.description}</p>}
-                {price(p) && <p className="mt-3 text-lg font-bold text-[#2563EB]">{price(p)}</p>}
+                {price(p) && <p className="mt-3 text-lg font-bold text-[#007A74]">{price(p)}</p>}
               </div></article>))}
         </div></section>),
     gallery: show("gallery", b.gallery?.length > 0) && (
@@ -112,7 +113,7 @@ export default async function BusinessPublicPage(
         {b.address && <p className="mt-3 max-w-prose text-muted">{b.address}</p>}
         {b.mapEmbedUrl && <iframe title={`Map — ${b.name}`} src={b.mapEmbedUrl} loading="lazy"
           className="mt-4 h-80 w-full rounded-xl border border-line" referrerPolicy="no-referrer-when-downgrade" />}
-        {b.address && <a className="mt-3 inline-block text-sm font-medium text-[#2563EB]"
+        {b.address && <a className="mt-3 inline-block text-sm font-medium text-[#007A74]"
           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}`}
           target="_blank" rel="noreferrer">Open in Google Maps ↗</a>}
       </section>),
@@ -154,7 +155,7 @@ export default async function BusinessPublicPage(
         {(order.length ? order : Object.keys(sections)).map((k) => sections[k])}
       </div>
       <footer className="border-t border-line px-6 py-8 text-sm text-muted lg:px-12">
-        {b.name} · Powered by Shilp
+        {b.name} · Powered by {brand.name}
       </footer>
       {b.whatsapp && (
         <a href={`https://wa.me/${b.whatsapp}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"

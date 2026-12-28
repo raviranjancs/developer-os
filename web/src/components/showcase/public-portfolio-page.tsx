@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brand } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { TemplateRenderer } from "@/components/templates";
 import {
@@ -61,8 +62,8 @@ export async function generatePublicMetadata(
   const name = displayName(data);
   const headline = data.profile.headline?.trim();
   const title = headline
-      ? `${name} — ${headline} | Shilp`
-      : `${name} | Shilp`;
+      ? `${name} — ${headline} | ${brand.name}`
+      : `${name} | ${brand.name}`;
   const desc = description(data);
   const canonical = canonicalPath(data);
   const avatar =
@@ -75,8 +76,8 @@ export async function generatePublicMetadata(
     .filter((skill): skill is string => Boolean(skill))
     .slice(0, 12);
   return {
-    // Absolute: the root layout's "%s · Shilp" template must not append a
-    // second "| Shilp" to the title format above.
+    // Absolute: the root layout's `%s · ${brand.name}` template must not append a
+    // second `| ${brand.name}` to the title format above.
     title: { absolute: title },
     description: desc,
     ...(keywords.length > 0 ? { keywords } : {}),
@@ -91,7 +92,7 @@ export async function generatePublicMetadata(
       title,
       description: desc,
       url: canonical,
-      siteName: "Shilp",
+      siteName: `${brand.name}`,
       locale: "en_US",
       username: data.username,
       ...(avatar ? { images: [{ url: avatar, alt: `Portrait of ${name}` }] } : {}),
@@ -251,7 +252,7 @@ export async function PublicPortfolioPage({
           <div className="min-w-0">
             <p className="font-semibold text-ink">{name}</p>
             <p className="mt-1 break-all font-mono text-xs text-faint">/u/{data.username}</p>
-            <a href="/" className="mt-3 inline-block text-faint transition hover:text-ink">Powered by Shilp</a>
+            <a href="/" className="mt-3 inline-block text-faint transition hover:text-ink">Powered by {brand.name}</a>
           </div>
           <nav aria-label="Explore">
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-faint">Explore</p>

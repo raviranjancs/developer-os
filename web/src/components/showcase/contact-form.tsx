@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { brand } from "@/lib/brand";
 import { Send } from "lucide-react";
 import { ApiError, contactApi } from "@/lib/api";
 import { Alert, Field } from "@/components/ui";
@@ -60,7 +61,7 @@ export function ContactForm({
     return (
       <div className="card p-6 sm:p-8">
         <Alert kind="success">
-          Message sent. {ownerName} will find it in their Shilp inbox and can
+          Message sent. {ownerName} will find it in their ${brand.name} inbox and can
           reply to the email you gave.
         </Alert>
         <button
@@ -136,7 +137,7 @@ export function ContactForm({
       </button>
       <p className="text-xs leading-relaxed text-faint">
         Your name, email, company (if given), subject and message are stored
-        in {ownerName}&rsquo;s private Shilp inbox so they can reply. Nothing
+        in {ownerName}&rsquo;s private ${brand.name} inbox so they can reply. Nothing
         is shown publicly.
       </p>
     </form>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { brand } from "@/lib/brand";
 import { Inter, Lexend, Open_Sans, Roboto_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/lib/auth";
@@ -19,22 +20,22 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   ),
-  title: { default: "Shilp — Your developer portfolio", template: "%s · Shilp" },
+  title: { default: `${brand.name} — Your developer portfolio`, template: `%s · ${brand.name}` },
   description: SITE_DESCRIPTION,
-  applicationName: "Shilp",
-  keywords: ["developer portfolio", "portfolio builder", "resume", "Shilp"],
+  applicationName: `${brand.name}`,
+  keywords: ["developer portfolio", "portfolio builder", "resume", `${brand.name}`],
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
-    siteName: "Shilp",
-    title: "Shilp — Your developer portfolio",
+    siteName: `${brand.name}`,
+    title: `${brand.name} — Your developer portfolio`,
     description: SITE_DESCRIPTION,
     url: "/",
     locale: "en_US",
   },
   twitter: {
     card: "summary",
-    title: "Shilp — Your developer portfolio",
+    title: `${brand.name} — Your developer portfolio`,
     description: SITE_DESCRIPTION,
   },
   formatDetection: { telephone: false },
@@ -44,8 +45,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a12" },
+    { media: "(prefers-color-scheme: light)", color: "#F7FAF9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0F14" },
   ],
 };
 

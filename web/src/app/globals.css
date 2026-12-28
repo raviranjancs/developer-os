@@ -3,31 +3,31 @@
 @tailwind utilities;
 
 :root {
-  --bg: 248 250 252;          /* slate-50 enterprise canvas */
+  --bg: 247 250 249;          /* slate-50 enterprise canvas */
   --surface: 255 255 255;
   --raised: 255 255 255;
-  --ink: 15 23 42;            /* slate-900 */
-  --muted: 71 85 105;         /* slate-600 */
-  --faint: 100 116 139;       /* slate-500 */
-  --line: 226 232 240;        /* slate-200 */
-  --accent: 37 99 235;        /* #2563EB unified */
+  --ink: 16 32 29;            /* slate-900 */
+  --muted: 75 91 87;         /* slate-600 */
+  --faint: 102 122 117;       /* slate-500 */
+  --line: 214 228 224;        /* slate-200 */
+  --accent: 0 122 116;        /* #007A74 VEYRA accent */
   --accent-ink: 255 255 255;
-  --accent-soft: 219 234 254;
+  --accent-soft: 217 240 236;
   --danger: 185 28 28;
   --success: 21 101 52;
   color-scheme: light;
 }
 .dark {
-  --bg: 16 18 26;             /* #10121a OneAIOS admin canvas */
-  --surface: 22 25 36;        /* #161924 admin panel */
-  --raised: 31 36 48;         /* #1f2430 raised panel */
-  --ink: 241 245 249;         /* slate-100 */
-  --muted: 203 213 225;       /* slate-300 */
-  --faint: 148 163 184;       /* slate-400 */
-  --line: 35 41 56;           /* #232938 admin border */
-  --accent: 37 99 235;       /* #2563EB solid both themes */
+  --bg: 11 15 20;             /* #10121a OneAIOS admin canvas */
+  --surface: 20 26 32;        /* #161924 admin panel */
+  --raised: 27 36 44;         /* #1f2430 raised panel */
+  --ink: 243 246 248;         /* slate-100 */
+  --muted: 154 167 178;       /* slate-300 */
+  --faint: 154 167 178;       /* slate-400 */
+  --line: 38 50 58;           /* #232938 admin border */
+  --accent: 0 122 116;       /* #007A74 solid both themes */
   --accent-ink: 255 255 255;
-  --accent-soft: 23 37 84;
+  --accent-soft: 10 46 44;
   --danger: 248 113 113;
   --success: 74 222 128;
   color-scheme: dark;
@@ -39,58 +39,58 @@
    The html.dark class is set pre-paint from localStorage / system
    preference (themeInitScript) and toggled by ThemeToggle. */
 :root {
-  --admin-canvas: 248 250 252; --admin-panel: 255 255 255; --admin-card: 255 255 255;
-  --admin-raised: 241 245 249; --admin-hover: 241 245 249; --admin-line: 226 232 240;
-  --admin-brand: 37 99 235; /* #2563EB Phase 3 */
+  --admin-canvas: 247 250 249; --admin-panel: 255 255 255; --admin-card: 255 255 255;
+  --admin-raised: 233 242 240; --admin-hover: 233 242 240; --admin-line: 214 228 224;
+  --admin-brand: 0 122 116; /* #007A74 VEYRA */
 }
 .dark {
-  --admin-canvas: 10 10 18; --admin-panel: 15 15 26; --admin-card: 20 20 33;
-  --admin-raised: 31 36 48; --admin-hover: 22 25 36; --admin-line: 35 41 56;
-  --admin-brand: 37 99 235; /* #2563EB Phase 3 */
+  --admin-canvas: 11 15 20; --admin-panel: 20 26 32; --admin-card: 20 26 32;
+  --admin-raised: 27 36 44; --admin-hover: 27 36 44; --admin-line: 38 50 58;
+  --admin-brand: 0 122 116; /* #007A74 VEYRA */
 }
 .public-shell {
-  --bg: 248 250 252; --surface: 255 255 255; --raised: 241 245 249;
-  --ink: 15 23 42; --muted: 71 85 105; --faint: 100 116 139;
-  --line: 226 232 240; --accent: 37 99 235; --accent-ink: 255 255 255;
-  --accent-soft: 219 234 254; --danger: 185 28 28; --success: 21 128 61;
+  --bg: 247 250 249; --surface: 255 255 255; --raised: 233 242 240;
+  --ink: 16 32 29; --muted: 75 91 87; --faint: 102 122 117;
+  --line: 214 228 224; --accent: 0 122 116; --accent-ink: 255 255 255;
+  --accent-soft: 217 240 236; --danger: 185 28 28; --success: 21 128 61;
   color-scheme: light;
   background: rgb(var(--bg)); color: rgb(var(--ink));
 }
-/* Phase 3 dashboard: ONE solid blue #2563EB for buttons, active menu
-   and highlights in both themes. No gradients, no glow. White text
-   on the blue (contrast 5.2:1); blue text on light surfaces. */
+/* VEYRA Phase 1 tokens: solid accent #007A74 buttons/active/highlights,
+   highlight #3DDC97 for dark-theme accent text. No gradients, no glow.
+   Dark: bg #0B0F14 surface #141A20 raised #1B242C text #F3F6F8 muted #9AA7B2.
+   Light: balanced teal-tinted neutrals, same accent. */
 .admin-shell {
-  --bg: 248 250 252; --surface: 255 255 255; --raised: 241 245 249;
-  --ink: 15 23 42; --muted: 71 85 105; --faint: 100 116 139;
-  --line: 226 232 240; --accent: 37 99 235; --accent-ink: 255 255 255;
-  --accent-soft: 219 234 254; --danger: 185 28 28; --success: 21 128 61;
+  --bg: 247 250 249; --surface: 255 255 255; --raised: 233 242 240;
+  --ink: 16 32 29; --muted: 75 91 87; --faint: 102 122 117;
+  --line: 214 228 224; --accent: 0 122 116; --accent-ink: 255 255 255;
+  --accent-soft: 217 240 236; --danger: 185 28 28; --success: 21 128 61;
   color-scheme: light;
   background: rgb(var(--bg)); color: rgb(var(--ink));
 }
 .dark .public-shell {
-  --bg: 10 10 18; --surface: 20 20 33; --raised: 31 36 48;
-  --ink: 241 245 249; --muted: 203 213 225; --faint: 148 163 184;
-  --line: 35 41 56; --accent: 37 99 235; --accent-ink: 255 255 255;
-  --accent-soft: 23 37 84; --danger: 248 113 113; --success: 74 222 128;
+  --bg: 11 15 20; --surface: 20 26 32; --raised: 27 36 44;
+  --ink: 243 246 248; --muted: 154 167 178; --faint: 154 167 178;
+  --line: 38 50 58; --accent: 0 122 116; --accent-ink: 255 255 255;
+  --accent-soft: 10 46 44; --danger: 248 113 113; --success: 74 222 128;
   color-scheme: dark;
 }
 .dark .admin-shell {
-  --bg: 10 10 18; --surface: 20 20 33; --raised: 31 36 48;
-  --ink: 241 245 249; --muted: 203 213 225; --faint: 148 163 184;
-  --line: 35 41 56; --accent: 37 99 235; --accent-ink: 255 255 255;
-  --accent-soft: 23 37 84; --danger: 248 113 113; --success: 74 222 128;
+  --bg: 11 15 20; --surface: 20 26 32; --raised: 27 36 44;
+  --ink: 243 246 248; --muted: 154 167 178; --faint: 154 167 178;
+  --line: 38 50 58; --accent: 0 122 116; --accent-ink: 255 255 255;
+  --accent-soft: 10 46 44; --danger: 248 113 113; --success: 74 222 128;
   color-scheme: dark;
 }
-/* #2563EB as small text on the dark canvas is low contrast, so
-   accent-coloured text (not solid buttons/active items, which keep
-   white text on #2563EB) uses a lighter blue in dark theme. */
-.dark .text-accent { color: #93c5fd; }
-.dark .eyebrow { color: #93c5fd; }
+/* Accent-coloured small text uses highlight #3DDC97 in dark theme
+   for contrast; solid buttons keep white text on #007A74. */
+.dark .text-accent { color: #3DDC97; }
+.dark .eyebrow { color: #3DDC97; }
 .admin-shell .card { @apply rounded-xl border-line bg-surface shadow-card transition duration-200; }
 .admin-shell .card:hover { @apply -translate-y-px border-accent/40 shadow-raised; }
 .admin-shell .input { @apply border-line bg-bg shadow-inset; }
 .admin-shell .input:focus { @apply border-accent ring-4 ring-accent/15; box-shadow: none; }
-.admin-shell .btn-primary { @apply bg-[#2563EB] text-white shadow-none; }
+.admin-shell .btn-primary { @apply bg-[rgb(var(--accent))] text-white shadow-none; }
 .admin-shell .btn-primary:hover { @apply brightness-110; }
 .admin-shell table { font-family: var(--font-sans), system-ui, sans-serif; font-size: 0.875rem; }
 
@@ -111,16 +111,16 @@ html.theme-animating body {
 
 /* Forced light scope (template mode=light inside a dark page). */
 .light {
-  --bg: 248 250 252;          /* slate-50 enterprise canvas */
+  --bg: 247 250 249;          /* slate-50 enterprise canvas */
   --surface: 255 255 255;
   --raised: 255 255 255;
-  --ink: 15 23 42;            /* slate-900 */
-  --muted: 71 85 105;         /* slate-600 */
-  --faint: 100 116 139;       /* slate-500 */
-  --line: 226 232 240;        /* slate-200 */
-  --accent: 37 99 235;        /* #2563EB unified */
+  --ink: 16 32 29;            /* slate-900 */
+  --muted: 75 91 87;         /* slate-600 */
+  --faint: 102 122 117;       /* slate-500 */
+  --line: 214 228 224;        /* slate-200 */
+  --accent: 0 122 116;        /* #007A74 VEYRA accent */
   --accent-ink: 255 255 255;
-  --accent-soft: 219 234 254;
+  --accent-soft: 217 240 236;
   --danger: 185 28 28;
   --success: 21 101 52;
   color-scheme: light;

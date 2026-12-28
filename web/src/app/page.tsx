@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { PremiumCta, SiteFooter, SiteHeader } from "@/components/ui";
 
@@ -9,14 +10,14 @@ import { PremiumCta, SiteFooter, SiteHeader } from "@/components/ui";
  * Premium tab and only charges when a provider is configured.
  */
 export const metadata: Metadata = {
-  title: { absolute: "Shilp — Your developer portfolio, under your username" },
+  title: { absolute: `${brand.name} — Your developer portfolio, under your username` },
   description:
-    "Shilp turns your admin panel into a public developer portfolio at /u/your-username — projects, experience, writing, an auto-generated resume and an Ask-AI assistant.",
+    `${brand.name} turns your admin panel into a public developer portfolio at /u/your-username — projects, experience, writing, an auto-generated resume and an Ask-AI assistant.`,
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    siteName: "Shilp",
-    title: "Shilp — Your developer portfolio, under your username",
+    siteName: `${brand.name}`,
+    title: `${brand.name} — Your developer portfolio, under your username`,
     description:
       "Fill in your admin panel and publish your public portfolio page at /u/your-username.",
     url: "/",
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "Shilp — Your developer portfolio, under your username",
+    title: `${brand.name} — Your developer portfolio, under your username`,
     description:
       "Fill in your admin panel and publish your public portfolio page at /u/your-username.",
   },
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
 const landingJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "Shilp",
+  name: `${brand.name}`,
   description:
     "Multi-user developer portfolio platform: admin panel plus a public page at /u/{username}.",
   potentialAction: {
@@ -56,7 +57,7 @@ export default function LandingPage() {
       <SiteHeader />
       <main id="main-content" tabIndex={-1}>
         <section className="mx-auto flex w-full max-w-4xl animate-fade-up flex-col items-center px-5 pb-20 pt-20 text-center sm:pt-28">
-          <p className="eyebrow">Shilp</p>
+          <p className="eyebrow">{brand.name}</p>
           <h1 className="mt-5 font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
             Your developer portfolio, under your username.
           </h1>
@@ -104,7 +105,7 @@ export default function LandingPage() {
             </div>
           </div>
           <p className="mt-3 text-center text-sm text-muted">
-            Preview of a published Shilp page (illustration, not a screenshot).{" "}
+            Preview of a published {brand.name} page (illustration, not a screenshot).{" "}
             <Link href="/u/shilptest" className="font-medium text-accent hover:underline">
               Open the live example →
             </Link>
@@ -140,7 +141,7 @@ export default function LandingPage() {
               <li>Everything in Free</li>
               <li>Higher AI generation limits (1,000/month)</li>
               <li>Growth, Customers &amp; Tasks modules — Coming soon</li>
-              <li>Support Shilp development</li>
+              <li>Support {brand.name} development</li>
             </ul>
             <PremiumCta />
           </div>

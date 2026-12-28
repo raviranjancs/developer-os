@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -26,7 +27,7 @@ interface NavGroup { label: string; items: NavItem[] }
  * Phase 3 — ONE clear sidebar (replaces the Phase 14 Zoho icon rail +
  * admin sidebar + right action rail). Same routes/functions, grouped:
  * Portfolio modules, Connect, Coming soon (Growth/Customers/Tasks),
- * Account & settings (Premium/Account/Settings). Solid blue #2563EB
+ * Account & settings (Premium/Account/Settings). Solid blue #007A74
  * active item, no gradients/glow. Notifications, Ask AI, theme and
  * profile live in the topbar; mobile gets a drawer + bottom nav.
  */
@@ -118,14 +119,14 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={avatarUrl} alt="" width={32} height={32} decoding="async" className="h-8 w-8 shrink-0 rounded-full object-cover" />
   ) : (
-    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-xs font-bold text-white">{monogram}</span>);
+    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#007A74] text-xs font-bold text-white">{monogram}</span>);
 
   const sidebar = (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
         <Link href="/dashboard" className="flex items-center gap-3">
-          <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-sm font-bold text-white">S</span>
-          <span><span className="block text-sm font-semibold tracking-tight text-ink">Shilp</span>
+          <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#007A74] text-sm font-bold text-white">V</span>
+          <span><span className="block text-sm font-semibold tracking-tight text-ink">{brand.name}</span>
           <span className="block text-xs text-faint">Dashboard</span></span>
         </Link>
         <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"
@@ -143,7 +144,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                     aria-current={active ? "page" : undefined}
                     aria-label={item.soon ? `${item.label}, coming soon with Premium. View Premium plans` : undefined}
                     className={`flex w-full items-center justify-between rounded-lg px-3 py-2 font-medium transition-colors ${
-                      active ? "bg-[#2563EB] text-white"
+                      active ? "bg-[#007A74] text-white"
                       : item.soon ? "text-faint hover:bg-raised hover:text-ink"
                       : "text-muted hover:bg-raised hover:text-ink"}`}>
                     <span className="flex items-center gap-2.5"><item.icon size={17} aria-hidden /><span>{item.label}</span></span>
@@ -183,7 +184,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2 text-sm text-muted">
             <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"
               className="mr-1 rounded-lg border border-line bg-raised p-2 text-ink lg:hidden"><Menu size={16} aria-hidden /></button>
-            <span className="hidden sm:inline">Shilp</span>
+            <span className="hidden sm:inline">{brand.name}</span>
             <ChevronRight size={12} aria-hidden className="hidden text-faint sm:inline" />
             <span className="font-medium text-ink">{breadcrumbFor(activeHref, pathname)}</span>
           </div>
@@ -192,7 +193,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             <LazyAskAiRail username={user.username} ownerName={user.username} rail />
             <ThemeToggle />
             <Link href={`/u/${user.username}`} title="Open public page"
-              className="hidden items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 font-semibold text-white hover:bg-[#1D4ED8] sm:inline-flex">
+              className="hidden items-center gap-1.5 rounded-lg bg-[#007A74] px-3 py-2 font-semibold text-white hover:bg-[#005F59] sm:inline-flex">
               <Globe size={14} aria-hidden /> /u/{user.username}</Link>
             <Link href="/dashboard/account" aria-label={`Account, @${user.username}`} className="rounded-full">{avatar}</Link>
           </div>
@@ -202,7 +203,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-line bg-surface lg:hidden">
         {mobileNav.map((item) => { const active = pathname === item.href; return (
           <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
-            className={`flex flex-1 flex-col items-center gap-0.5 py-2 ${active ? "text-[#2563EB]" : "text-muted"}`}>
+            className={`flex flex-1 flex-col items-center gap-0.5 py-2 ${active ? "text-[#007A74]" : "text-muted"}`}>
             <item.icon size={20} aria-hidden /><span className="text-[10px] font-semibold leading-none">{item.label}</span></Link>); })}
         <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Open full menu"
           className="flex flex-1 flex-col items-center gap-0.5 py-2 text-muted">

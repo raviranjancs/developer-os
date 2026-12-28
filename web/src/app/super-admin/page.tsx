@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -116,7 +117,7 @@ export default function SuperAdminPage() {
           Platform overview
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-          Live totals for the whole Shilp platform, as reported by the server.
+          Live totals for the whole {brand.name} platform, as reported by the server.
         </p>
 
         <div className="mt-8">

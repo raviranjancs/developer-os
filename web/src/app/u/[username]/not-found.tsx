@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { brand } from "@/lib/brand";
 import { ArrowRight } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/ui";
 
@@ -17,7 +18,7 @@ export default function ShowcaseNotFound() {
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <Link href="/" className="btn-primary px-6 py-3">
-            Explore Shilp <ArrowRight size={16} aria-hidden />
+            Explore {brand.name} <ArrowRight size={16} aria-hidden />
           </Link>
           <Link href="/signup" className="btn-ghost px-6 py-3">
             Claim your username

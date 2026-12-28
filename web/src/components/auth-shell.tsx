@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { brand } from "@/lib/brand";
 import type { ReactNode } from "react";
 import { Logo } from "./ui";
 import { ThemeToggle } from "./theme";
@@ -32,7 +33,7 @@ export function AuthShell({
         <p className="mt-8 text-sm text-muted">{footer}</p>
       </div>
       <p className="font-mono text-[11px] uppercase tracking-wider text-faint">
-        <Link href="/" className="hover:text-ink">← Back to Shilp</Link>
+        <Link href="/" className="hover:text-ink">← Back to {brand.name}</Link>
       </p>
     </main>
   );

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { brand } from "@/lib/brand";
 import { businessApi } from "@/lib/api";
 import { Alert, Field } from "@/components/ui";
 
@@ -32,7 +33,7 @@ export function EnquiryForm({ slug, businessName }: { slug: string; businessName
           onChange={(e) => set("message", e.target.value)} /></Field>
       <p className="text-xs leading-relaxed text-muted">
         Privacy: only the details you enter here (name, email, phone, subject and message)
-        are stored and shown to {businessName} in their Shilp inbox. Your IP address is
+        are stored and shown to {businessName} in their {brand.name} inbox. Your IP address is
         used only to limit spam and is not stored with your enquiry.
       </p>
       <button type="submit" disabled={busy} className="btn-primary px-6 py-3 text-sm disabled:opacity-50">
