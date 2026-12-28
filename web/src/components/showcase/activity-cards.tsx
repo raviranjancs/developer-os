@@ -2,7 +2,7 @@ import { Code2, Github, Trophy } from "lucide-react";
 import type { PublicActivity } from "@/lib/activity";
 
 /** Phase 23 stat cards + heatmap + recent feed. Absent provider = hidden. */
-function num(v?: number): string {
+function num(v?: number | null): string {
   return typeof v === "number" && Number.isFinite(v) ? v.toLocaleString("en-IN") : "—";
 }
 function safe(url?: string): string | null {

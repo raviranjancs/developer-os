@@ -154,7 +154,8 @@ public class IntegrationStatsService {
         }
         String username = account.getAccountIdentifier();
         synchronized (lockFor(ownerId, provider)) {
-            Optional<JsonNode> fetched = fetch(provider, username);
+            StatsFetcher.FetchOutcome outcome = fetchDetailed(provider, username);
+            Optional<JsonNode> fetched = outcome.payload();
             if (fetched.isPresent()) {
                 Instant now = Instant.now(clock);
                 IntegrationStatsCache row = upsert(ownerId, provider, username,
@@ -162,25 +163,32 @@ public class IntegrationStatsService {
                 account.setLastSyncAt(now);
                 account.setHealthStatus(ProviderHealth.HEALTHY);
                 accountRepository.save(account);
+                String message = provider.name() + " stats synced."
+                        + (outcome.detail() != null ? " " + outcome.detail() : "");
                 return new IntegrationSyncResponse(true, provider.name(), username,
-                        false, row.getFetchedAt(),
-                        provider.name() + " stats synced.",
+                        false, row.getFetchedAt(), message,
                         annotate(fetched.get(), row.getFetchedAt(), false));
             }
+            // Phase 25: surface the specific cause to the owner (rate
+            // limit / rejected token / unknown user / timeout) instead
+            // of a generic "try again" that hides a fixable problem.
+            String detail = outcome.detail() != null ? outcome.detail()
+                    : "Could not fetch " + provider.name() + " stats for '"
+                            + username + "'. Check the username is correct and public.";
+            log.warn("[stats] sync failed provider={} username={} detail={}",
+                    provider, username, detail);
+            account.setHealthStatus(ProviderHealth.DEGRADED);
+            accountRepository.save(account);
             Optional<IntegrationStatsCache> cached = matchingCache(ownerId, account);
             if (cached.isPresent()) {
                 IntegrationStatsCache row = cached.get();
                 return new IntegrationSyncResponse(false, provider.name(), username,
                         true, row.getFetchedAt(),
-                        "Could not refresh " + provider.name()
-                                + " stats right now; showing last synced data.",
+                        detail + " Showing last synced data.",
                         annotate(parsePayload(row), row.getFetchedAt(), true));
             }
             return new IntegrationSyncResponse(false, provider.name(), username,
-                    false, null,
-                    "Could not fetch " + provider.name() + " stats for '"
-                            + username + "'. Check the username is correct and public.",
-                    null);
+                    false, null, detail, null);
         }
     }
 
@@ -240,13 +248,22 @@ public class IntegrationStatsService {
     }
 
     private Optional<JsonNode> fetch(ProviderType provider, String username) {
+        return fetchDetailed(provider, username).payload();
+    }
+
+    private StatsFetcher.FetchOutcome fetchDetailed(ProviderType provider, String username) {
         StatsFetcher fetcher = fetchers.get(provider);
-        if (fetcher == null) return Optional.empty();
+        if (fetcher == null) {
+            return StatsFetcher.FetchOutcome.failed(
+                    "No stats fetcher is available for " + provider.name() + ".");
+        }
         try {
-            return fetcher.fetch(username.trim());
+            return fetcher.fetchDetailed(username.trim());
         } catch (Exception e) {
             log.warn("[stats] {} fetch failed: {}", provider, e.getClass().getSimpleName());
-            return Optional.empty();
+            return StatsFetcher.FetchOutcome.failed(
+                    provider.name() + " fetch failed unexpectedly ("
+                            + e.getClass().getSimpleName() + ").");
         }
     }
 

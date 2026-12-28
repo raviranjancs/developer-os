@@ -436,7 +436,8 @@ export function OneaiosDeveloperTemplate({
                 <ul className="mt-4 flex flex-wrap gap-2" aria-label="Connected platforms">
                   {(data.integrations ?? []).map((integration) => {
                     const url = safeUrl(integration.profileUrl);
-                    const label = `${integration.provider} · ${integration.accountIdentifier}`;
+                    const providerName = { GITHUB: "GitHub", LEETCODE: "LeetCode", GFG: "GeeksforGeeks" }[integration.provider.toUpperCase()] ?? integration.provider;
+                    const label = `${providerName} · ${integration.accountIdentifier}`;
                     return (
                       <li key={`${integration.provider}-${integration.accountIdentifier}`}>
                         {url ? (

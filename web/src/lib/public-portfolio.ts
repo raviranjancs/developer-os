@@ -62,6 +62,14 @@ export async function fetchPublicPortfolio(
     achievements: data.achievements ?? [],
     certifications: data.certifications ?? [],
     socialLinks: data.socialLinks ?? [],
+    // Connected profiles render from the snapshot even before any
+    // stats sync; default them like every other collection.
+    integrations: data.integrations ?? [],
+    articles: data.articles ?? [],
+    labExperiments: data.labExperiments ?? [],
+    research: data.research ?? [],
+    dsaProblems: data.dsaProblems ?? [],
+    stories: data.stories ?? [],
   };
 }
 
