@@ -167,6 +167,9 @@ export function TechnicalEngineerTemplate({
                     src={safeUrl(project.featuredImageUrl) ?? undefined}
                     alt={`Featured image for ${project.title}`}
                     loading="lazy"
+                  decoding="async"
+                  width={1280}
+                  height={720}
                     className="aspect-video w-full border-b border-line object-cover"
                   />
                 )}

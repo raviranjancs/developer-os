@@ -7,8 +7,11 @@ import com.raviranjan.os.domain.enums.ProjectStatus;
 import com.raviranjan.os.dto.me.MeProfileDto;
 import com.raviranjan.os.dto.me.MeProjectDto;
 import com.raviranjan.os.exception.BadRequestException;
+import com.raviranjan.os.exception.RateLimitExceededException;
 import com.raviranjan.os.exception.ResourceNotFoundException;
+import com.raviranjan.os.domain.entity.UserAvatar;
 import com.raviranjan.os.repository.ProfileRepository;
+import com.raviranjan.os.repository.UserAvatarRepository;
 import com.raviranjan.os.repository.ProjectRepository;
 import com.raviranjan.os.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -35,15 +38,29 @@ public class MeService {
     private final ProjectRepository projectRepository;
     /** Phase 13 audit; null in unit tests using the legacy constructor. */
     private final OwnerNotificationService ownerNotificationService;
+    /** Phase 20 avatar bytes table; null in legacy unit tests. */
+    private final UserAvatarRepository userAvatarRepository;
+    private final AvatarUrlResolver avatarUrlResolver;
 
     @org.springframework.beans.factory.annotation.Autowired
     public MeService(UserRepository userRepository, ProfileRepository profileRepository,
                      ProjectRepository projectRepository,
-                     OwnerNotificationService ownerNotificationService) {
+                     OwnerNotificationService ownerNotificationService,
+                     UserAvatarRepository userAvatarRepository,
+                     AvatarUrlResolver avatarUrlResolver) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.projectRepository = projectRepository;
         this.ownerNotificationService = ownerNotificationService;
+        this.userAvatarRepository = userAvatarRepository;
+        this.avatarUrlResolver = avatarUrlResolver;
+    }
+
+    public MeService(UserRepository userRepository, ProfileRepository profileRepository,
+                     ProjectRepository projectRepository,
+                     OwnerNotificationService ownerNotificationService) {
+        this(userRepository, profileRepository, projectRepository,
+                ownerNotificationService, null, null);
     }
 
     /** Legacy constructor (pre-Phase-13 unit tests): no audit entries. */
@@ -61,13 +78,13 @@ public class MeService {
         if (dto.getFullName() != null && !dto.getFullName().isBlank()) profile.setFullName(dto.getFullName().trim());
         if (dto.getHeadline() != null) profile.setHeadline(dto.getHeadline().trim());
         if (dto.getBio() != null) profile.setBio(dto.getBio());
-        if (dto.getAvatarUrl() != null) profile.setAvatarUrl(validateAvatarUrl(dto.getAvatarUrl()));
+        if (dto.getAvatarUrl() != null) applyAvatarUrlInput(ownerId, profile, dto.getAvatarUrl());
         if (dto.getLocation() != null) profile.setLocation(blankToNull(dto.getLocation()));
         if (dto.getEmail() != null) profile.setEmail(blankToNull(dto.getEmail()));
         if (dto.getEmailPublic() != null) profile.setEmailPublic(dto.getEmailPublic());
         if (dto.getAvailableForHire() != null) profile.setAvailableForHire(dto.getAvailableForHire());
         if (dto.getCurrentFocus() != null) profile.setCurrentFocus(blankToNull(dto.getCurrentFocus()));
-        if (dto.getResumeUrl() != null) profile.setResumeUrl(blankToNull(dto.getResumeUrl()));
+        if (dto.getResumeUrl() != null) profile.setResumeUrl(validateHttpUrl(dto.getResumeUrl(), "resumeUrl"));
         Profile saved = profileRepository.save(profile);
         if (ownerNotificationService != null) {
             ownerNotificationService.audit(ownerId,
@@ -83,7 +100,7 @@ public class MeService {
      * Anything else points the client at the upload endpoint instead of
      * silently truncating.
      */
-    static String validateAvatarUrl(String raw) {
+    public static String validateAvatarUrl(String raw) {
         if (raw == null || raw.isBlank()) return null;
         String value = raw.trim();
         if (value.startsWith("data:")) {
@@ -102,33 +119,148 @@ public class MeService {
             throw new BadRequestException("avatarUrl must be at most 500 characters. "
                     + "Use POST /api/v1/me/profile/avatar to upload an image.");
         }
+        if (!value.matches("https?://[^\\s]+")) {
+            // Blocks javascript:/data:text/html and other XSS-y schemes.
+            throw new BadRequestException(
+                    "avatarUrl must be an http(s) URL or an uploaded image.");
+        }
         return value;
     }
 
     /**
-     * POST /api/v1/me/profile/avatar: store the uploaded image as a
-     * data URL on the profile. Declared content type must match the
-     * magic bytes; jpeg/png/webp only, max {@link #MAX_AVATAR_BYTES}.
+     * PUT-profile avatarUrl semantics (Phase 20):
+     * - our own avatar endpoint URL echoed back by the web form: no-op
+     * - blank: clears the external URL only (uploaded picture stays)
+     * - data URL: decoded into the user_avatars table (no V18 needed)
+     * - external http(s) URL: stored on the profile, uploaded row removed
+     *   so the explicit URL is what shows
      */
+    private void applyAvatarUrlInput(UUID ownerId, Profile profile, String raw) {
+        if (AvatarUrlResolver.isOwnAvatarEndpointUrl(raw != null ? raw.trim() : null)) {
+            return;
+        }
+        String validated = validateAvatarUrl(raw);
+        if (validated == null) {
+            profile.setAvatarUrl(null);
+            return;
+        }
+        if (validated.startsWith("data:")) {
+            var image = AvatarService.decodeDataUrl(validated, null);
+            if (image == null) {
+                throw new BadRequestException("Avatar data URL must be a JPEG, PNG or WebP "
+                        + "image up to 2MB. Use POST /api/v1/me/profile/avatar to upload.");
+            }
+            storeAvatarBytes(ownerId, image.bytes(), image.contentType());
+            if (userAvatarRepository != null) profile.setAvatarUrl(null);
+            return;
+        }
+        profile.setAvatarUrl(validated);
+        if (userAvatarRepository != null) {
+            userAvatarRepository.deleteByOwnerId(ownerId);
+        }
+    }
+
+    private void storeAvatarBytes(UUID ownerId, byte[] bytes, String mime) {
+        if (userAvatarRepository == null) {
+            // Legacy unit-test path only; production always has the table.
+            Profile profile = profileOrCreate(ownerId);
+            profile.setAvatarUrl("data:" + mime + ";base64,"
+                    + java.util.Base64.getEncoder().encodeToString(bytes));
+            profileRepository.save(profile);
+            return;
+        }
+        UserAvatar row = userAvatarRepository.findByOwnerId(ownerId)
+                .orElseGet(UserAvatar::new);
+        row.setOwnerId(ownerId);
+        row.setContentType(mime);
+        row.setImageData(bytes);
+        userAvatarRepository.save(row);
+    }
+
+    /**
+     * POST /api/v1/me/profile/avatar: store the uploaded image bytes in
+     * user_avatars (created by ddl-auto; no manual migration). Declared
+     * content type must match the magic bytes; jpeg/png/webp, max 2MB.
+     */
+    private final java.util.Map<UUID, java.util.Deque<Instant>> avatarUploadBuckets =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     public MeProfileDto uploadAvatar(UUID ownerId, byte[] bytes, String contentType) {
+        checkAvatarUploadRateLimit(ownerId);
         String mime = validateAvatarImage(bytes, contentType);
         Profile profile = profileOrCreate(ownerId);
-        profile.setAvatarUrl("data:" + mime + ";base64,"
-                + java.util.Base64.getEncoder().encodeToString(bytes));
-        Profile saved = profileRepository.save(profile);
+        storeAvatarBytes(ownerId, bytes, mime);
+        if (userAvatarRepository != null) {
+            // Uploaded picture wins; drop any legacy data/external URL.
+            profile.setAvatarUrl(null);
+            profileRepository.save(profile);
+        }
         if (ownerNotificationService != null) {
             ownerNotificationService.audit(ownerId,
                     userRepository.findById(ownerId).map(User::getUsername).orElse("user"),
-                    "UPDATE", "ProfileAvatar", saved.getId().toString());
+                    "UPDATE", "ProfileAvatar", profile.getId().toString());
         }
-        return toDto(saved, ownerId);
+        return toDto(profile, ownerId);
     }
 
-    /** DELETE /api/v1/me/profile/avatar: clear the avatar. */
+    /** DELETE /api/v1/me/profile/avatar: remove uploaded + legacy avatar. */
     public MeProfileDto deleteAvatar(UUID ownerId) {
         Profile profile = profileOrCreate(ownerId);
+        if (userAvatarRepository != null) {
+            userAvatarRepository.deleteByOwnerId(ownerId);
+        }
         profile.setAvatarUrl(null);
         return toDto(profileRepository.save(profile), ownerId);
+    }
+
+    /**
+     * avatarUrl for DTOs: uploaded row -> absolute API URL when
+     * SHILP_API_PUBLIC_BASE_URL is configured, else a data URL from the
+     * stored bytes; no row -> legacy profile value as-is.
+     */
+    String resolveAvatarUrl(Profile profile, UUID ownerId, String username) {
+        if (userAvatarRepository != null) {
+            var row = userAvatarRepository.findByOwnerId(ownerId);
+            if (row.isPresent()) {
+                if (avatarUrlResolver != null) {
+                    String url = avatarUrlResolver.publicAvatarUrl(
+                            username, row.get().getUpdatedAt());
+                    if (url != null) return url;
+                }
+                return "data:" + row.get().getContentType() + ";base64,"
+                        + java.util.Base64.getEncoder()
+                                .encodeToString(row.get().getImageData());
+            }
+        }
+        return profile.getAvatarUrl();
+    }
+
+    private void checkAvatarUploadRateLimit(UUID ownerId) {
+        Instant cutoff = Instant.now().minus(java.time.Duration.ofMinutes(1));
+        var bucket = avatarUploadBuckets.computeIfAbsent(ownerId,
+                k -> new java.util.ArrayDeque<>());
+        synchronized (bucket) {
+            while (!bucket.isEmpty() && bucket.peekFirst().isBefore(cutoff)) {
+                bucket.pollFirst();
+            }
+            if (bucket.size() >= 20) {
+                throw new RateLimitExceededException(
+                        "Too many avatar uploads. Please wait a minute and try again.", 60);
+            }
+            bucket.addLast(Instant.now());
+        }
+    }
+
+    /** http(s) or site-relative URL only; blocks javascript:/data: XSS hrefs. */
+    static String validateHttpUrl(String raw, String field) {
+        if (raw == null || raw.isBlank()) return null;
+        String value = raw.trim();
+        if (value.length() > 500
+                || !(value.matches("https?://[^\\s]+")
+                        || (value.startsWith("/") && !value.startsWith("//")))) {
+            throw new BadRequestException(field + " must be an http(s) URL");
+        }
+        return value;
     }
 
     /** Returns the verified mime type or throws BadRequest. */
@@ -206,9 +338,9 @@ public class MeService {
         project.setShortSummary(dto.getShortSummary() != null ? dto.getShortSummary() : "");
         project.setFullDescription(dto.getFullDescription() != null ? dto.getFullDescription() : "");
         if (dto.getCategory() != null && !dto.getCategory().isBlank()) project.setCategory(dto.getCategory().trim());
-        project.setFeaturedImageUrl(blankToNull(dto.getFeaturedImageUrl()));
-        project.setLiveDemoUrl(blankToNull(dto.getLiveDemoUrl()));
-        project.setGithubRepoUrl(blankToNull(dto.getGithubRepoUrl()));
+        project.setFeaturedImageUrl(validateHttpUrl(dto.getFeaturedImageUrl(), "featuredImageUrl"));
+        project.setLiveDemoUrl(validateHttpUrl(dto.getLiveDemoUrl(), "liveDemoUrl"));
+        project.setGithubRepoUrl(validateHttpUrl(dto.getGithubRepoUrl(), "githubRepoUrl"));
         // Phase 2: user projects are drafts. Publishing is Phase 4, so a
         // client-supplied status can never put user content on the public site.
         project.setStatus(ProjectStatus.DRAFT);
@@ -223,9 +355,9 @@ public class MeService {
         if (dto.getShortSummary() != null) project.setShortSummary(dto.getShortSummary());
         if (dto.getFullDescription() != null) project.setFullDescription(dto.getFullDescription());
         if (dto.getCategory() != null && !dto.getCategory().isBlank()) project.setCategory(dto.getCategory().trim());
-        if (dto.getFeaturedImageUrl() != null) project.setFeaturedImageUrl(blankToNull(dto.getFeaturedImageUrl()));
-        if (dto.getLiveDemoUrl() != null) project.setLiveDemoUrl(blankToNull(dto.getLiveDemoUrl()));
-        if (dto.getGithubRepoUrl() != null) project.setGithubRepoUrl(blankToNull(dto.getGithubRepoUrl()));
+        if (dto.getFeaturedImageUrl() != null) project.setFeaturedImageUrl(validateHttpUrl(dto.getFeaturedImageUrl(), "featuredImageUrl"));
+        if (dto.getLiveDemoUrl() != null) project.setLiveDemoUrl(validateHttpUrl(dto.getLiveDemoUrl(), "liveDemoUrl"));
+        if (dto.getGithubRepoUrl() != null) project.setGithubRepoUrl(validateHttpUrl(dto.getGithubRepoUrl(), "githubRepoUrl"));
         if (dto.getFeatured() != null) project.setFeatured(dto.getFeatured());
         if (dto.getDisplayOrder() != null) project.setDisplayOrder(dto.getDisplayOrder());
         return toDto(projectRepository.save(project));
@@ -259,11 +391,12 @@ public class MeService {
     private MeProfileDto toDto(Profile profile, UUID ownerId) {
         MeProfileDto dto = new MeProfileDto();
         dto.setId(profile.getId());
-        dto.setUsername(userRepository.findById(ownerId).map(User::getUsername).orElse(null));
+        String username = userRepository.findById(ownerId).map(User::getUsername).orElse(null);
+        dto.setUsername(username);
         dto.setFullName(profile.getFullName());
         dto.setHeadline(profile.getHeadline());
         dto.setBio(profile.getBio());
-        dto.setAvatarUrl(profile.getAvatarUrl());
+        dto.setAvatarUrl(resolveAvatarUrl(profile, ownerId, username));
         dto.setLocation(profile.getLocation());
         dto.setEmail(profile.getEmail());
         dto.setEmailPublic(profile.isEmailPublic());

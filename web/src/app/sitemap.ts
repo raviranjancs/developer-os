@@ -28,9 +28,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Phase 12: one public page per user; dedupe any slug entries the
   // backend still reports for dormant additional portfolios.
+  // Phase 20: drop malformed usernames (whitespace/slashes would mint
+  // broken URLs) and invalid dates; dedupe case-insensitively.
+  // fetchSitemapUsernames already degrades to [] on backend failure,
+  // so this route never 500s because the API is down.
   const byUsername = new Map<string, (typeof usernames)[number]>();
   for (const entry of usernames) {
-    if (!byUsername.has(entry.username)) byUsername.set(entry.username, entry);
+    const username = entry.username.trim();
+    if (!username || /[\s/?#]/.test(username)) continue;
+    const updatedAt =
+      entry.updatedAt && !Number.isNaN(Date.parse(entry.updatedAt))
+        ? entry.updatedAt
+        : null;
+    const key = username.toLowerCase();
+    if (!byUsername.has(key)) byUsername.set(key, { ...entry, username, updatedAt });
   }
   const showcaseRoutes: MetadataRoute.Sitemap = [...byUsername.values()].flatMap(
     (entry) => [

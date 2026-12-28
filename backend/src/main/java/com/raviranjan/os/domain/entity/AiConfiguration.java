@@ -29,11 +29,19 @@ public class AiConfiguration extends BaseEntity {
     @Column(name = "max_tokens", nullable = false)
     private int maxTokens = 1024;
 
-    @Column(name = "api_key", length = 255)
+    @Column(name = "api_key", length = 1024)
     private String apiKey;
 
     @Column(name = "enabled_sources", columnDefinition = "TEXT")
     private String enabledSources;
+
+    /** Phase 20 BYOK provider selection: GEMINI/OPENAI/ANTHROPIC/OPENROUTER/CUSTOM. */
+    @Column(name = "provider", length = 30)
+    private String provider;
+
+    /** Phase 20 CUSTOM provider base URL (https, SSRF-checked). */
+    @Column(name = "base_url", length = 500)
+    private String baseUrl;
 
     public java.util.UUID getOwnerId() { return ownerId; }
     public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
@@ -49,6 +57,10 @@ public class AiConfiguration extends BaseEntity {
     public void setMaxTokens(int maxTokens) { this.maxTokens = maxTokens; }
     public String getApiKey() { return apiKey; }
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+    public String getProvider() { return provider; }
+    public void setProvider(String provider) { this.provider = provider; }
+    public String getBaseUrl() { return baseUrl; }
+    public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
     public String getEnabledSources() { return enabledSources; }
     public void setEnabledSources(String enabledSources) { this.enabledSources = enabledSources; }
 }

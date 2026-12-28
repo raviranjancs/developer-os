@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ImageUp, Trash2 } from "lucide-react";
 import { compact, meApi, type Profile } from "@/lib/api";
+import { formatBytes, prepareAvatarFile } from "@/lib/image-resize";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
 import { CrudSection } from "@/components/crud";
 import { PublishControls } from "@/components/publish-controls";
@@ -30,6 +31,9 @@ function ProfileForm() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarPreparing, setAvatarPreparing] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarInfo, setAvatarInfo] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -63,13 +67,56 @@ function ProfileForm() {
         [key]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value,
       }));
 
-  function onPickAvatar(file: File | null) {
-    setAvatarFile(file);
+  function clearAvatarPick() {
+    setAvatarFile(null);
+    setAvatarInfo(null);
     setAvatarPreview((prev) => {
       if (prev) URL.revokeObjectURL(prev);
-      return file ? URL.createObjectURL(file) : null;
+      return null;
     });
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
+
+  // Phase 20: validate, then resize/compress to max 512px WebP/JPEG
+  // on the client (strips EXIF too) before the existing multipart
+  // upload. The preview shows exactly the file that will be sent.
+  async function onPickAvatar(file: File | null) {
+    setAvatarError(null);
+    if (!file) {
+      clearAvatarPick();
+      return;
+    }
+    setAvatarPreparing(true);
+    try {
+      const prepared = await prepareAvatarFile(file);
+      setAvatarFile(prepared.file);
+      setAvatarPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(prepared.file);
+      });
+      setAvatarInfo(
+        prepared.resized
+          ? `Ready: ${prepared.width}×${prepared.height}px, ${formatBytes(prepared.file.size)} (shrunk from ${formatBytes(file.size)}).`
+          : `Ready: ${formatBytes(prepared.file.size)}.`,
+      );
+    } catch (err) {
+      clearAvatarPick();
+      setAvatarError(
+        err instanceof Error ? err.message : "That image could not be read — pick a JPG, PNG or WebP.",
+      );
+    } finally {
+      setAvatarPreparing(false);
+    }
+  }
+
+  useEffect(
+    () => () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    },
+    // Revoke only on unmount; replacement revokes in onPickAvatar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   async function uploadAvatar() {
     if (!avatarFile) return;
@@ -79,8 +126,7 @@ function ProfileForm() {
     try {
       const profile = await meApi.uploadAvatar(avatarFile);
       setForm((f) => ({ ...f, avatarUrl: profile.avatarUrl ?? f.avatarUrl }));
-      onPickAvatar(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      clearAvatarPick();
       setNotice("Profile picture uploaded. Re-publish to show it on your public page.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not upload your profile picture.");
@@ -96,8 +142,7 @@ function ProfileForm() {
     try {
       const profile = await meApi.deleteAvatar();
       setForm((f) => ({ ...f, avatarUrl: profile?.avatarUrl ?? "" }));
-      onPickAvatar(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      clearAvatarPick();
       setNotice("Profile picture removed.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not remove your profile picture.");
@@ -177,7 +222,8 @@ function ProfileForm() {
                 alt="Your profile picture"
                 width={72}
                 height={72}
-                className="h-[72px] w-[72px] rounded-full border border-line object-cover"
+                decoding="async"
+                className="h-[72px] w-[72px] shrink-0 rounded-full border border-line object-cover"
               />
             ) : (
               <div
@@ -187,25 +233,26 @@ function ProfileForm() {
                 {(form.fullName.trim()[0] ?? "?").toUpperCase()}
               </div>
             )}
-            <div className="min-w-56 flex-1 space-y-2.5">
+            <div className="min-w-0 flex-1 basis-56 space-y-2.5">
               <input
                 ref={fileInputRef}
                 id="avatarFile"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 aria-label="Choose a profile picture to upload"
-                onChange={(e) => onPickAvatar(e.target.files?.[0] ?? null)}
-                className="block w-full text-sm text-muted file:mr-3 file:rounded file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink"
+                onChange={(e) => void onPickAvatar(e.target.files?.[0] ?? null)}
+                aria-describedby="avatarFile-hint"
+                className="block w-full min-w-0 text-sm text-muted file:mr-3 file:rounded file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink"
               />
               <div className="flex flex-wrap gap-2.5">
                 <button
                   type="button"
                   onClick={() => void uploadAvatar()}
-                  disabled={!avatarFile || avatarBusy}
+                  disabled={!avatarFile || avatarBusy || avatarPreparing}
                   className="btn-ghost px-3.5 py-2 disabled:opacity-50"
                 >
                   <ImageUp size={15} aria-hidden />
-                  {avatarBusy ? "Uploading…" : "Upload picture"}
+                  {avatarPreparing ? "Preparing image…" : avatarBusy ? "Uploading…" : "Upload picture"}
                 </button>
                 {form.avatarUrl && (
                   <button
@@ -218,10 +265,21 @@ function ProfileForm() {
                   </button>
                 )}
               </div>
-              <p className="text-xs leading-relaxed text-faint">
-                Upload an image, or paste an Avatar URL below instead. The
-                picture shows in the dashboard and, after publishing, on your
-                public page.
+              {avatarError && (
+                <p role="alert" className="break-words text-xs font-medium leading-relaxed text-danger">
+                  {avatarError}
+                </p>
+              )}
+              {avatarInfo && !avatarError && (
+                <p role="status" className="break-words text-xs leading-relaxed text-success">
+                  {avatarInfo}
+                </p>
+              )}
+              <p id="avatarFile-hint" className="text-xs leading-relaxed text-faint">
+                JPG, PNG or WebP, up to 10 MB. It is resized to at most
+                512px and compressed in your browser before upload, or
+                paste an Avatar URL below instead. The picture shows in
+                the dashboard and, after publishing, on your public page.
               </p>
             </div>
           </div>

@@ -105,7 +105,7 @@ export function Alert({ kind, children }: { kind: "error" | "success"; children:
       }`}
     >
       <Icon size={16} className="mt-0.5 shrink-0" aria-hidden />
-      <span>{children}</span>
+      <span className="min-w-0 break-words [overflow-wrap:anywhere]">{children}</span>
     </div>
   );
 }
@@ -135,7 +135,7 @@ export function Field({
         })
       : children;
   return (
-    <div>
+    <div className="min-w-0">
       <label className="label" htmlFor={htmlFor}>{label}</label>
       {control}
       {hint && (
@@ -159,10 +159,10 @@ export function PageHeading({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div className="flex min-w-0 flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="mt-2 break-words font-serif text-3xl font-semibold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-4xl">{title}</h1>
         {description && <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{description}</p>}
       </div>
       {action}

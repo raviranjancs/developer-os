@@ -7,8 +7,7 @@ import {
   truncate,
 } from "@/lib/public-portfolio";
 import type { PublicPortfolio } from "@/lib/api";
-import { AskAi } from "./ask-ai";
-import { RecruiterMode } from "./recruiter-mode";
+import { LazyAskAi, LazyRecruiterMode } from "./lazy-public-widgets";
 import { Briefcase } from "lucide-react";
 import { ThemeToggle } from "@/components/theme";
 
@@ -34,7 +33,7 @@ function description(data: PublicPortfolio): string {
 }
 
 function canonicalPath(data: PublicPortfolio): string {
-  return `/u/${data.username}`;
+  return `/u/${encodeURIComponent(data.username)}`;
 }
 
 export async function generatePublicMetadata(
@@ -69,18 +68,28 @@ export async function generatePublicMetadata(
       ? data.profile.avatarUrl
       : undefined;
 
+  const keywords = data.skills
+    .map((skill) => skill.name?.trim())
+    .filter((skill): skill is string => Boolean(skill))
+    .slice(0, 12);
   return {
     // Absolute: the root layout's "%s · Shilp" template must not append a
     // second "| Shilp" to the title format above.
     title: { absolute: title },
     description: desc,
+    ...(keywords.length > 0 ? { keywords } : {}),
+    authors: [{ name, url: canonical }],
+    creator: name,
     alternates: { canonical },
+    robots: { index: true, follow: true },
     openGraph: {
       type: "profile",
       title,
       description: desc,
       url: canonical,
       siteName: "Shilp",
+      locale: "en_US",
+      username: data.username,
       ...(avatar ? { images: [{ url: avatar, alt: `Portrait of ${name}` }] } : {}),
     },
     twitter: {
@@ -112,6 +121,9 @@ function personJsonLd(data: PublicPortfolio) {
     ...(profile.location
       ? { address: { "@type": "PostalAddress", addressLocality: profile.location } }
       : {}),
+    ...(data.skills.length > 0
+      ? { knowsAbout: data.skills.map((s) => s.name).filter(Boolean).slice(0, 20) }
+      : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
   };
 }
@@ -142,14 +154,14 @@ export async function PublicPortfolioPage({
       {/* Legacy public-panel sticky nav */}
       <header className="sticky top-0 z-40 border-b border-line bg-bg/85 shadow-card backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <a href="#overview" className="flex items-center gap-2.5" aria-label={`${name} home`}>
+          <a href="#overview" className="flex min-w-0 items-center gap-2.5" aria-label={`${name} home`}>
             <span
               aria-hidden
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white"
             >
               {initial}
             </span>
-            <span className="hidden text-sm font-semibold tracking-tight text-ink min-[420px]:inline">
+            <span className="hidden max-w-40 truncate text-sm font-semibold tracking-tight text-ink min-[420px]:inline sm:max-w-56">
               {name}
             </span>
           </a>
@@ -160,7 +172,7 @@ export async function PublicPortfolioPage({
               </a>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <a
               href="#recruiter"
               className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-sm font-semibold text-ink transition hover:border-success/40 hover:text-success sm:px-4"
@@ -171,13 +183,13 @@ export async function PublicPortfolioPage({
               <span className="hidden min-[640px]:inline">Recruiter</span>
             </a>
             <a
-              href={`/u/${data.username}/resume`}
+              href={`/u/${encodeURIComponent(data.username)}/resume`}
               className="hidden rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition hover:border-accent/50 hover:text-accent min-[420px]:inline-block"
             >
               Resume
             </a>
             <ThemeToggle />
-            <AskAi username={data.username} ownerName={name} />
+            <LazyAskAi username={data.username} ownerName={name} />
             <a
               href="#contact"
               className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-bg shadow-sm transition hover:-translate-y-px hover:opacity-90"
@@ -194,13 +206,13 @@ export async function PublicPortfolioPage({
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
               </span>
-              <span className="font-medium text-ink">
+              <span className="min-w-0 break-words font-medium text-ink">
                 {data.profile.availableForHire
                   ? "Available for hire"
                   : `@${data.username}`}
               </span>
             </span>
-            {data.profile.location && <span>{data.profile.location}</span>}
+            {data.profile.location && <span className="min-w-0 break-words">{data.profile.location}</span>}
           </div>
         </div>
       </header>
@@ -212,13 +224,19 @@ export async function PublicPortfolioPage({
       >
         <script
           type="application/ld+json"
-          // JSON.stringify output is escaped for "</script>" sequences that
-          // could appear in user-entered text.
+          // The only dangerouslySetInnerHTML with user data in the app:
+          // JSON-LD must be inline, so <, > and & are unicode-escaped —
+          // user text can never break out of the <script> element.
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(personJsonLd(data)).replace(/</g, "\\u003c"),
+            __html: JSON.stringify(personJsonLd(data))
+              .replace(/</g, "\\u003c")
+              .replace(/>/g, "\\u003e")
+              .replace(/&/g, "\\u0026")
+              .replace(/\u2028/g, "\\u2028")
+              .replace(/\u2029/g, "\\u2029"),
           }}
         />
-        <RecruiterMode
+        <LazyRecruiterMode
           brief={{
             username: data.username,
             name,
@@ -252,8 +270,8 @@ export async function PublicPortfolioPage({
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-faint sm:px-6">
-          <span>
-            {name} · <span className="font-mono">/u/{data.username}</span>
+          <span className="min-w-0 break-words">
+            {name} · <span className="break-all font-mono">/u/{data.username}</span>
           </span>
           <a href="/" className="transition hover:text-ink">
             Powered by Shilp

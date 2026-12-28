@@ -96,6 +96,12 @@ app:
   web:
     # Base URL of the web app, used for verify/reset links in auth email.
     base-url: ${SHILP_WEB_BASE_URL:http://localhost:3000}
+  api:
+    # Public base URL of THIS API (Phase 20), used to build absolute
+    # avatarUrl values the web app can render as <img src>, e.g.
+    # https://developer-os-6v9h.onrender.com. Unset = avatarUrl falls
+    # back to a data URL (works, larger payload).
+    public-base-url: ${SHILP_API_PUBLIC_BASE_URL:}
   security:
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8080}

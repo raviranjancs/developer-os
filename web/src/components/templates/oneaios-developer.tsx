@@ -305,11 +305,11 @@ export function OneaiosDeveloperTemplate({
       <header className="mt-10 flex animate-fade-up flex-wrap items-start gap-6">
         <Avatar data={data} className="h-24 w-24 rounded-[10px] text-3xl" />
         <div className="min-w-0 flex-1">
-          <p className="inline-flex items-center gap-2 rounded-full border border-success/25 bg-success/10 px-3 py-1 text-xs text-success">
+          <p className="inline-flex max-w-full flex-wrap items-center gap-2 break-words rounded-full border border-success/25 bg-success/10 px-3 py-1 text-xs text-success">
             <span className="h-2 w-2 rounded-full bg-success" aria-hidden />
             {name} · @{data.username}
           </p>
-          <h1 className="mt-4 font-heading text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+          <h1 className="mt-4 break-words font-heading text-4xl font-bold tracking-tight text-ink [overflow-wrap:anywhere] sm:text-5xl">
             {profile.headline?.trim() || name}
             <span aria-hidden className="ml-0.5 text-accent">|</span>
           </h1>
@@ -368,7 +368,7 @@ export function OneaiosDeveloperTemplate({
               {topSkills.map((s) => (
                 <li
                   key={s.name}
-                  className="rounded border border-line bg-raised px-2 py-1 font-mono text-[11px] text-ink"
+                  className="max-w-full break-all rounded border border-line bg-raised px-2 py-1 font-mono text-[11px] text-ink"
                 >
                   {s.name}
                 </li>
@@ -440,11 +440,11 @@ export function OneaiosDeveloperTemplate({
                     return (
                       <li key={`${integration.provider}-${integration.accountIdentifier}`}>
                         {url ? (
-                          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex rounded border border-line bg-raised px-3 py-2 font-mono text-[11px] text-ink transition hover:border-accent/40">
+                          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full break-all rounded border border-line bg-raised px-3 py-2 font-mono text-[11px] text-ink transition hover:border-accent/40">
                             {label} ↗
                           </a>
                         ) : (
-                          <span className="inline-flex rounded border border-line bg-raised px-3 py-2 font-mono text-[11px] text-ink">{label}</span>
+                          <span className="inline-flex max-w-full break-all rounded border border-line bg-raised px-3 py-2 font-mono text-[11px] text-ink">{label}</span>
                         )}
                       </li>
                     );
@@ -472,7 +472,7 @@ export function OneaiosDeveloperTemplate({
                   <ul className="mt-3 space-y-2">
                     {skills.map((skill) => (
                       <li key={skill.name} className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm font-medium text-ink">{skill.name}</span>
+                        <span className="min-w-0 break-words text-sm font-medium text-ink">{skill.name}</span>
                         {skill.proficiency > 0 && (
                           <span className="font-mono text-xs text-accent">
                             {Math.min(100, Math.round(skill.proficiency))}%
@@ -622,7 +622,7 @@ export function OneaiosDeveloperTemplate({
         <span className="text-accent">$</span>
         <span>whoami</span>
         <span aria-hidden className="text-faint">|</span>
-        <span className="text-ink">@{data.username}</span>
+        <span className="min-w-0 break-all text-ink">@{data.username}</span>
         {profile.availableForHire && (
           <span className="ml-auto inline-flex items-center gap-1.5 text-success">
             <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />

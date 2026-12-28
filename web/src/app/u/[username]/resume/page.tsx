@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ResumeActions } from "@/components/resume-actions";
 import { ResumeSheet } from "@/components/resume-sheet";
-import { fetchPublicPortfolio, truncate } from "@/lib/public-portfolio";
+import { SITE_URL, fetchPublicPortfolio, truncate } from "@/lib/public-portfolio";
 import { ThemeToggle } from "@/components/theme";
 
 /**
@@ -37,15 +37,40 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const name =
     data.resume?.fullName?.trim() || data.profile.fullName?.trim() || data.username;
   const headline = data.resume?.headline?.trim() || data.profile.headline?.trim();
+  const title = `${name} — Resume | Shilp`;
+  const description = truncate(
+    headline
+      ? `${name}, ${headline}. Auto-generated resume: experience, projects, skills, education.`
+      : `${name} — auto-generated resume: experience, projects, skills, education.`,
+    160,
+  );
+  const canonical = `/u/${encodeURIComponent(data.username)}/resume`;
+  const avatar =
+    data.profile.avatarUrl && /^https?:\/\//i.test(data.profile.avatarUrl)
+      ? data.profile.avatarUrl
+      : undefined;
   return {
-    title: { absolute: `${name} — Resume | Shilp` },
-    description: truncate(
-      headline
-        ? `${name}, ${headline}. Auto-generated resume: experience, projects, skills, education.`
-        : `${name} — auto-generated resume: experience, projects, skills, education.`,
-      160,
-    ),
-    alternates: { canonical: `/u/${data.username}/resume` },
+    title: { absolute: title },
+    description,
+    authors: [{ name, url: `/u/${encodeURIComponent(data.username)}` }],
+    alternates: { canonical },
+    robots: { index: true, follow: true },
+    openGraph: {
+      type: "profile",
+      title,
+      description,
+      url: canonical,
+      siteName: "Shilp",
+      locale: "en_US",
+      username: data.username,
+      ...(avatar ? { images: [{ url: avatar, alt: `Portrait of ${name}` }] } : {}),
+    },
+    twitter: {
+      card: avatar ? "summary_large_image" : "summary",
+      title,
+      description,
+      ...(avatar ? { images: [avatar] } : {}),
+    },
   };
 }
 
@@ -59,15 +84,47 @@ export default async function PublicResumePage({ params }: PageProps) {
       ? data.profile.resumeUrl.trim()
       : null;
 
+  const resumeName =
+    data.resume?.fullName?.trim() || data.profile.fullName?.trim() || data.username;
+  const resumeHeadline = data.resume?.headline?.trim() || data.profile.headline?.trim();
+  // ProfilePage/Person structured data; user text is unicode-escaped
+  // below so it can never break out of the <script> element.
+  const resumeJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    url: `${SITE_URL}/u/${encodeURIComponent(data.username)}/resume`,
+    mainEntity: {
+      "@type": "Person",
+      name: resumeName,
+      ...(resumeHeadline ? { jobTitle: resumeHeadline } : {}),
+      url: `${SITE_URL}/u/${encodeURIComponent(data.username)}`,
+      ...(data.profile.avatarUrl && /^https?:\/\//i.test(data.profile.avatarUrl)
+        ? { image: data.profile.avatarUrl }
+        : {}),
+      ...(data.skills.length > 0
+        ? { knowsAbout: data.skills.map((s) => s.name).filter(Boolean).slice(0, 20) }
+        : {}),
+    },
+  };
+
   return (
     <div className="public-shell min-h-screen font-sans">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(resumeJsonLd)
+            .replace(/</g, "\\u003c")
+            .replace(/>/g, "\\u003e")
+            .replace(/&/g, "\\u0026"),
+        }}
+      />
       <main
         id="main-content"
         tabIndex={-1}
         className="mx-auto w-full max-w-4xl animate-fade-up px-4 pb-20 pt-8 sm:px-6 sm:pt-12"
       >
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <p className="font-mono text-xs uppercase tracking-wider text-faint print:hidden">
+          <p className="min-w-0 break-all font-mono text-xs uppercase tracking-wider text-faint print:hidden">
             @{data.username} · Resume
           </p>
           <div className="flex items-center gap-2 print:hidden">
@@ -79,7 +136,7 @@ export default async function PublicResumePage({ params }: PageProps) {
           </div>
         </div>
         <ResumeSheet data={data} />
-        <p className="mt-6 text-center text-xs text-faint print:hidden">
+        <p className="mt-6 break-words text-center text-xs text-faint print:hidden">
           Auto-generated from @{data.username}&rsquo;s published portfolio ·{" "}
           <a href="/" className="transition hover:text-accent">
             Powered by Shilp

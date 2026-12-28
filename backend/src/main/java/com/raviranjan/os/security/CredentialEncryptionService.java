@@ -87,6 +87,21 @@ public class CredentialEncryptionService {
         }
     }
 
+    /** Prefix marking values encrypted with {@link #encryptMarked}. */
+    public static final String ENCRYPTED_PREFIX = "enc:v1:";
+
+    /** Encrypt with a marker so readers can tell ciphertext from legacy plaintext. */
+    public String encryptMarked(String plainText) {
+        return plainText == null || plainText.isEmpty()
+                ? plainText : ENCRYPTED_PREFIX + encrypt(plainText);
+    }
+
+    /** Decrypt marked values; unmarked legacy plaintext passes through. */
+    public String decryptMarked(String value) {
+        if (value == null || !value.startsWith(ENCRYPTED_PREFIX)) return value;
+        return decrypt(value.substring(ENCRYPTED_PREFIX.length()));
+    }
+
     private SecretKey deriveKey(byte[] salt) throws Exception {
         KeySpec spec = new PBEKeySpec(masterSecret.toCharArray(), salt, ITERATION_COUNT, KEY_LENGTH);
         SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");

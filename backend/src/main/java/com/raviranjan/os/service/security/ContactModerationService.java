@@ -97,6 +97,13 @@ public class ContactModerationService {
     private final HttpClient httpClient;
     private String envGeminiKey;
     private boolean simulateAiFailureForTest = false;
+    private com.raviranjan.os.security.CredentialEncryptionService encryptionService;
+
+    @Autowired(required = false)
+    public void setEncryptionService(
+            com.raviranjan.os.security.CredentialEncryptionService encryptionService) {
+        this.encryptionService = encryptionService;
+    }
 
     @Autowired
     public ContactModerationService(
@@ -425,7 +432,8 @@ public class ContactModerationService {
         );
 
         HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" + apiKey))
+                .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"))
+                .header("x-goog-api-key", apiKey)
                 .header("Content-Type", "application/json")
                 .timeout(Duration.ofSeconds(5))
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
@@ -450,9 +458,12 @@ public class ContactModerationService {
     private String resolveGeminiApiKey() {
         if (aiConfigRepository != null) {
             try {
-                List<AiConfiguration> configs = aiConfigRepository.findAll();
-                if (!configs.isEmpty() && configs.get(0).getApiKey() != null && !configs.get(0).getApiKey().isBlank()) {
-                    return configs.get(0).getApiKey();
+                var config = aiConfigRepository.findFirstByOwnerIdIsNullOrderByCreatedAtAsc();
+                if (config.isPresent() && config.get().getApiKey() != null
+                        && !config.get().getApiKey().isBlank()) {
+                    String stored = config.get().getApiKey();
+                    return encryptionService != null
+                            ? encryptionService.decryptMarked(stored) : stored;
                 }
             } catch (Exception ignored) {}
         }

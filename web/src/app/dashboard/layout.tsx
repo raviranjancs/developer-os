@@ -44,7 +44,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { isSuperAdmin, meApi } from "@/lib/api";
 import { NotificationBell } from "@/components/notifications";
-import { AskAi } from "@/components/showcase/ask-ai";
+import { LazyAskAiRail } from "@/components/showcase/lazy-public-widgets";
 import { Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 import { activeNavHref } from "@/lib/nav-active";
@@ -326,6 +326,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                 alt=""
                 width={28}
                 height={28}
+                decoding="async"
                 className="h-7 w-7 shrink-0 rounded-full border border-accent/30 object-cover"
               />
             ) : (
@@ -369,6 +370,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       alt=""
       width={32}
       height={32}
+      decoding="async"
       className="h-8 w-8 shrink-0 rounded-full border border-accent/30 object-cover"
     />
   ) : (
@@ -440,7 +442,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       className="sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-l border-line bg-bg shadow-raised py-3 lg:flex"
     >
       <NotificationBell rail />
-      <AskAi username={user.username} ownerName={user.username} rail />
+      <LazyAskAiRail username={user.username} ownerName={user.username} rail />
       <Link href={`/u/${user.username}`} title="Open public page" aria-label="Open public page" className={railButton}>
         <Globe size={20} aria-hidden />
       </Link>

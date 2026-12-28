@@ -61,6 +61,13 @@ public class AiChatEngine {
     private final ContributionStoryRepository storyRepository;
     private final ProfileRepository profileRepository;
     private final ObjectMapper objectMapper;
+    private com.raviranjan.os.security.CredentialEncryptionService encryptionService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEncryptionService(
+            com.raviranjan.os.security.CredentialEncryptionService encryptionService) {
+        this.encryptionService = encryptionService;
+    }
     private final HttpClient httpClient;
 
     @Value("${app.integrations.ai.gemini-api-key:}")
@@ -225,13 +232,26 @@ public class AiChatEngine {
     // ------------------------------------------------------------------ Gemini (optional)
 
     private String resolveApiKey(AiConfiguration config) {
-        if (config != null && notBlank(config.getApiKey())) return config.getApiKey().trim();
+        // Legacy platform row only; stored key may be enc:v1: ciphertext.
+        if (config != null && config.getOwnerId() == null
+                && notBlank(config.getApiKey())) {
+            String stored = config.getApiKey().trim();
+            try {
+                return encryptionService != null
+                        ? encryptionService.decryptMarked(stored) : stored;
+            } catch (Exception e) {
+                return notBlank(envGeminiKey) ? envGeminiKey.trim() : null;
+            }
+        }
         return notBlank(envGeminiKey) ? envGeminiKey.trim() : null;
     }
 
     private String callGemini(String apiKey, AiConfiguration config, Classification c, String query, PortfolioFacts facts, List<ChunkFact> chunks) {
         try {
-            String model = config != null && notBlank(config.getModelName()) ? config.getModelName().trim() : "gemini-1.5-flash";
+            String candidateModel = config != null && notBlank(config.getModelName())
+                    ? config.getModelName().trim() : "gemini-1.5-flash";
+            String model = candidateModel.matches("[A-Za-z0-9._-]{1,100}")
+                    ? candidateModel : "gemini-1.5-flash";
             Map<String, Object> body = Map.of(
                     "contents", List.of(Map.of("parts", List.of(Map.of("text", buildPrompt(config, c, query, facts, chunks))))),
                     "generationConfig", Map.of("temperature", 0.2, "maxOutputTokens", 350));

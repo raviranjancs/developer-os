@@ -188,6 +188,9 @@ function Writing({ items, styles }: { items: PublicArticle[]; styles: Styles }) 
                 src={cover}
                 alt={`Cover image for ${article.title}`}
                 loading="lazy"
+                  decoding="async"
+                  width={1280}
+                  height={720}
                 className="mb-4 aspect-video w-full rounded-md border border-line object-cover"
               />
             )}

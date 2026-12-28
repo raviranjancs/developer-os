@@ -178,6 +178,8 @@ function Hero({ data, preview }: { data: PublicPortfolio; preview: boolean }) {
             alt={`Portrait of ${name}`}
             width={112}
             height={112}
+            decoding="async"
+            fetchPriority="high"
             className="h-28 w-28 shrink-0 rounded-full border border-line object-cover shadow-card"
           />
         ) : (
@@ -297,6 +299,9 @@ function Projects({ data }: { data: PublicPortfolio }) {
                   src={image}
                   alt={`Featured image for ${project.title}`}
                   loading="lazy"
+                  decoding="async"
+                  width={1280}
+                  height={720}
                   className="aspect-video w-full border-b border-line object-cover"
                 />
               )}

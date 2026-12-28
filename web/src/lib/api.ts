@@ -1331,18 +1331,79 @@ export const siteSettingsApi = {
     ),
 };
 
-/** Legacy AI Assistant Config (owner's public Ask-AI assistant). */
+/**
+ * AI Assistant Config (owner's public Ask-AI assistant), Phase 20 BYOK.
+ *
+ * Contract (backend extended in parallel — see
+ * docs/PHASE20-FRONTEND-NOTES.md):
+ *  - GET/PUT /api/v1/me/ai-config with provider/model/baseUrl plus the
+ *    legacy fields. `modelName` is still sent on PUT as a mirror of
+ *    `model` so an older backend keeps working.
+ *  - The API key is write-only: responses carry only
+ *    `hasApiKey`/`keyConfigured` (and optionally a masked hint), never
+ *    the key. On PUT, `apiKey` is sent ONLY when the owner typed a new
+ *    key; omitting it keeps the stored key. `removeApiKey: true`
+ *    deletes the stored key.
+ *  - POST /api/v1/me/ai-config/test tests the supplied (unsaved)
+ *    provider/model/baseUrl, using the typed `apiKey` when present and
+ *    the stored key otherwise.
+ */
+export type AiProvider = "GEMINI" | "OPENAI" | "ANTHROPIC" | "OPENROUTER" | "CUSTOM";
+
 export interface AiConfig {
   enabled: boolean;
-  systemPrompt?: string | null;
+  provider?: AiProvider | string | null;
+  /** Preferred model field (Phase 20). */
+  model?: string | null;
+  /** Legacy mirror of `model`; older backends only know this name. */
   modelName?: string | null;
+  /** Custom OpenAI-compatible base URL; only meaningful for CUSTOM. */
+  baseUrl?: string | null;
+  /** Whether a BYOK key is stored. Either spelling may be returned. */
+  hasApiKey?: boolean | null;
+  keyConfigured?: boolean | null;
+  /** Optional masked hint, e.g. "sk-…1234". Never the key itself. */
+  apiKeyMasked?: string | null;
+  maskedApiKey?: string | null;
+  /** A platform (non-BYOK) key exists, so Ask-AI works without one. */
+  platformConfigured?: boolean | null;
+  systemPrompt?: string | null;
   temperature?: number | null;
   maxTokens?: number | null;
 }
 
+export interface AiConfigSave extends AiConfig {
+  /** Write-only; include ONLY when the owner typed a replacement key. */
+  apiKey?: string;
+  /** True deletes the stored key on save. */
+  removeApiKey?: boolean;
+}
+
+export interface AiTestRequest {
+  provider: AiProvider;
+  model?: string | null;
+  baseUrl?: string | null;
+  /** Write-only; include ONLY when testing a freshly typed key. */
+  apiKey?: string;
+}
+
+export interface AiTestResult {
+  /** Either spelling may be returned; absence + HTTP 200 means success. */
+  ok?: boolean;
+  success?: boolean;
+  available?: boolean;
+  message?: string | null;
+  provider?: string | null;
+  model?: string | null;
+  latencyMs?: number | null;
+}
+
 export const aiConfigApi = {
   get: () => apiFetch<AiConfig>("/api/v1/me/ai-config"),
-  save: (config: AiConfig) => apiFetch<AiConfig>("/api/v1/me/ai-config", json("PUT", config)),
+  save: (config: AiConfigSave) =>
+    apiFetch<AiConfig>("/api/v1/me/ai-config", json("PUT", config)),
+  test: (body: AiTestRequest) =>
+    apiFetch<AiTestResult>("/api/v1/me/ai-config/test", json("POST", body)),
 };
 
 export interface PublicAiChatResult {
@@ -1350,11 +1411,26 @@ export interface PublicAiChatResult {
   answer: string;
 }
 
+export interface PublicAiHistoryTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 /** Public Ask-AI chat on /u/{username}; no auth, grounded in the snapshot. */
 export const publicAiApi = {
-  chat: (username: string, message: string) =>
+  chat: (username: string, message: string, history: PublicAiHistoryTurn[] = []) =>
     apiFetch<PublicAiChatResult>(
       `/api/v1/public/u/${encodeURIComponent(username)}/ai/chat`,
-      json("POST", { message }),
+      json("POST", {
+        message,
+        ...(history.length > 0
+          ? {
+              history: history.slice(-6).map((turn) => ({
+                role: turn.role,
+                content: turn.content.slice(0, 500),
+              })),
+            }
+          : {}),
+      }),
     ),
 };
