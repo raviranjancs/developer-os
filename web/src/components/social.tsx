@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { brand } from "@/lib/brand";
 import { useEffect, useState } from "react";
-import { Bookmark, Heart, Home, MessageCircle, Plus, Trash2, Pencil, User } from "lucide-react";
+import { Bookmark, Flag, Heart, Home, MessageCircle, MoreHorizontal, Plus, Trash2, Pencil, User, UserPlus, VolumeX, Ban } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { socialApi, type SocialPost } from "@/lib/social";
+import { socialApi, socialSafetyApi, type ReportReason, type ReportTargetType, type SocialPost, type SuggestedPerson } from "@/lib/social";
 import { safeHttpUrl, safeImageUrl } from "@/lib/safe-url";
 
 export function SocialBottomNav(){
@@ -27,6 +27,7 @@ export function PostCard({post:initial,onDeleted,commentCountOverride}:{post:Soc
   <header className="flex flex-wrap items-center gap-2 text-sm"><Link className="font-semibold text-ink hover:text-accent" href={`/u/${post.author.username}/posts`}>{post.author.displayName||post.author.username}</Link>
   <span className="text-muted">@{post.author.username}</span><span className="badge">{post.visibility==="PUBLIC"?"Public":"Followers"}</span>
   <time className="text-xs text-faint">{new Date(post.createdAt).toLocaleString()}</time>
+  {!own&&user&&<span className="ml-auto"><SafetyMenu username={post.author.username} targetType="POST" targetId={post.id} onHidden={()=>onDeleted?.(post.id)}/></span>}
   {own&&<span className="ml-auto flex gap-1"><Link aria-label="Edit post" className="btn-ghost !min-h-9 !px-2" href={`/social/create?edit=${post.id}`}><Pencil size={15}/></Link>
   <button aria-label="Delete post" className="btn-ghost !min-h-9 !px-2" onClick={async()=>{if(!confirm("Delete this post?"))return;await socialApi.remove(post.id);onDeleted?.(post.id)}}><Trash2 size={15}/></button></span>}</header>
   {post.body&&<p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-ink"><RichText text={post.body}/></p>}
@@ -58,4 +59,53 @@ export function RichText({text}:{text:string}){
  return <>{parts.map((part,i)=><span key={i}>{part}{tokens[i]&&(tokens[i].startsWith("#")
    ?<Link className="font-medium text-accent hover:underline" href={`/search?q=${encodeURIComponent(tokens[i].slice(1))}`}>{tokens[i]}</Link>
    :<Link className="font-medium text-accent hover:underline" href={`/u/${tokens[i].slice(1)}/posts`}>{tokens[i]}</Link>)}</span>)}</>;
+}
+
+const REASONS:{id:ReportReason;label:string}[]=[
+ {id:"SPAM",label:"Spam"},{id:"HARASSMENT",label:"Harassment"},{id:"HATE",label:"Hate speech"},
+ {id:"VIOLENCE",label:"Violence"},{id:"SEXUAL",label:"Sexual content"},{id:"IMPERSONATION",label:"Impersonation"},{id:"OTHER",label:"Other"}];
+/** Report / mute / block menu for another user's post or comment.
+ *  Blocking hides both directions server-side; muting hides their
+ *  posts from your feed and stops their notifications to you. */
+export function SafetyMenu({username,targetType,targetId,onHidden}:{username:string;targetType:ReportTargetType;targetId?:string|number;onHidden?:()=>void}){
+ const [open,setOpen]=useState(false);const [reporting,setReporting]=useState(false);
+ const [reason,setReason]=useState<ReportReason>("SPAM");const [msg,setMsg]=useState("");const [busy,setBusy]=useState(false);
+ async function run(fn:()=>Promise<unknown>,done:string,hide=false){
+  setBusy(true);setMsg("");
+  try{await fn();setMsg(done);if(hide){setOpen(false);onHidden?.()}}
+  catch(e){setMsg(e instanceof Error?e.message:"Failed")}finally{setBusy(false)}}
+ return <span className="relative inline-block text-left">
+  <button aria-label={`More actions for @${username}`} aria-expanded={open} className="btn-ghost !min-h-9 !px-2" onClick={()=>setOpen(o=>!o)}><MoreHorizontal size={16}/></button>
+  {open&&<span className="absolute right-0 z-30 mt-1 block w-64 rounded-xl border border-line bg-surface p-2 shadow-lg">
+   {!reporting?<>
+    <button disabled={busy} className="btn-ghost w-full !justify-start" onClick={()=>setReporting(true)}><Flag size={15}/>Report</button>
+    <button disabled={busy} className="btn-ghost w-full !justify-start" onClick={()=>run(()=>socialSafetyApi.mute(username,true),`Muted @${username}. Their posts leave your feed.`,true)}><VolumeX size={15}/>Mute @{username}</button>
+    <button disabled={busy} className="btn-ghost w-full !justify-start !text-danger" onClick={()=>{if(confirm(`Block @${username}? They will not see your posts and you will not see theirs.`))run(()=>socialSafetyApi.block(username,true),`Blocked @${username}.`,true)}}><Ban size={15}/>Block @{username}</button>
+   </>:<span className="block space-y-2 p-1">
+    <label className="block text-xs font-medium text-muted">Reason
+     <select aria-label="Report reason" className="input mt-1 w-full" value={reason} onChange={e=>setReason(e.target.value as ReportReason)}>
+      {REASONS.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
+    <span className="flex gap-2">
+     <button disabled={busy} className="btn-primary flex-1" onClick={()=>run(()=>socialSafetyApi.report({targetType,targetId,username:targetType==="USER"?username:undefined,reason}),"Report sent. Thank you.")}>Send report</button>
+     <button disabled={busy} className="btn-ghost" onClick={()=>setReporting(false)}>Cancel</button></span>
+   </span>}
+   {msg&&<span role="status" className="block px-2 py-1 text-xs text-muted">{msg}</span>}
+  </span>}
+ </span>;
+}
+export function SuggestedPeople(){
+ const {user}=useAuth();const [people,setPeople]=useState<SuggestedPerson[]>([]);const [followed,setFollowed]=useState<Set<string>>(new Set());
+ useEffect(()=>{if(!user)return;let live=true;
+  socialSafetyApi.suggested(8).then(p=>{if(live)setPeople(p)}).catch(()=>{});
+  return ()=>{live=false}},[user]);
+ if(!user||!people.length)return null;
+ return <section className="panel mb-6" aria-label="Suggested people">
+  <h2 className="h-card mb-3">Suggested people</h2>
+  <ul className="space-y-3">{people.map(p=><li key={p.username} className="flex flex-wrap items-center gap-2">
+   <span className="min-w-0 flex-1"><Link className="font-semibold text-ink hover:text-accent" href={`/u/${p.username}/posts`}>{p.displayName||p.username}</Link>
+   <span className="block truncate text-xs text-muted">@{p.username}{p.reason?` · ${p.reason}`:""}{p.sharedInterests?.length?` · ${p.sharedInterests.join(", ")}`:""}</span></span>
+   <button disabled={followed.has(p.username)} className={followed.has(p.username)?"btn-ghost !min-h-9":"btn-primary !min-h-9"}
+    onClick={async()=>{try{await socialApi.follow(p.username);setFollowed(x=>new Set(x).add(p.username))}catch{/* keep state honest */}}}>
+    <UserPlus size={15}/>{followed.has(p.username)?"Following":"Follow"}</button>
+  </li>)}</ul></section>;
 }

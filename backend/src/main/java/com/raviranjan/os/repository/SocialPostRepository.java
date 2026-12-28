@@ -33,6 +33,13 @@ public interface SocialPostRepository extends JpaRepository<SocialPost,UUID>{
               and not exists (select pf.id from Profile pf
                               where pf.ownerId = p.authorId
                                 and pf.profileVisibility = :privateVisibility)
+              and (:viewerId is null
+                   or (not exists (select b.id from SocialBlock b
+                                   where (b.id.blockerId = :viewerId and b.id.blockedId = p.authorId)
+                                      or (b.id.blockerId = p.authorId and b.id.blockedId = :viewerId))
+                       and not exists (select m.id from SocialMute m
+                                       where m.id.muterId = :viewerId
+                                         and m.id.mutedId = p.authorId)))
               and (p.visibility = :publicVisibility
                    or (:viewerId is not null
                        and (p.authorId = :viewerId
@@ -58,6 +65,13 @@ public interface SocialPostRepository extends JpaRepository<SocialPost,UUID>{
               and not exists (select pf.id from Profile pf
                               where pf.ownerId = p.authorId
                                 and pf.profileVisibility = :privateVisibility)
+              and (:viewerId is null
+                   or (not exists (select b.id from SocialBlock b
+                                   where (b.id.blockerId = :viewerId and b.id.blockedId = p.authorId)
+                                      or (b.id.blockerId = p.authorId and b.id.blockedId = :viewerId))
+                       and not exists (select m.id from SocialMute m
+                                       where m.id.muterId = :viewerId
+                                         and m.id.mutedId = p.authorId)))
               and (p.visibility = :publicVisibility
                    or (:viewerId is not null
                        and (p.authorId = :viewerId

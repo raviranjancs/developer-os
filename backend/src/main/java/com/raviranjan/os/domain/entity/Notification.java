@@ -32,6 +32,10 @@ public class Notification extends BaseEntity {
     @Column(name = "related_entity_id", length = 100)
     private String relatedEntityId;
 
+    /** Who caused it (social notifications); null for system/contact. */
+    @Column(name = "actor_id")
+    private java.util.UUID actorId;
+
     @Column(name = "action_url", length = 500)
     private String actionUrl;
 
@@ -66,6 +70,8 @@ public class Notification extends BaseEntity {
     public void setEmailDispatched(boolean emailDispatched) { this.emailDispatched = emailDispatched; }
     public boolean isWhatsappDispatched() { return whatsappDispatched; }
     public void setWhatsappDispatched(boolean whatsappDispatched) { this.whatsappDispatched = whatsappDispatched; }
+    public java.util.UUID getActorId() { return actorId; }
+    public void setActorId(java.util.UUID actorId) { this.actorId = actorId; }
     public java.util.UUID getOwnerId() { return ownerId; }
     public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
 }

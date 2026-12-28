@@ -61,6 +61,25 @@ public class SocialService {
     private final InterestRepository interestRepo;
     private final PostInterestRepository postInterests;
 
+    // Phase C+D, setter-injected so Phase A/B constructors (and their
+    // tests) keep working; null = feature off (no blocks/mutes/notifs).
+    private SocialBlockRepository blocks;
+    private SocialMuteRepository mutes;
+    private SocialReportRepository reports;
+    private UserInterestRepository userInterests;
+    private OwnerNotificationService notifications;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBlocks(SocialBlockRepository blocks) { this.blocks = blocks; }
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setMutes(SocialMuteRepository mutes) { this.mutes = mutes; }
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setReports(SocialReportRepository reports) { this.reports = reports; }
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setUserInterests(UserInterestRepository userInterests) { this.userInterests = userInterests; }
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setNotifications(OwnerNotificationService notifications) { this.notifications = notifications; }
+
     public SocialService(SocialPostRepository posts, SocialFollowRepository follows,
             SocialLikeRepository likes, SocialCommentRepository comments,
             SocialSaveRepository saves, SocialAutoshareSettingRepository autoshare,
@@ -117,11 +136,13 @@ public class SocialService {
     // ---- posts: own CRUD ----
     @Transactional
     public PostDto createPost(UUID authorId, PostRequest req) {
+        requireActiveWriter(authorId);
         SocialPost p = new SocialPost();
         p.setAuthorId(authorId);
         apply(p, candidate(null, req), authorId);
         SocialPost saved = posts.save(p);
         syncPostInterests(saved, req.interestSlugs(), true);
+        notifyMentions(authorId, saved.getBody(), saved.getId(), Set.of());
         return toDto(saved, authorId, new HashMap<>(), null, null);
     }
 
@@ -157,6 +178,8 @@ public class SocialService {
     @Transactional(readOnly = true)
     public List<PostDto> userPosts(UUID viewerId, String username) {
         User author = requireUser(username);
+        if (blockedEither(viewerId, author.getId()))
+            throw new ResourceNotFoundException("User not found");
         boolean all = viewerId != null && (viewerId.equals(author.getId())
             || follows.existsById_FollowerIdAndId_FolloweeId(viewerId, author.getId()));
         List<SocialPost> list = all
@@ -169,11 +192,18 @@ public class SocialService {
     // ---- follows ----
     @Transactional
     public FollowStateDto follow(UUID followerId, String username) {
+        requireActiveWriter(followerId);
         User target = requireUser(username);
         if (target.getId().equals(followerId))
             throw new BadRequestException("You cannot follow yourself.");
-        if (!follows.existsById_FollowerIdAndId_FolloweeId(followerId, target.getId()))
+        if (blockedEither(followerId, target.getId()))
+            throw new ResourceNotFoundException("User not found");
+        if (!follows.existsById_FollowerIdAndId_FolloweeId(followerId, target.getId())) {
             follows.save(new SocialFollow(new SocialFollow.Id(followerId, target.getId())));
+            notifySocial(target.getId(), followerId, "SOCIAL_FOLLOW",
+                "@" + usernameOf(followerId) + " started following you",
+                "/u/" + usernameOf(followerId) + "/posts", "USER", followerId.toString());
+        }
         return followState(followerId, target);
     }
 
@@ -185,19 +215,29 @@ public class SocialService {
     }
 
     @Transactional(readOnly = true)
-    public List<AuthorDto> followers(String username) {
+    public List<AuthorDto> followers(String username) { return followers(null, username); }
+    @Transactional(readOnly = true)
+    public List<AuthorDto> followers(UUID viewerId, String username) {
         User u = requireUser(username);
+        if (blockedEither(viewerId, u.getId()))
+            throw new ResourceNotFoundException("User not found");
         Map<UUID, AuthorDto> cache = new HashMap<>();
         return follows.findById_FolloweeIdOrderByCreatedAtDesc(u.getId()).stream()
+            .filter(f -> !blockedEither(viewerId, f.getId().getFollowerId()))
             .map(f -> authorDto(f.getId().getFollowerId(), cache))
             .filter(Objects::nonNull).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<AuthorDto> following(String username) {
+    public List<AuthorDto> following(String username) { return following(null, username); }
+    @Transactional(readOnly = true)
+    public List<AuthorDto> following(UUID viewerId, String username) {
         User u = requireUser(username);
+        if (blockedEither(viewerId, u.getId()))
+            throw new ResourceNotFoundException("User not found");
         Map<UUID, AuthorDto> cache = new HashMap<>();
         return follows.findById_FollowerIdOrderByCreatedAtDesc(u.getId()).stream()
+            .filter(f -> !blockedEither(viewerId, f.getId().getFolloweeId()))
             .map(f -> authorDto(f.getId().getFolloweeId(), cache))
             .filter(Objects::nonNull).toList();
     }
@@ -212,11 +252,15 @@ public class SocialService {
     // ---- likes / saves (idempotent toggles, counters in same tx) ----
     @Transactional
     public PostDto like(UUID userId, UUID postId) {
+        requireActiveWriter(userId);
         SocialPost p = requireVisible(userId, postId);
         if (!likes.existsById_UserIdAndId_PostId(userId, postId)) {
             likes.save(new SocialLike(new SocialLike.Id(userId, postId)));
             p.setLikeCount(p.getLikeCount() + 1);
             posts.save(p);
+            notifySocial(p.getAuthorId(), userId, "SOCIAL_LIKE",
+                "@" + usernameOf(userId) + " liked your post",
+                "/p/" + p.getId(), "POST", p.getId().toString());
         }
         return toDto(p, userId, new HashMap<>(), null, null);
     }
@@ -234,6 +278,7 @@ public class SocialService {
 
     @Transactional
     public PostDto save(UUID userId, UUID postId) {
+        requireActiveWriter(userId);
         SocialPost p = requireVisible(userId, postId);
         if (!saves.existsById_UserIdAndId_PostId(userId, postId)) {
             saves.save(new SocialSave(new SocialSave.Id(userId, postId)));
@@ -271,11 +316,15 @@ public class SocialService {
         requireVisible(viewerId, postId);
         Map<UUID, AuthorDto> cache = new HashMap<>();
         return comments.findByPostIdAndDeletedAtIsNullOrderByCreatedAtAscIdAsc(postId)
-            .stream().map(c -> toDto(c, cache)).toList();
+            .stream()
+            .filter(c -> !blockedEither(viewerId, c.getAuthorId())
+                      && !mutedBy(viewerId, c.getAuthorId()))
+            .map(c -> toDto(c, cache)).toList();
     }
 
     @Transactional
     public CommentDto addComment(UUID authorId, UUID postId, CommentRequest req) {
+        requireActiveWriter(authorId);
         SocialPost p = requireVisible(authorId, postId);
         SocialComment c = new SocialComment();
         c.setPostId(postId); c.setAuthorId(authorId);
@@ -283,6 +332,10 @@ public class SocialService {
         CommentDto dto = toDto(comments.save(c), new HashMap<>());
         p.setCommentCount(p.getCommentCount() + 1);
         posts.save(p);
+        notifySocial(p.getAuthorId(), authorId, "SOCIAL_COMMENT",
+            "@" + usernameOf(authorId) + " commented on your post",
+            "/p/" + p.getId(), "POST", p.getId().toString());
+        notifyMentions(authorId, c.getBody(), p.getId(), Set.of(p.getAuthorId()));
         return dto;
     }
 
@@ -339,6 +392,7 @@ public class SocialService {
     // ---- visibility / ownership helpers ----
     boolean canView(UUID viewerId, SocialPost p) {
         if (p.getDeletedAt() != null) return false;
+        if (blockedEither(viewerId, p.getAuthorId())) return false;
         if (p.getVisibility() == SocialVisibility.PUBLIC) return true;
         if (viewerId == null) return false;
         return viewerId.equals(p.getAuthorId())
@@ -506,6 +560,269 @@ public class SocialService {
         if (s == null) return null;
         String t = s.trim();
         return t.isEmpty() ? null : t;
+    }
+
+
+    // ---- Phase C+D: safety helpers ----
+    /** True when either side blocked the other (viewer null/anon = false). */
+    boolean blockedEither(UUID a, UUID b) {
+        if (blocks == null || a == null || b == null || a.equals(b)) return false;
+        return blocks.existsById_BlockerIdAndId_BlockedId(a, b)
+            || blocks.existsById_BlockerIdAndId_BlockedId(b, a);
+    }
+    boolean mutedBy(UUID viewerId, UUID authorId) {
+        return mutes != null && viewerId != null && authorId != null
+            && !viewerId.equals(authorId)
+            && mutes.existsById_MuterIdAndId_MutedId(viewerId, authorId);
+    }
+    /** Authors hidden from a viewer's feed/search: blocked either way + muted. */
+    public Set<UUID> hiddenAuthorIds(UUID viewerId) {
+        Set<UUID> hidden = new HashSet<>();
+        if (viewerId == null) return hidden;
+        if (blocks != null) {
+            blocks.findById_BlockerIdOrderByCreatedAtDesc(viewerId)
+                .forEach(b -> hidden.add(b.getId().getBlockedId()));
+            blocks.findById_BlockedId(viewerId)
+                .forEach(b -> hidden.add(b.getId().getBlockerId()));
+        }
+        if (mutes != null)
+            mutes.findById_MuterIdOrderByCreatedAtDesc(viewerId)
+                .forEach(m -> hidden.add(m.getId().getMutedId()));
+        hidden.remove(viewerId);
+        return hidden;
+    }
+    /** Suspended/deleted accounts cannot write socially (403). */
+    void requireActiveWriter(UUID userId) {
+        users.findById(userId).ifPresent(u -> {
+            if (!u.isActive())
+                throw new org.springframework.security.access.AccessDeniedException(
+                    "This account cannot post or interact.");
+        });
+    }
+    private String usernameOf(UUID userId) {
+        return users.findById(userId).map(User::getUsername).orElse("someone");
+    }
+    /** Phase C notification: no self-notify, skipped when the recipient
+     *  blocked or muted the actor; preferences respected downstream. */
+    void notifySocial(UUID recipientId, UUID actorId, String type, String message,
+                      String actionUrl, String relatedType, String relatedId) {
+        if (notifications == null || recipientId == null || actorId == null
+                || recipientId.equals(actorId)) return;
+        if (blockedEither(recipientId, actorId) || mutedBy(recipientId, actorId)) return;
+        notifications.notifyOwner(recipientId, actorId, message, message,
+            "INFO", "MEDIUM", type, relatedType, relatedId, actionUrl);
+    }
+    private void notifyMentions(UUID actorId, String body, UUID postId, Set<UUID> alreadyNotified) {
+        if (body == null) return;
+        for (String name : new LinkedHashSet<>(SocialText.mentions(body))) {
+            users.findByUsernameIgnoreCase(name).filter(User::isActive).ifPresent(u -> {
+                if (alreadyNotified.contains(u.getId())) return;
+                // Only notify when the mentioned user can actually see the post.
+                posts.findByIdAndDeletedAtIsNull(postId)
+                    .filter(post -> canView(u.getId(), post))
+                    .ifPresent(post -> notifySocial(u.getId(), actorId, "SOCIAL_MENTION",
+                        "@" + usernameOf(actorId) + " mentioned you",
+                        "/p/" + postId, "POST", postId.toString()));
+            });
+        }
+    }
+
+    // ---- Phase C: suggested people ----
+    @Transactional(readOnly = true)
+    public List<SuggestedPersonDto> suggestedPeople(UUID viewerId, int limit) {
+        int lim = Math.max(1, Math.min(20, limit <= 0 ? 8 : limit));
+        Set<UUID> followed = new HashSet<>();
+        follows.findById_FollowerIdOrderByCreatedAtDesc(viewerId)
+            .forEach(f -> followed.add(f.getId().getFolloweeId()));
+        Set<UUID> followOfFollow = new HashSet<>();
+        for (UUID mid : followed)
+            follows.findById_FollowerIdOrderByCreatedAtDesc(mid)
+                .forEach(f -> followOfFollow.add(f.getId().getFolloweeId()));
+        Map<UUID, String> slugById = new HashMap<>();
+        if (interestRepo != null)
+            interestRepo.findAll().forEach(i -> slugById.put(i.getId(), i.getSlug()));
+        Set<UUID> myInterestIds = new HashSet<>();
+        if (userInterests != null)
+            userInterests.findById_UserId(viewerId)
+                .forEach(r -> myInterestIds.add(r.getId().getInterestId()));
+        Set<UUID> hidden = hiddenAuthorIds(viewerId);
+        // Candidate pool: follow-of-follow + people sharing an interest.
+        Set<UUID> candidateIds = new HashSet<>(followOfFollow);
+        Map<UUID, Set<String>> sharedByUser = new HashMap<>();
+        if (userInterests != null && !myInterestIds.isEmpty())
+            userInterests.findById_InterestIdIn(myInterestIds)
+                .forEach(r -> candidateIds.add(r.getId().getUserId()));
+        candidateIds.remove(viewerId);
+        candidateIds.removeAll(followed);
+        candidateIds.removeAll(hidden);
+        if (candidateIds.isEmpty()) return List.of();
+        if (userInterests != null)
+            for (UserInterest r : userInterests.findById_UserIdIn(candidateIds))
+                if (myInterestIds.contains(r.getId().getInterestId()))
+                    sharedByUser.computeIfAbsent(r.getId().getUserId(), k -> new TreeSet<>())
+                        .add(slugById.getOrDefault(r.getId().getInterestId(), ""));
+        Map<UUID, AuthorDto> cache = new HashMap<>();
+        record Scored(SuggestedPersonDto dto, double score) {}
+        return candidateIds.stream()
+            .map(id -> users.findById(id).filter(User::isActive).orElse(null))
+            .filter(Objects::nonNull)
+            .filter(u -> profiles.findByOwnerId(u.getId())
+                .map(pf -> pf.getProfileVisibility()
+                    != com.raviranjan.os.domain.enums.ProfileVisibility.PRIVATE)
+                .orElse(true))
+            .map(u -> {
+                AuthorDto a = authorDto(u.getId(), cache);
+                if (a == null) return null;
+                Set<String> shared = sharedByUser.getOrDefault(u.getId(), Set.of());
+                boolean fof = followOfFollow.contains(u.getId());
+                String reason = !shared.isEmpty() ? "Shared interests"
+                    : fof ? "Followed by people you follow" : "Follows you";
+                double score = 2.0 * shared.size() + (fof ? 1.0 : 0.0);
+                return new Scored(new SuggestedPersonDto(a.username(), a.displayName(),
+                    a.avatarUrl(), reason, List.copyOf(shared),
+                    follows.countById_FolloweeId(u.getId())), score);
+            })
+            .filter(Objects::nonNull)
+            .sorted(Comparator.comparingDouble(Scored::score).reversed()
+                .thenComparing(x -> x.dto().username()))
+            .limit(lim).map(Scored::dto).toList();
+    }
+
+    // ---- Phase D: block / mute ----
+    @Transactional
+    public BlockStateDto block(UUID userId, String username) {
+        User target = requireUser(username);
+        if (target.getId().equals(userId))
+            throw new BadRequestException("You cannot block yourself.");
+        if (blocks != null && !blocks.existsById_BlockerIdAndId_BlockedId(userId, target.getId()))
+            blocks.save(new SocialBlock(new SocialBlock.Id(userId, target.getId())));
+        // Blocking removes follow edges both ways.
+        follows.deleteById(new SocialFollow.Id(userId, target.getId()));
+        follows.deleteById(new SocialFollow.Id(target.getId(), userId));
+        return new BlockStateDto(target.getUsername(), true);
+    }
+    @Transactional
+    public BlockStateDto unblock(UUID userId, String username) {
+        User target = requireUser(username);
+        if (blocks != null) blocks.deleteById(new SocialBlock.Id(userId, target.getId()));
+        return new BlockStateDto(target.getUsername(), false);
+    }
+    @Transactional(readOnly = true)
+    public List<AuthorDto> blockedUsers(UUID userId) {
+        if (blocks == null) return List.of();
+        Map<UUID, AuthorDto> cache = new HashMap<>();
+        return blocks.findById_BlockerIdOrderByCreatedAtDesc(userId).stream()
+            .map(b -> authorDto(b.getId().getBlockedId(), cache))
+            .filter(Objects::nonNull).toList();
+    }
+    @Transactional
+    public MuteStateDto mute(UUID userId, String username) {
+        User target = requireUser(username);
+        if (target.getId().equals(userId))
+            throw new BadRequestException("You cannot mute yourself.");
+        if (blockedEither(userId, target.getId()))
+            throw new ResourceNotFoundException("User not found");
+        if (mutes != null && !mutes.existsById_MuterIdAndId_MutedId(userId, target.getId()))
+            mutes.save(new SocialMute(new SocialMute.Id(userId, target.getId())));
+        return new MuteStateDto(target.getUsername(), true);
+    }
+    @Transactional
+    public MuteStateDto unmute(UUID userId, String username) {
+        User target = requireUser(username);
+        if (mutes != null) mutes.deleteById(new SocialMute.Id(userId, target.getId()));
+        return new MuteStateDto(target.getUsername(), false);
+    }
+    @Transactional(readOnly = true)
+    public List<AuthorDto> mutedUsers(UUID userId) {
+        if (mutes == null) return List.of();
+        Map<UUID, AuthorDto> cache = new HashMap<>();
+        return mutes.findById_MuterIdOrderByCreatedAtDesc(userId).stream()
+            .map(m -> authorDto(m.getId().getMutedId(), cache))
+            .filter(Objects::nonNull).toList();
+    }
+
+    // ---- Phase D: reports ----
+    @Transactional
+    public ReportDto report(UUID reporterId, ReportRequest req) {
+        requireActiveWriter(reporterId);
+        if (req == null) throw new BadRequestException("Report body is required.");
+        ReportTargetType targetType = parseEnum(ReportTargetType.class, req.targetType(), "targetType");
+        ReportReason reason = parseEnum(ReportReason.class, req.reason(), "reason");
+        String details = trimToNull(req.details());
+        if (details != null && details.length() > 1000)
+            throw new BadRequestException("details must be at most 1000 characters.");
+        UUID reportedUserId; UUID postId = null; UUID commentId = null;
+        switch (targetType) {
+            case POST -> {
+                if (req.targetId() == null) throw new BadRequestException("targetId is required.");
+                SocialPost post = requireVisible(reporterId, req.targetId());
+                postId = post.getId(); reportedUserId = post.getAuthorId();
+            }
+            case COMMENT -> {
+                if (req.targetId() == null) throw new BadRequestException("targetId is required.");
+                SocialComment c = comments.findByIdAndDeletedAtIsNull(req.targetId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
+                requireVisible(reporterId, c.getPostId());
+                if (blockedEither(reporterId, c.getAuthorId()))
+                    throw new ResourceNotFoundException("Comment not found");
+                commentId = c.getId(); reportedUserId = c.getAuthorId();
+            }
+            case USER -> {
+                User target = requireUser(req.username());
+                if (blockedEither(reporterId, target.getId()))
+                    throw new ResourceNotFoundException("User not found");
+                reportedUserId = target.getId();
+            }
+            default -> throw new BadRequestException("targetType is invalid.");
+        }
+        if (reportedUserId.equals(reporterId))
+            throw new BadRequestException("You cannot report your own content.");
+        if (reports == null) throw new BadRequestException("Reports are not available.");
+        Optional<SocialReport> existing = switch (targetType) {
+            case POST -> reports.findFirstByReporterIdAndTargetTypeAndPostIdAndStatus(
+                reporterId, "POST", postId, "OPEN");
+            case COMMENT -> reports.findFirstByReporterIdAndTargetTypeAndCommentIdAndStatus(
+                reporterId, "COMMENT", commentId, "OPEN");
+            case USER -> reports.findFirstByReporterIdAndTargetTypeAndReportedUserIdAndStatus(
+                reporterId, "USER", reportedUserId, "OPEN");
+        };
+        if (existing.isPresent()) return toReportDto(existing.get(), false);
+        SocialReport r = new SocialReport();
+        r.setReporterId(reporterId); r.setTargetType(targetType.name());
+        r.setPostId(postId); r.setCommentId(commentId);
+        r.setReportedUserId(reportedUserId); r.setReason(reason.name());
+        r.setDetails(details); r.setStatus("OPEN");
+        return toReportDto(reports.save(r), false);
+    }
+    @Transactional(readOnly = true)
+    public List<ReportDto> myReports(UUID reporterId) {
+        if (reports == null) return List.of();
+        return reports.findByReporterIdOrderByCreatedAtDesc(reporterId).stream()
+            .map(r -> toReportDto(r, false)).toList();
+    }
+    ReportDto toReportDto(SocialReport r, boolean adminView) {
+        UUID targetId = "POST".equals(r.getTargetType()) ? r.getPostId()
+            : "COMMENT".equals(r.getTargetType()) ? r.getCommentId() : r.getReportedUserId();
+        String preview = null;
+        if (adminView) {
+            if (r.getPostId() != null)
+                preview = posts.findById(r.getPostId())
+                    .map(post -> truncateText(post.getBody() != null ? post.getBody() : post.getCodeBody()))
+                    .orElse(null);
+            else if (r.getCommentId() != null)
+                preview = comments.findById(r.getCommentId())
+                    .map(c -> truncateText(c.getBody())).orElse(null);
+        }
+        return new ReportDto(r.getId(), r.getTargetType(), targetId,
+            usernameOf(r.getReportedUserId()),
+            adminView ? usernameOf(r.getReporterId()) : null,
+            r.getReason(), adminView ? r.getDetails() : null, preview,
+            r.getStatus(), r.getAction(), r.getCreatedAt());
+    }
+    private static String truncateText(String v) {
+        if (v == null) return null;
+        String t = v.trim();
+        return t.length() > 280 ? t.substring(0, 280) : t;
     }
 
     // ---- DTO mapping ----

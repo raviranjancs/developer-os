@@ -6,4 +6,5 @@ public interface SocialSaveRepository extends JpaRepository<SocialSave,SocialSav
  boolean existsById_UserIdAndId_PostId(UUID userId, UUID postId);
  java.util.List<SocialSave> findById_UserIdAndId_PostIdIn(UUID userId, java.util.Collection<UUID> postIds);
  java.util.List<SocialSave> findById_UserIdOrderByCreatedAtDesc(UUID userId);
+ void deleteById_UserId(UUID userId);
 }

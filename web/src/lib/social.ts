@@ -34,3 +34,21 @@ export const socialApi={
  autoshare:()=>apiFetch<{settings:{source:string;enabled:boolean}[]}>("/api/v1/me/social/autoshare"),
  setAutoshare:(settings:{source:string;enabled:boolean}[])=>apiFetch<{settings:{source:string;enabled:boolean}[]}>("/api/v1/me/social/autoshare",{method:"PUT",body:JSON.stringify({settings})}),
 };
+
+// ---- Social C+D: suggested people, report/block/mute, moderation ----
+export interface SuggestedPerson{username:string;displayName?:string|null;avatarUrl?:string|null;reason?:string|null;sharedInterests?:string[];followerCount?:number}
+export type ReportTargetType="POST"|"COMMENT"|"USER";
+export type ReportReason="SPAM"|"HARASSMENT"|"HATE"|"VIOLENCE"|"SEXUAL"|"IMPERSONATION"|"OTHER";
+export interface SocialReport{id:string|number;targetType:string;targetId?:string|number|null;reportedUsername?:string|null;reporterUsername?:string|null;reason:string;details?:string|null;preview?:string|null;status:string;action?:string|null;createdAt:string}
+export const socialSafetyApi={
+ suggested:async(limit=8)=>asList(await apiFetch<SuggestedPerson[]>(`/api/v1/me/suggested-people?limit=${limit}`)),
+ block:(u:string,on:boolean)=>apiFetch<{username:string;blocked:boolean}>(`/api/v1/me/blocks/${encodeURIComponent(u)}`,{method:on?"POST":"DELETE"}),
+ blocks:async()=>asList(await apiFetch<SocialAuthor[]>("/api/v1/me/blocks")),
+ mute:(u:string,on:boolean)=>apiFetch<{username:string;muted:boolean}>(`/api/v1/me/mutes/${encodeURIComponent(u)}`,{method:on?"POST":"DELETE"}),
+ mutes:async()=>asList(await apiFetch<SocialAuthor[]>("/api/v1/me/mutes")),
+ report:(b:{targetType:ReportTargetType;targetId?:string|number;username?:string;reason:ReportReason;details?:string})=>apiFetch<SocialReport>("/api/v1/me/reports",{method:"POST",body:JSON.stringify(b)}),
+ myReports:async()=>asList(await apiFetch<SocialReport[]>("/api/v1/me/reports")),
+ adminReports:async(status="OPEN")=>asList(await apiFetch<SocialReport[]>(`/api/v1/super-admin/social/reports?status=${encodeURIComponent(status)}`)),
+ adminAction:(id:string|number,action:"DISMISS"|"REMOVE_CONTENT"|"SUSPEND_USER")=>apiFetch<SocialReport>(`/api/v1/super-admin/social/reports/${id}/action`,{method:"POST",body:JSON.stringify({action})}),
+ deleteAccount:(password:string,confirmUsername:string)=>apiFetch<void>("/api/v1/me/account",{method:"DELETE",body:JSON.stringify({password,confirmUsername})}),
+};

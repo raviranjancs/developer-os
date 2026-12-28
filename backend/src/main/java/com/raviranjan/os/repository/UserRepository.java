@@ -38,6 +38,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query(value = """
             select u from User u
             where u.status = :active and u.deletedAt is null
+              and (:viewerId is null or (u.id <> :viewerId
+                   and not exists (select b.id from SocialBlock b
+                                   where (b.id.blockerId = :viewerId and b.id.blockedId = u.id)
+                                      or (b.id.blockerId = u.id and b.id.blockedId = :viewerId))))
               and exists (select p.id from Profile p
                           where p.ownerId = u.id and p.profileVisibility = :publicVisibility)
               and not exists (select p2.id from Profile p2
@@ -59,6 +63,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             countQuery = """
             select count(u) from User u
             where u.status = :active and u.deletedAt is null
+              and (:viewerId is null or (u.id <> :viewerId
+                   and not exists (select b.id from SocialBlock b
+                                   where (b.id.blockerId = :viewerId and b.id.blockedId = u.id)
+                                      or (b.id.blockerId = u.id and b.id.blockedId = :viewerId))))
               and exists (select p.id from Profile p
                           where p.ownerId = u.id and p.profileVisibility = :publicVisibility)
               and not exists (select p2.id from Profile p2
@@ -73,7 +81,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
                                      or lower(p3.bio) like :pattern escape '!'
                                      or lower(coalesce(p3.location, '')) like :pattern escape '!')))
             """)
-    Page<User> searchPublicPeople(@Param("pattern") String pattern,
+    Page<User> searchPublicPeople(@Param("viewerId") UUID viewerId,
+                                  @Param("pattern") String pattern,
                                   @Param("prefix") String prefix,
                                   @Param("exact") String exact,
                                   @Param("active") UserStatus active,

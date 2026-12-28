@@ -139,8 +139,10 @@ public class FeedService {
         List<UUID> authors = follows.findById_FollowerIdOrderByCreatedAtDesc(viewerId)
             .stream().map(f -> f.getId().getFolloweeId()).toList();
         if (authors.isEmpty()) return List.of();
+        Set<UUID> hidden = social.hiddenAuthorIds(viewerId);
         return posts.findByAuthorIdInAndDeletedAtIsNullOrderByCreatedAtDescIdDesc(
-            authors, PageRequest.of(0, CANDIDATE_WINDOW));
+            authors, PageRequest.of(0, CANDIDATE_WINDOW)).stream()
+            .filter(post -> !hidden.contains(post.getAuthorId())).toList();
     }
 
     /** PUBLIC posts by active authors without a PRIVATE profile. */
@@ -151,6 +153,7 @@ public class FeedService {
         Set<UUID> authorIds = new HashSet<>();
         raw.forEach(p -> authorIds.add(p.getAuthorId()));
         Set<UUID> hidden = hiddenAuthors(authorIds);
+        hidden.addAll(social.hiddenAuthorIds(viewerId));
         return raw.stream()
             .filter(p -> !hidden.contains(p.getAuthorId()))
             .filter(p -> since == null || !p.getCreatedAt().isBefore(since))

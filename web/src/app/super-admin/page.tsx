@@ -18,6 +18,7 @@ import { ApiError, superAdminApi, type SuperAdminOverview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Alert, Logo, Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
+import { ModerationQueue } from "@/components/moderation-queue";
 
 /**
  * Minimal super-admin overview (Phase 12): platform totals from
