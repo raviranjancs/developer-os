@@ -45,12 +45,12 @@
   color-scheme: dark;
   background: rgb(var(--bg)); color: rgb(var(--ink));
 }
-.admin-shell .card { border-radius: 12px; border-color: #232938; background: #141421; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
-.admin-shell .card:hover { border-color: rgb(129 140 248 / 0.3); }
-.admin-shell .input { background: #0a0a12; border-color: #232938; }
-.admin-shell .input:focus { border-color: #818cf8; box-shadow: none; }
-.admin-shell .btn-primary { background: #5e5ce6; color: #fff; }
-.admin-shell .btn-primary:hover { background: #4f4dd6; }
+.admin-shell .card { @apply rounded-2xl border-admin-line bg-admin-card shadow-card transition duration-200; }
+.admin-shell .card:hover { @apply -translate-y-px border-indigo-400/40 shadow-raised; }
+.admin-shell .input { @apply border-admin-line bg-admin-canvas shadow-inset; }
+.admin-shell .input:focus { @apply border-indigo-400 ring-4 ring-indigo-500/15; box-shadow: none; }
+.admin-shell .btn-primary { @apply bg-admin-brand text-white shadow-glow; }
+.admin-shell .btn-primary:hover { @apply bg-indigo-500; }
 .admin-shell table { font-family: var(--font-sans), system-ui, sans-serif; font-size: 0.875rem; }
 
 /* Forced light scope (template mode=light inside a dark page). */
@@ -115,23 +115,30 @@ button, input, select, textarea, nav, label { font-family: var(--font-sans), sys
 
 @layer components {
   .input {
-    @apply w-full rounded border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-faint transition-colors;
+    @apply w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink shadow-sm placeholder:text-faint transition duration-150 hover:border-faint/70 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
   }
   .input:hover { border-color: rgb(var(--faint)); }
   .input:focus { outline: none; border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.18); }
-  .label { @apply mb-1.5 block text-[13px] font-medium text-ink; }
+  .label { @apply mb-1.5 block text-[13px] font-semibold tracking-tight text-ink; }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink shadow-card transition duration-150 hover:-translate-y-px hover:shadow-raised hover:brightness-110 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition hover:border-faint disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition duration-150 hover:-translate-y-px hover:border-faint hover:shadow-card active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded bg-danger px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg bg-danger px-4 py-2.5 text-sm font-semibold text-white shadow-card transition duration-150 hover:-translate-y-px hover:brightness-110 active:translate-y-0 disabled:opacity-60;
   }
-  .card { @apply rounded-xl border border-line bg-surface shadow-card; }
+  .card { @apply rounded-2xl border border-line bg-surface shadow-card transition duration-200 hover:shadow-raised; }
   .eyebrow { @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-accent; }
-  .badge { @apply inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted; }
+  .stat-card { @apply card p-5; }
+  .table-wrap { @apply card overflow-x-auto; }
+  .data-table { @apply w-full text-left text-sm; }
+  .data-table thead { @apply border-b border-line bg-bg/60 font-mono text-[11px] uppercase tracking-wider text-faint; }
+  .data-table th { @apply px-4 py-3 font-semibold; }
+  .data-table td { @apply border-b border-line/60 px-4 py-3 align-top; }
+  .data-table tbody tr { @apply transition-colors hover:bg-accent-soft/40; }
 }
 
 /* Phase 5 template accents: data-accent scopes the accent tokens.
