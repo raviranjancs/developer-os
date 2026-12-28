@@ -114,7 +114,9 @@ function ProfileForm() {
     try {
       const { availableForHire, emailPublic, email, avatarUrl, ...rest } = form;
       await meApi.putProfile({
-        ...compact(Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.trim()]))),
+        // Send cleared fields as "" so clearing actually clears
+        // server-side (compact() silently kept the old value).
+        ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v.trim()])),
         // An uploaded picture is stored as a data: URI and managed by
         // the avatar endpoint — never round-trip it through this form.
         // A typed http(s) URL (or clearing the field) is sent as-is.

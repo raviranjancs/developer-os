@@ -32,6 +32,36 @@ import { Alert, PageHeading, Spinner } from "@/components/ui";
  * server-returned amountMinor, never computed client-side.
  */
 
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id?: string;
+  subscription_id?: string;
+  handler: () => void;
+  modal?: { ondismiss?: () => void };
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => { open: () => void };
+  }
+}
+
+/** Load Razorpay Checkout.js once (only when a Razorpay checkout starts). */
+function loadRazorpayScript(): Promise<boolean> {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(!!window.Razorpay);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 const FREE_FEATURES = [
   "Full portfolio admin panel (clone)",
   "Public page at /u/username",
@@ -88,6 +118,39 @@ export default function BillingPage() {
         setNotice("Premium is active on your account.");
       } else if (result.checkout?.checkoutUrl) {
         window.location.assign(result.checkout.checkoutUrl);
+      } else if (result.checkout?.keyId && result.checkout?.providerOrderId) {
+        // Razorpay: open Checkout.js with the server-created order /
+        // subscription. Activation still happens only via the verified
+        // webhook — the handler just refreshes the overview.
+        const ready = await loadRazorpayScript();
+        if (!ready || !window.Razorpay) {
+          setError(
+            "Could not load Razorpay checkout. Check your connection and try again — nothing was charged.",
+          );
+          return;
+        }
+        const providerOrderId = result.checkout.providerOrderId;
+        const razorpay = new window.Razorpay({
+          key: result.checkout.keyId,
+          amount: result.amountMinor,
+          currency: result.currency,
+          name: "Shilp Premium",
+          description: "Premium plan",
+          ...(providerOrderId.startsWith("sub_")
+            ? { subscription_id: providerOrderId }
+            : { order_id: providerOrderId }),
+          handler: () => {
+            setNotice(
+              "Payment submitted. Premium activates as soon as Razorpay confirms it — refresh in a few seconds if it does not show yet.",
+            );
+            void load();
+          },
+          modal: {
+            ondismiss: () =>
+              setNotice("Checkout closed. Nothing was charged."),
+          },
+        });
+        razorpay.open();
       }
     } catch (err) {
       if (err instanceof ApiError && err.code === "PAYMENTS_NOT_CONFIGURED") {
@@ -316,6 +379,11 @@ export default function BillingPage() {
                 </button>
               ) : checkout.checkout?.checkoutUrl ? (
                 <p className="mt-2 text-slate-400">Redirecting to secure checkout…</p>
+              ) : checkout.checkout?.keyId ? (
+                <p className="mt-2 text-slate-400">
+                  Complete payment in the Razorpay window to activate Premium —
+                  activation happens only after Razorpay confirms payment.
+                </p>
               ) : (
                 <p className="mt-2 text-slate-400">
                   Your order is created. Complete payment with the provider to activate

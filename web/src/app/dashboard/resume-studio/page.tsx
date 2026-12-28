@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
 
 /**
- * Phase 12 simplification: this extra feature was removed from the
- * product surface (clone admin panel + public panel, multiuser only).
- * Backend code/data stay dormant for safety; the route redirects to
- * the dashboard.
+ * Phase 17: the auto-generated resume lives in the Resume tab
+ * (/dashboard/resume), like the legacy resume builder. This old
+ * Phase 12-removed route redirects there instead of the dashboard.
  */
 export default function Page() {
-  redirect("/dashboard");
+  redirect("/dashboard/resume");
 }

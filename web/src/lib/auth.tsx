@@ -38,6 +38,8 @@ interface AuthState {
     displayName: string;
   }) => Promise<SessionUser | null>;
   logout: () => Promise<void>;
+  /** Keep the session in sync after an Account-tab username change. */
+  updateUsername: (username: string) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -107,8 +109,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.replace("/");
   }, [router]);
 
+  const updateUsername = useCallback((username: string) => {
+    setUser((prev) => (prev ? { ...prev, username } : prev));
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUsername }}>
       {children}
     </AuthContext.Provider>
   );

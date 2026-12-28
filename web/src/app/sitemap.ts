@@ -32,13 +32,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const entry of usernames) {
     if (!byUsername.has(entry.username)) byUsername.set(entry.username, entry);
   }
-  const showcaseRoutes: MetadataRoute.Sitemap = [...byUsername.values()].map(
-    (entry) => ({
-      url: `${SITE_URL}/u/${encodeURIComponent(entry.username)}`,
-      ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-    }),
+  const showcaseRoutes: MetadataRoute.Sitemap = [...byUsername.values()].flatMap(
+    (entry) => [
+      {
+        url: `${SITE_URL}/u/${encodeURIComponent(entry.username)}`,
+        ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
+        changeFrequency: "weekly" as const,
+        priority: 0.8,
+      },
+      // Phase 17: auto-generated public resume for the same snapshot.
+      {
+        url: `${SITE_URL}/u/${encodeURIComponent(entry.username)}/resume`,
+        ...(entry.updatedAt ? { lastModified: entry.updatedAt } : {}),
+        changeFrequency: "weekly" as const,
+        priority: 0.6,
+      },
+    ],
   );
 
   return [...staticRoutes, ...showcaseRoutes];

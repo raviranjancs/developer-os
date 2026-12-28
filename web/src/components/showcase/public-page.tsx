@@ -161,7 +161,6 @@ function Hero({ data, preview }: { data: PublicPortfolio; preview: boolean }) {
   const { profile } = data;
   const name = profile.fullName?.trim() || data.username;
   const avatar = safeImageUrl(profile.avatarUrl);
-  const resume = safeUrl(profile.resumeUrl);
   const socials = byDisplayOrder(data.socialLinks).filter((s) => safeUrl(s.url));
 
   return (
@@ -231,18 +230,19 @@ function Hero({ data, preview }: { data: PublicPortfolio; preview: boolean }) {
         )}
       </div>
 
-      {(resume || socials.length > 0 || !preview) && (
+      {(socials.length > 0 || !preview) && (
         <div className="mt-8 flex flex-wrap items-center gap-3">
           {!preview && (
             <a href="#contact" className="btn-primary px-5 py-2.5">
               <Mail size={15} aria-hidden /> Get in touch
             </a>
           )}
-          {resume && (
-            <a href={resume} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-              <FileDown size={15} aria-hidden /> Resume<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
+          <a
+            href={preview ? "/dashboard/resume" : `/u/${data.username}/resume`}
+            className="btn-ghost"
+          >
+            <FileDown size={15} aria-hidden /> Resume
+          </a>
           {socials.length > 0 && (
             <ul className="flex flex-wrap items-center gap-2" aria-label="Social links">
               {socials.map((link) => {

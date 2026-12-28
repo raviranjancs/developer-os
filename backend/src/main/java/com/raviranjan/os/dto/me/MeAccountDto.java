@@ -29,6 +29,13 @@ public class MeAccountDto {
         private long achievements;
         private long certifications;
         private long socialLinks;
+        // Phase 17: Phase 10 module counts (dashboard cards read these;
+        // they were missing, so Writing/Lab/Research/DSA/Stories showed 0).
+        private long articles;
+        private long labExperiments;
+        private long research;
+        private long dsaProblems;
+        private long stories;
 
         public long getProjects() { return projects; }
         public void setProjects(long projects) { this.projects = projects; }
@@ -44,6 +51,16 @@ public class MeAccountDto {
         public void setCertifications(long certifications) { this.certifications = certifications; }
         public long getSocialLinks() { return socialLinks; }
         public void setSocialLinks(long socialLinks) { this.socialLinks = socialLinks; }
+        public long getArticles() { return articles; }
+        public void setArticles(long articles) { this.articles = articles; }
+        public long getLabExperiments() { return labExperiments; }
+        public void setLabExperiments(long labExperiments) { this.labExperiments = labExperiments; }
+        public long getResearch() { return research; }
+        public void setResearch(long research) { this.research = research; }
+        public long getDsaProblems() { return dsaProblems; }
+        public void setDsaProblems(long dsaProblems) { this.dsaProblems = dsaProblems; }
+        public long getStories() { return stories; }
+        public void setStories(long stories) { this.stories = stories; }
     }
 
     public String getUsername() { return username; }

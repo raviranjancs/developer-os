@@ -251,6 +251,27 @@ class MePhase13ServiceTest {
                 .anyMatch(s -> s.getSettingKey().startsWith("siteTitle#")));
     }
 
+    @Test
+    void resumeHeaderSettingsAcceptedWithLongerSummary() {
+        MeSiteService service = new MeSiteService(sectionRepository, settingRepository);
+        when(settingRepository.findByOwnerId(aliceId)).thenReturn(List.of());
+        assertEquals("", service.getSettings(aliceId).get("resumeFullName"));
+
+        when(settingRepository.findByOwnerIdAndSettingKey(eq(aliceId), anyString()))
+                .thenReturn(Optional.empty());
+        when(settingRepository.save(any(SiteSetting.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        // Summary may exceed the generic 500-char setting limit (max 2000).
+        service.updateSettings(aliceId, Map.of(
+                "resumeFullName", "Alice A",
+                "resumeHeadline", "Backend Developer",
+                "resumeSummary", "x".repeat(1500)));
+        assertThrows(BadRequestException.class, () -> service.updateSettings(
+                aliceId, Map.of("resumeSummary", "x".repeat(2001))));
+        assertThrows(BadRequestException.class, () -> service.updateSettings(
+                aliceId, Map.of("resumeFullName", "x".repeat(501))));
+    }
+
     // ------------------------------------------------------------ avatar
 
     private MeService meServiceWithProfile() {

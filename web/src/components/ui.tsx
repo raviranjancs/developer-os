@@ -42,6 +42,19 @@ export function SiteHeader() {
   );
 }
 
+/** Landing Premium CTA: logged-in users go to billing, not signup. */
+export function PremiumCta() {
+  const { user, loading } = useAuth();
+  return (
+    <Link
+      href={!loading && user ? "/dashboard/billing" : "/signup"}
+      className="btn-primary mt-6 inline-block px-5 py-2.5"
+    >
+      Go Premium
+    </Link>
+  );
+}
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-line">

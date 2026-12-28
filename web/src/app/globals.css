@@ -267,3 +267,38 @@ a[href] {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Phase 17 resume print: isolate the auto-generated resume sheet on a
+   clean A4 page (legacy downloadResumePdf behaviour). Everything else
+   (dashboard shell, rails, public nav, buttons) is hidden; the sheet
+   prints black-on-white regardless of the dark admin theme. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .resume-sheet,
+  .resume-sheet * {
+    visibility: visible;
+  }
+  .resume-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #18181b !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

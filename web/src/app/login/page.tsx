@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 import { Alert, Field, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { isSuperAdmin } from "@/lib/api";
 
 function LoginForm() {
   const { login } = useAuth();
@@ -22,8 +23,9 @@ function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      await login(username.trim(), password);
-      router.replace("/dashboard");
+      const user = await login(username.trim(), password);
+      // Platform admin has no ROLE_USER dashboard; land on Super Admin.
+      router.replace(isSuperAdmin(user.roles) ? "/super-admin" : "/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed. Please try again.");
       setBusy(false);

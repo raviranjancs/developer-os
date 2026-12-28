@@ -17,6 +17,8 @@ public interface LabExperimentRepository extends JpaRepository<LabExperiment, UU
     Optional<LabExperiment> findBySlug(String slug);
     Page<LabExperiment> findByStatus(LabStatus status, Pageable pageable);
     boolean existsBySlug(String slug);
+    long countByOwnerId(UUID ownerId);
+
 
     // Phase 10 owner-scoped (Lab module + public snapshot).
     List<LabExperiment> findByOwnerIdOrderByCreatedAtDesc(UUID ownerId);

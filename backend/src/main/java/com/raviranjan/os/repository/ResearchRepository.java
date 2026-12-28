@@ -17,6 +17,8 @@ public interface ResearchRepository extends JpaRepository<Research, UUID> {
     Optional<Research> findBySlug(String slug);
     Page<Research> findByStatus(ResearchStatus status, Pageable pageable);
     boolean existsBySlug(String slug);
+    long countByOwnerId(UUID ownerId);
+
 
     // Phase 10 owner-scoped (Research module + public snapshot).
     List<Research> findByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
