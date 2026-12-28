@@ -10,9 +10,9 @@
   --muted: 71 85 105;         /* slate-600 */
   --faint: 100 116 139;       /* slate-500 */
   --line: 226 232 240;        /* slate-200 */
-  --accent: 2 132 199;        /* sky-600, OneAIOS admin accent */
+  --accent: 37 99 235;        /* #2563EB unified */
   --accent-ink: 255 255 255;
-  --accent-soft: 224 242 254; /* sky-100 */
+  --accent-soft: 219 234 254;
   --danger: 185 28 28;
   --success: 21 101 52;
   color-scheme: light;
@@ -25,9 +25,9 @@
   --muted: 203 213 225;       /* slate-300 */
   --faint: 148 163 184;       /* slate-400 */
   --line: 35 41 56;           /* #232938 admin border */
-  --accent: 56 189 248;       /* #38bdf8 sky-400 */
-  --accent-ink: 8 47 73;
-  --accent-soft: 20 38 56;
+  --accent: 37 99 235;       /* #2563EB solid both themes */
+  --accent-ink: 255 255 255;
+  --accent-soft: 23 37 84;
   --danger: 248 113 113;
   --success: 74 222 128;
   color-scheme: dark;
@@ -51,8 +51,8 @@
 .public-shell {
   --bg: 248 250 252; --surface: 255 255 255; --raised: 241 245 249;
   --ink: 15 23 42; --muted: 71 85 105; --faint: 100 116 139;
-  --line: 226 232 240; --accent: 79 70 229; --accent-ink: 255 255 255;
-  --accent-soft: 238 242 255; --danger: 185 28 28; --success: 21 128 61;
+  --line: 226 232 240; --accent: 37 99 235; --accent-ink: 255 255 255;
+  --accent-soft: 219 234 254; --danger: 185 28 28; --success: 21 128 61;
   color-scheme: light;
   background: rgb(var(--bg)); color: rgb(var(--ink));
 }
@@ -67,22 +67,11 @@
   color-scheme: light;
   background: rgb(var(--bg)); color: rgb(var(--ink));
 }
-/* Phase 21: subtle grid + glow on the public page, both themes
-   (line/accent tokens flip with .dark, so no per-theme values). */
-.public-shell {
-  background-image:
-    radial-gradient(720px 360px at 50% -80px, rgb(var(--accent) / 0.14), transparent 70%),
-    linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--line) / 0.35) 1px, transparent 1px);
-  background-size: auto, 44px 44px, 44px 44px;
-  background-attachment: fixed;
-  transition: background-color 0.35s ease, color 0.35s ease;
-}
 .dark .public-shell {
   --bg: 10 10 18; --surface: 20 20 33; --raised: 31 36 48;
   --ink: 241 245 249; --muted: 203 213 225; --faint: 148 163 184;
-  --line: 35 41 56; --accent: 129 140 248; --accent-ink: 255 255 255;
-  --accent-soft: 30 27 75; --danger: 248 113 113; --success: 74 222 128;
+  --line: 35 41 56; --accent: 37 99 235; --accent-ink: 255 255 255;
+  --accent-soft: 23 37 84; --danger: 248 113 113; --success: 74 222 128;
   color-scheme: dark;
 }
 .dark .admin-shell {
@@ -95,9 +84,9 @@
 /* #2563EB as small text on the dark canvas is low contrast, so
    accent-coloured text (not solid buttons/active items, which keep
    white text on #2563EB) uses a lighter blue in dark theme. */
-.dark .admin-shell .text-accent { color: #93c5fd; }
-.dark .admin-shell .eyebrow { color: #93c5fd; }
-.admin-shell .card { @apply rounded-2xl border-line bg-surface shadow-card transition duration-200; }
+.dark .text-accent { color: #93c5fd; }
+.dark .eyebrow { color: #93c5fd; }
+.admin-shell .card { @apply rounded-xl border-line bg-surface shadow-card transition duration-200; }
 .admin-shell .card:hover { @apply -translate-y-px border-accent/40 shadow-raised; }
 .admin-shell .input { @apply border-line bg-bg shadow-inset; }
 .admin-shell .input:focus { @apply border-accent ring-4 ring-accent/15; box-shadow: none; }
@@ -129,16 +118,18 @@ html.theme-animating body {
   --muted: 71 85 105;         /* slate-600 */
   --faint: 100 116 139;       /* slate-500 */
   --line: 226 232 240;        /* slate-200 */
-  --accent: 2 132 199;        /* sky-600, OneAIOS admin accent */
+  --accent: 37 99 235;        /* #2563EB unified */
   --accent-ink: 255 255 255;
-  --accent-soft: 224 242 254; /* sky-100 */
+  --accent-soft: 219 234 254;
   --danger: 185 28 28;
   --success: 21 101 52;
   color-scheme: light;
 }
 
 html { scroll-behavior: smooth; }
-body { @apply bg-bg text-ink font-body antialiased; text-rendering: optimizeLegibility; }
+body { @apply bg-bg text-ink font-body antialiased; text-rendering: optimizeLegibility; overflow-x: clip; }
+img, video, iframe { max-width: 100%; }
+*, *::before, *::after { min-width: 0; }
 /* Phase 9 typography roles: Lexend headings, Inter interface chrome,
    Open Sans body copy, Roboto Mono technical data (font-mono). */
 h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading), var(--font-sans), system-ui, sans-serif; letter-spacing: -0.01em; }
@@ -188,15 +179,15 @@ button, input, select, textarea, nav, label { font-family: var(--font-sans), sys
   .input:focus { outline: none; border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.18); }
   .label { @apply mb-1.5 block text-[13px] font-semibold tracking-tight text-ink; }
   .btn-primary {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink shadow-card transition duration-150 hover:-translate-y-px hover:shadow-raised hover:brightness-110 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink shadow-card transition duration-150 hover:-translate-y-px hover:shadow-raised hover:brightness-110 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
   }
   .btn-ghost {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition duration-150 hover:-translate-y-px hover:border-faint hover:shadow-card active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-sm transition duration-150 hover:-translate-y-px hover:border-faint hover:shadow-card active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-danger {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg bg-danger px-4 py-2.5 text-sm font-semibold text-white shadow-card transition duration-150 hover:-translate-y-px hover:brightness-110 active:translate-y-0 disabled:opacity-60;
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-lg bg-danger px-4 py-2.5 text-sm font-semibold text-white shadow-card transition duration-150 hover:-translate-y-px hover:brightness-110 active:translate-y-0 disabled:opacity-60;
   }
-  .card { @apply rounded-2xl border border-line bg-surface shadow-card transition duration-200 hover:shadow-raised; }
+  .card { @apply rounded-xl border border-line bg-surface shadow-card transition duration-200 hover:shadow-raised; }
   .eyebrow { @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-accent; }
   .badge { @apply inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted; }
   .stat-card { @apply card p-5; }
@@ -206,6 +197,15 @@ button, input, select, textarea, nav, label { font-family: var(--font-sans), sys
   .data-table th { @apply px-4 py-3 font-semibold; }
   .data-table td { @apply border-b border-line/60 px-4 py-3 align-top; }
   .data-table tbody tr { @apply transition-colors hover:bg-accent-soft/40; }
+  /* Unified premium system: one spacing/type scale everywhere */
+  .page-x { @apply w-full px-4 sm:px-6 lg:px-12; }
+  .section-y { @apply py-12 sm:py-16 lg:py-20; }
+  .h-display { @apply text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl; }
+  .h-section { @apply text-2xl font-bold tracking-tight text-ink sm:text-3xl; }
+  .h-card { @apply text-base font-semibold tracking-tight text-ink; }
+  .body-copy { @apply text-[15px] leading-7 text-muted; }
+  .panel { @apply card p-5 sm:p-6; }
+  .chip { @apply badge; }
 }
 
 /* Phase 5 template accents: data-accent scopes the accent tokens.

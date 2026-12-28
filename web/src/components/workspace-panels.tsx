@@ -483,7 +483,7 @@ function AnalyticsTab({ initial }: { initial: AnalyticsOverview | null }) {
               aria-pressed={range === days}
               className={`rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
                 range === days
-                  ? "border-sky-500/30 bg-sky-500/10 text-sky-400"
+                  ? "border-accent/30 bg-accent/10 text-accent"
                   : "border-line text-slate-400 hover:text-slate-200"
               }`}
             >

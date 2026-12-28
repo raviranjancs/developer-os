@@ -238,7 +238,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean } = {}) {
                             {!item.read && (
                               <span
                                 aria-hidden
-                                className="h-2 w-2 shrink-0 rounded-full bg-indigo-400"
+                                className="h-2 w-2 shrink-0 rounded-full bg-accent"
                               />
                             )}
                             {item.title}

@@ -59,7 +59,7 @@ export default async function BusinessPublicPage(
       <section key="services" id="services"><h2 className="text-2xl font-semibold">Services</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {b.services.map((s) => (
-            <article key={s.id} className="rounded-2xl border border-line bg-surface p-5">
+            <article key={s.id} className="rounded-xl border border-line bg-surface p-5">
               <h3 className="font-semibold">{s.title}</h3>
               {s.description && <p className="mt-2 text-sm leading-relaxed text-muted">{s.description}</p>}
               {s.priceText && <p className="mt-3 font-semibold text-[#2563EB]">{s.priceText}</p>}
@@ -69,7 +69,7 @@ export default async function BusinessPublicPage(
       <section key="products" id="products"><h2 className="text-2xl font-semibold">Products</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {b.products.map((p) => (
-            <article key={p.id} className="overflow-hidden rounded-2xl border border-line bg-surface">
+            <article key={p.id} className="overflow-hidden rounded-xl border border-line bg-surface">
               {p.imageUrl && // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.imageUrl} alt={p.name} className="h-44 w-full object-cover" loading="lazy" />}
               <div className="p-5"><h3 className="font-semibold">{p.name}</h3>
@@ -81,7 +81,7 @@ export default async function BusinessPublicPage(
       <section key="gallery" id="gallery"><h2 className="text-2xl font-semibold">Gallery</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {b.gallery.map((g) => (
-            <figure key={g.id} className="overflow-hidden rounded-2xl border border-line bg-surface">
+            <figure key={g.id} className="overflow-hidden rounded-xl border border-line bg-surface">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={g.imageUrl} alt={g.caption ?? b.name} className="h-56 w-full object-cover" loading="lazy" />
               {g.caption && <figcaption className="p-3 text-sm text-muted">{g.caption}</figcaption>}
@@ -91,7 +91,7 @@ export default async function BusinessPublicPage(
       <section key="testimonials" id="testimonials"><h2 className="text-2xl font-semibold">Testimonials</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {b.testimonials.map((t) => (
-            <blockquote key={t.id} className="rounded-2xl border border-line bg-surface p-5">
+            <blockquote key={t.id} className="rounded-xl border border-line bg-surface p-5">
               {t.rating != null && <p className="flex gap-0.5 text-amber-500" aria-label={`${t.rating} of 5 stars`}>
                 {Array.from({ length: t.rating }).map((_, i) => <Star key={i} size={15} fill="currentColor" />)}</p>}
               <p className="mt-2 leading-relaxed">“{t.quote}”</p>
@@ -111,7 +111,7 @@ export default async function BusinessPublicPage(
         <MapPin size={22} /> Visit us</h2>
         {b.address && <p className="mt-3 max-w-prose text-muted">{b.address}</p>}
         {b.mapEmbedUrl && <iframe title={`Map — ${b.name}`} src={b.mapEmbedUrl} loading="lazy"
-          className="mt-4 h-80 w-full rounded-2xl border border-line" referrerPolicy="no-referrer-when-downgrade" />}
+          className="mt-4 h-80 w-full rounded-xl border border-line" referrerPolicy="no-referrer-when-downgrade" />}
         {b.address && <a className="mt-3 inline-block text-sm font-medium text-[#2563EB]"
           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}`}
           target="_blank" rel="noreferrer">Open in Google Maps ↗</a>}

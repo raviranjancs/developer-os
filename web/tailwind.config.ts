@@ -34,7 +34,6 @@ const config: Config = {
       boxShadow: {
         card: "0 1px 2px rgb(2 6 23 / 0.08), 0 12px 32px -16px rgb(2 6 23 / 0.25)",
         raised: "0 2px 4px rgb(2 6 23 / 0.10), 0 20px 44px -20px rgb(2 6 23 / 0.35)",
-        glow: "0 0 0 1px rgb(99 102 241 / 0.35), 0 8px 28px -10px rgb(99 102 241 / 0.55)",
         inset: "inset 0 1px 0 rgb(255 255 255 / 0.06)",
       },
       keyframes: {

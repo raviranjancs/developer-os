@@ -73,7 +73,7 @@ function portfolioError(err: unknown): { message: string; premium: boolean; limi
 }
 
 const smallBtn =
-  "inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:border-sky-500/40 hover:text-sky-300 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Overview "Projects" section (Phase 11, Render-style): one card per
@@ -278,7 +278,7 @@ export function PortfolioProjects({
                   </h3>
                   <div className="flex shrink-0 gap-1.5">
                     {portfolio.isDefault && (
-                      <span className="badge border-sky-500/30 bg-sky-500/10 text-sky-400">
+                      <span className="badge border-accent/30 bg-accent/10 text-accent">
                         <Star size={11} aria-hidden /> Default
                       </span>
                     )}
@@ -448,7 +448,7 @@ export function PortfolioProjects({
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="flex min-h-[12rem] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-6 text-center transition-colors hover:border-sky-500/50 hover:bg-sky-500/5"
+              className="flex min-h-[12rem] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line p-6 text-center transition-colors hover:border-accent/50 hover:bg-accent/5"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-line text-muted">
                 <Plus size={20} aria-hidden />
@@ -464,7 +464,7 @@ export function PortfolioProjects({
                   : "Multiple portfolios are a Pro feature — up to 5, each with its own slug and template."}
               </span>
               {!list.premium && (
-                <span className="badge border-sky-500/30 bg-sky-500/10 text-sky-400">
+                <span className="badge border-accent/30 bg-accent/10 text-accent">
                   <Zap size={11} aria-hidden /> Pro
                 </span>
               )}
@@ -484,14 +484,14 @@ export function PortfolioProjects({
               </div>
 
               {!list.premium && (
-                <div className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-sm leading-relaxed text-ink">
-                  <p className="flex items-center gap-1.5 font-semibold text-sky-300">
+                <div className="rounded-lg border border-accent/25 bg-accent/10 px-4 py-3 text-sm leading-relaxed text-ink">
+                  <p className="flex items-center gap-1.5 font-semibold text-accent">
                     <Zap size={15} aria-hidden /> Pro feature
                   </p>
                   <p className="mt-1 text-muted">
                     Free accounts include one portfolio. Pro unlocks up to 5 —
                     for example one for engineering roles, one for design.{" "}
-                    <Link href="/dashboard/billing" className="font-semibold text-sky-300 underline">
+                    <Link href="/dashboard/billing" className="font-semibold text-accent underline">
                       Upgrade in Billing
                     </Link>
                   </p>

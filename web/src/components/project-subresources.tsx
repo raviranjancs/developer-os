@@ -148,7 +148,7 @@ export function ProjectSubresources() {
             {KINDS.map((k) => (
               <button key={k.id} type="button" role="tab" aria-selected={kind === k.id}
                 onClick={() => { setKind(k.id); setForm({}); }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium ${kind === k.id ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30" : "text-muted hover:text-fg"}`}>
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium ${kind === k.id ? "bg-accent/15 text-accent border border-accent/30" : "text-muted hover:text-fg"}`}>
                 {k.label}
               </button>
             ))}

@@ -125,8 +125,8 @@ export default function DashboardOverview() {
       hint: "Experiments & prototypes",
       href: "/dashboard/lab",
       icon: FlaskConical,
-      iconClassName: "text-purple-400",
-      hoverClassName: "hover:border-purple-500/30",
+      iconClassName: "text-accent",
+      hoverClassName: "hover:border-accent/30",
     },
     {
       label: "Research Papers",

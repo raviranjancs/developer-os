@@ -80,7 +80,7 @@ export default function LandingPage() {
         {/* Product preview: stylised frame of the real public-page
             sections (not a screenshot); the live example is linked. */}
         <section aria-label="Product preview" className="mx-auto w-full max-w-4xl px-5 pb-24">
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-raised">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-raised">
             <div className="flex items-center gap-2 border-b border-line px-4 py-3">
               <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line" />
               <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-line" />
