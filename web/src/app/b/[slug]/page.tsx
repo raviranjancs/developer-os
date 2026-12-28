@@ -6,6 +6,7 @@ import { API_BASE, type Business } from "@/lib/api";
 import { SITE_URL } from "@/lib/public-portfolio";
 import { ThemeToggle } from "@/components/theme";
 import { EnquiryForm } from "./enquiry-form";
+import { AnalyticsBeacon } from "@/components/analytics-beacon";
 
 export const revalidate = 60;
 type PublicBusiness = Omit<Business, "id" | "published" | "publishedAt">;
@@ -124,6 +125,7 @@ export default async function BusinessPublicPage(
 
   return (
     <main className="min-h-screen w-full overflow-x-clip bg-bg text-ink">
+      <AnalyticsBeacon pageType="BUSINESS" slug={b.slug} />
       <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
         <div className="flex w-full items-center justify-between gap-4 px-6 py-4 lg:px-12">
           <span className="min-w-0 truncate text-lg font-bold">{b.name}</span>

@@ -13,6 +13,7 @@ import { isNoindexUsername } from "@/lib/test-accounts";
 import { fetchPublicActivity } from "@/lib/activity";
 import type { SearchItem } from "./public-search";
 import { PublicNavbar } from "./public-navbar";
+import { AnalyticsBeacon } from "@/components/analytics-beacon";
 
 /**
  * Public panel: /u/{username} renders the default portfolio's published
@@ -180,6 +181,7 @@ export async function PublicPortfolioPage({
 
   return (
     <div className="public-shell min-h-screen w-full overflow-x-clip font-sans">
+      <AnalyticsBeacon pageType="PROFILE" username={data.username} slug={slug} />
       <PublicNavbar
         name={name}
         username={data.username}

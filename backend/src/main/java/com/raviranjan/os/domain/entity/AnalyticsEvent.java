@@ -24,7 +24,8 @@ public class AnalyticsEvent {
     @Column(length = 500)
     private String referrer;
 
-    @Column(name = "ip_hash", nullable = false, length = 64)
+    /** Legacy page-view dedupe hash; null for beacon events (no IP stored). */
+    @Column(name = "ip_hash", length = 64)
     private String ipHash;
 
     @Column(name = "country_code", length = 10)

@@ -21,6 +21,7 @@ import {
 } from "@/lib/api";
 import { formatDate, formatMinor, humanize, isSuccessStatus, planLabel } from "@/lib/billing";
 import { Alert, PageHeading, Spinner } from "@/components/ui";
+import { EntitlementsPanel } from "@/components/entitlements-panel";
 
 /**
  * Phase 15 — Premium (user: "make premium that through user pay me").
@@ -224,6 +225,8 @@ export default function BillingPage() {
       )}
       {error && <Alert kind="error">{error}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
+
+      <EntitlementsPanel />
 
       {!overview && !loadError ? (
         <Spinner label="Loading billing…" />

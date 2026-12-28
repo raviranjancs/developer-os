@@ -42,6 +42,29 @@ public class OwnerNotificationService {
         this.auditLogRepository = auditLogRepository;
     }
 
+    // Phase 5: preferences + email outbox. Optional setters keep the
+    // legacy two-repository constructor (unit tests) working with the
+    // default behaviour (in-app on, email off).
+    private NotificationPreferenceService preferenceService;
+    private EmailOutboxService emailOutboxService;
+    private com.raviranjan.os.repository.UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPreferenceService(NotificationPreferenceService preferenceService) {
+        this.preferenceService = preferenceService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEmailOutboxService(EmailOutboxService emailOutboxService) {
+        this.emailOutboxService = emailOutboxService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setUserRepository(
+            com.raviranjan.os.repository.UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
     // ---------------------------------------------------------------
     // Notifications: read side
     // ---------------------------------------------------------------
@@ -90,19 +113,56 @@ public class OwnerNotificationService {
     // Notifications + audit: write side (used by other services)
     // ---------------------------------------------------------------
 
+    /**
+     * Notify an owner, respecting Phase 5 preferences: the category is
+     * derived from {@code type}; in-app row only when inAppEnabled,
+     * email queued in the outbox only when emailEnabled (delivery
+     * itself depends on a configured mail provider — see
+     * EmailOutboxService). Returns the saved notification, or null
+     * when the owner opted out of in-app for this category.
+     */
     public Notification notifyOwner(UUID ownerId, String title, String message,
                                     String level, String priority, String type,
                                     String actionUrl) {
-        Notification notification = new Notification();
-        notification.setOwnerId(ownerId);
-        notification.setTitle(truncate(title, 200));
-        notification.setMessage(message != null ? message : "");
-        notification.setLevel(level != null ? level : "INFO");
-        notification.setPriority(priority != null ? priority : "MEDIUM");
-        notification.setType(type != null ? type : "SYSTEM");
-        notification.setActionUrl(truncate(actionUrl, 500));
-        notification.setRead(false);
-        return notificationRepository.save(notification);
+        com.raviranjan.os.domain.enums.NotificationCategory category =
+                com.raviranjan.os.domain.enums.NotificationCategory.fromType(type);
+        NotificationPreferenceService.Effective preference = preferenceService != null
+                ? preferenceService.preferenceFor(ownerId, category)
+                : NotificationPreferenceService.Effective.DEFAULT;
+
+        Notification saved = null;
+        if (preference.inAppEnabled()) {
+            Notification notification = new Notification();
+            notification.setOwnerId(ownerId);
+            notification.setTitle(truncate(title, 200));
+            notification.setMessage(message != null ? message : "");
+            notification.setLevel(level != null ? level : "INFO");
+            notification.setPriority(priority != null ? priority : "MEDIUM");
+            notification.setType(type != null ? type : "SYSTEM");
+            notification.setActionUrl(truncate(actionUrl, 500));
+            notification.setRead(false);
+            saved = notificationRepository.save(notification);
+        }
+        if (preference.emailEnabled() && emailOutboxService != null
+                && userRepository != null && ownerId != null) {
+            Notification savedRef = saved;
+            userRepository.findById(ownerId).ifPresent(owner -> {
+                String body = (message != null ? message : "")
+                        + (actionUrl != null && !actionUrl.isBlank()
+                                ? "\n\nOpen: " + actionUrl : "");
+                emailOutboxService.enqueue(ownerId, owner.getEmail(),
+                        title != null ? title : "Notification", body,
+                        "<p>" + escapeHtml(body).replace("\n", "<br>") + "</p>",
+                        category.name(),
+                        savedRef != null ? "notification:" + savedRef.getId() : null);
+            });
+        }
+        return saved;
+    }
+
+    private static String escapeHtml(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     public void audit(UUID ownerId, String principal, String action,

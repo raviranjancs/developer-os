@@ -75,8 +75,9 @@ import java.util.stream.Collectors;
 public class PortfolioService {
 
     static final Duration CACHE_TTL = Duration.ofSeconds(60);
-    public static final int FREE_PORTFOLIO_LIMIT = 1;
-    public static final int PREMIUM_PORTFOLIO_LIMIT = 5;
+    /** Aliases; the limit rule itself lives in EntitlementService. */
+    public static final int FREE_PORTFOLIO_LIMIT = EntitlementService.FREE_PORTFOLIO_LIMIT;
+    public static final int PREMIUM_PORTFOLIO_LIMIT = EntitlementService.PREMIUM_PORTFOLIO_LIMIT;
     public static final String DEFAULT_SLUG = "main";
     private static final java.util.regex.Pattern SLUG_PATTERN =
             java.util.regex.Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
@@ -513,8 +514,8 @@ public class PortfolioService {
         User user = requireUser(ownerId);
         reconcilePortfolios(ownerId);
         List<Portfolio> all = scopeService().livePortfolios(ownerId);
-        boolean premium = templateService.isPremium(ownerId);
-        int limit = premium ? PREMIUM_PORTFOLIO_LIMIT : FREE_PORTFOLIO_LIMIT;
+        boolean premium = scopeService().isPremium(ownerId);
+        int limit = scopeService().limitFor(ownerId);
         // A user who never published still has one (implicit) portfolio slot.
         List<PortfolioDto> dtos = all.stream().map(p -> toDto(user, p)).toList();
         return new PortfolioListDto(dtos, premium, limit, Math.max(dtos.size(), 1));
@@ -536,8 +537,8 @@ public class PortfolioService {
         reconcilePortfolios(ownerId);
         ensureDefaultPortfolio(user);
         long count = scopeService().livePortfolios(ownerId).size();
-        boolean premium = templateService.isPremium(ownerId);
-        int limit = premium ? PREMIUM_PORTFOLIO_LIMIT : FREE_PORTFOLIO_LIMIT;
+        boolean premium = scopeService().isPremium(ownerId);
+        int limit = scopeService().limitFor(ownerId);
         if (count >= limit) {
             if (!premium) {
                 throw new PortfolioLimitException(PortfolioLimitException.PREMIUM_CODE,
@@ -912,8 +913,7 @@ public class PortfolioService {
     }
 
     private int portfolioLimit(UUID ownerId) {
-        return templateService.isPremium(ownerId)
-                ? PREMIUM_PORTFOLIO_LIMIT : FREE_PORTFOLIO_LIMIT;
+        return scopeService().limitFor(ownerId);
     }
 
     private String normalizeSlug(String raw, String name) {

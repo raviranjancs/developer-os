@@ -45,7 +45,7 @@ function navGroups(username: string): NavGroup[] {
       { href: "/social", label: "My Posts", icon: Users },
       { href: "/social#saved", label: "Saved", icon: Bookmark },
       { href: `/u/${username}/posts`, label: "My Network", icon: Network },
-      soon("Explore", Compass),
+      { href: "/search", label: "Search / Explore", icon: Compass },
     ]},
     { label: "Identity", items: [
       { href: "/dashboard/portfolios", label: "My Portfolios", icon: Layers },

@@ -155,6 +155,11 @@ public class SecurityConfig {
                 // Phase 13 public "Ask AI" chat: published snapshots only,
                 // rate-limited in MeAiAgentService; unpublished = 404.
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/public/u/*/ai/chat").permitAll();
+                // Phase 5 analytics beacon: anonymous, allow-listed event
+                // types, no IP/user-agent read or stored (see
+                // AnalyticsBeaconService); global rate cap in the service.
+                auth.requestMatchers(HttpMethod.POST,
+                        "/api/v1/public/analytics/beacon").permitAll();
                 // Phase 5 public template catalogue: published templates only
                 // (enforced in TemplateService); read-only, GET only.
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/templates", "/api/v1/templates/*").permitAll();
