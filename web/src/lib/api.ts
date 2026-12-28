@@ -527,6 +527,9 @@ export interface PublicExperience {
   responsibilities: string | null;
   technologies: string | null;
   achievements: string | null;
+  /** Phase 18: internship verification links; absent on older snapshots. */
+  offerLetterUrl?: string | null;
+  certificateUrl?: string | null;
   displayOrder: number;
 }
 

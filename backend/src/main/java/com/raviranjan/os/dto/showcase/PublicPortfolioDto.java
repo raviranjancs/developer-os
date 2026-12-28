@@ -178,6 +178,11 @@ public record PublicPortfolioDto(
             String responsibilities,
             String technologies,
             String achievements,
+            // Phase 18: internship verification links (legacy oneaios
+            // "Offer Letters & Completion Certificates Verified").
+            // Null on snapshots published before Phase 18.
+            String offerLetterUrl,
+            String certificateUrl,
             int displayOrder
     ) {}
 

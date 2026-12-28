@@ -72,7 +72,7 @@ function prettyStatus(status: string | null | undefined): string | null {
 /* -------------------------------------------------------------- primitives */
 
 interface Styles {
-  sectionHead: (index: string | null, eyebrow: string, title: string) => ReactNode;
+  sectionHead: (index: string | null, eyebrow: string, title: string, subtitle?: string) => ReactNode;
   card: string;
   title: string;
   meta: string;
@@ -87,7 +87,7 @@ interface Styles {
 function stylesFor(variant: ModuleVariant): Styles {
   if (variant === "oneaios") {
     return {
-      sectionHead: (index, eyebrow, title) => (
+      sectionHead: (index, eyebrow, title, subtitle) => (
         <>
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-indigo-400">
             {index ? `${index} · ` : ""}
@@ -96,6 +96,7 @@ function stylesFor(variant: ModuleVariant): Styles {
           <h2 className="mt-2 font-heading text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">
             {title}
           </h2>
+          {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
         </>
       ),
       card: "rounded-[10px] border border-[#232938] bg-[#141421] p-5",
@@ -110,10 +111,11 @@ function stylesFor(variant: ModuleVariant): Styles {
     };
   }
   return {
-    sectionHead: (_index, eyebrow, title) => (
+    sectionHead: (_index, eyebrow, title, subtitle) => (
       <>
         <p className="eyebrow">{eyebrow}</p>
         <h2 className="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">{title}</h2>
+        {subtitle && <p className="mt-2 text-sm text-muted">{subtitle}</p>}
       </>
     ),
     card: "card p-6",
@@ -427,6 +429,14 @@ function Integrations({ items, styles }: { items: PublicIntegration[]; styles: S
   );
 }
 
+function EmptyState({ text, styles }: { text: string; styles: Styles }) {
+  return (
+    <div className={`${styles.card} p-8 text-center`}>
+      <p className={styles.body}>{text}</p>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------- main */
 
 export type ModuleSectionKey =
@@ -460,6 +470,7 @@ export function ModuleSections({
   variant,
   startIndex = 0,
   only,
+  alwaysRender = false,
 }: {
   data: PublicPortfolio;
   variant: ModuleVariant;
@@ -467,6 +478,12 @@ export function ModuleSections({
   startIndex?: number;
   /** Phase 13: render just this module section (homepage ordering). */
   only?: ModuleSectionKey;
+  /**
+   * Phase 18 (oneaios parity): render every legacy section even when
+   * empty, with a visitor-appropriate empty state — never a stuck
+   * "Loading..." and never owner-facing Admin CMS instructions.
+   */
+  alwaysRender?: boolean;
 }) {
   const styles = stylesFor(variant);
   const articles = visibleArticles(data);
@@ -480,20 +497,34 @@ export function ModuleSections({
   const nextIndex = () =>
     variant === "oneaios" ? String(++n).padStart(2, "0") : null;
 
-  const sections: { id: string; eyebrow: string; title: string; body: ReactNode }[] = [];
+  const sections: { id: string; eyebrow: string; title: string; subtitle?: string; body: ReactNode }[] = [];
   // Legacy public-panel order (frontend/public/index.html):
   // Contribution Stories, Coding Journey & DSA, Research Hub,
   // Engineering Lab, Engineering Notes & Writing, connected profiles.
-  if (stories.length > 0)
-    sections.push({ id: "contributions", eyebrow: "Why I Contributed", title: "Contribution Stories", body: <Stories items={stories} styles={styles} /> });
-  if (dsa.length > 0)
-    sections.push({ id: "coding", eyebrow: "Algorithmic Mastery", title: "Coding Journey & DSA Notes", body: <Dsa items={dsa} styles={styles} /> });
-  if (research.length > 0)
-    sections.push({ id: "research", eyebrow: "Investigations & Papers", title: "Research Hub", body: <Research items={research} styles={styles} /> });
-  if (lab.length > 0)
-    sections.push({ id: "lab", eyebrow: "Experimental Builds", title: "Engineering Lab", body: <Lab items={lab} styles={styles} /> });
-  if (articles.length > 0)
-    sections.push({ id: "writing", eyebrow: "Technical Essays", title: "Engineering Notes & Writing", body: <Writing items={articles} styles={styles} /> });
+  if (stories.length > 0 || alwaysRender)
+    sections.push({ id: "contributions", eyebrow: "Why I Contributed", title: "Contribution Stories", subtitle: "Key engineering takeaways from open-source work.", body: stories.length > 0 ? <Stories items={stories} styles={styles} /> : <EmptyState text="No open-source contribution stories yet." styles={styles} /> });
+  if (dsa.length > 0 || alwaysRender)
+    sections.push({
+      id: "coding",
+      eyebrow: "Algorithmic Mastery",
+      title: "Coding Journey & DSA Notes",
+      subtitle: "Algorithmic patterns & complexity notes.",
+      body: (
+        <div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-200">Featured Algorithmic Case Notes</span>
+            <span className="text-xs text-slate-400">LeetCode + GeeksforGeeks Telemetry</span>
+          </div>
+          {dsa.length > 0 ? <Dsa items={dsa} styles={styles} /> : <EmptyState text="No DSA problem notes saved yet." styles={styles} />}
+        </div>
+      ),
+    });
+  if (research.length > 0 || alwaysRender)
+    sections.push({ id: "research", eyebrow: "Investigations & Papers", title: "Research Hub", subtitle: "Systems architecture & AI pipeline notes.", body: research.length > 0 ? <Research items={research} styles={styles} /> : <EmptyState text="No research publications yet." styles={styles} /> });
+  if (lab.length > 0 || alwaysRender)
+    sections.push({ id: "lab", eyebrow: "Experimental Builds", title: "Engineering Lab", subtitle: "Rapid prototypes & technical experiments.", body: lab.length > 0 ? <Lab items={lab} styles={styles} /> : <EmptyState text="No engineering lab experiments yet." styles={styles} /> });
+  if (articles.length > 0 || alwaysRender)
+    sections.push({ id: "writing", eyebrow: "Technical Essays", title: "Engineering Notes & Writing", subtitle: "Concise essays on backend & system design.", body: articles.length > 0 ? <Writing items={articles} styles={styles} /> : <EmptyState text="No engineering articles yet." styles={styles} /> });
   if (integrations.length > 0)
     sections.push({ id: "profiles", eyebrow: "Connected Platforms", title: "Connected Profiles", body: <Integrations items={integrations} styles={styles} /> });
 
@@ -504,7 +535,7 @@ export function ModuleSections({
     <>
       {visible.map((section) => (
         <section key={section.id} id={section.id} aria-label={section.title} className="scroll-mt-24">
-          {styles.sectionHead(nextIndex(), section.eyebrow, section.title)}
+          {styles.sectionHead(nextIndex(), section.eyebrow, section.title, section.subtitle)}
           <div className={variant === "oneaios" ? "mt-6" : "mt-8"}>{section.body}</div>
         </section>
       ))}
