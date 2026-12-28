@@ -142,6 +142,14 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, ex.getStatus());
     }
 
+    /** Organization failure with a stable code (ORG_FORBIDDEN, ORG_SLUG_TAKEN, ...). */
+    @ExceptionHandler(OrganizationException.class)
+    public ResponseEntity<ErrorResponse> handleOrganization(OrganizationException ex, HttpServletRequest request) {
+        return new ResponseEntity<>(new ErrorResponse(
+                ex.getStatus().value(), ex.getStatus().getReasonPhrase(),
+                ex.getMessage(), request.getRequestURI(), ex.getCode()), ex.getStatus());
+    }
+
     /** Malformed JSON / unknown enum value in the body is a client error, not a 500. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {

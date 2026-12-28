@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 
+import com.raviranjan.os.domain.enums.ProfileVisibility;
+
 import java.util.UUID;
 
 /** Own-profile view/update payload. No owner/user id fields: owner comes from the JWT. */
@@ -24,6 +26,10 @@ public class MeProfileDto {
     private Boolean availableForHire;
     @Size(max = 2000) private String currentFocus;
     @Size(max = 500) private String resumeUrl;
+    /** VEYRA Phase 2 cover banner; http(s) URL, blank clears it. */
+    @Size(max = 1000) private String coverImageUrl;
+    /** VEYRA Phase 2: PUBLIC (default) or PRIVATE (public reads 404). */
+    private ProfileVisibility profileVisibility;
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -49,4 +55,10 @@ public class MeProfileDto {
     public void setCurrentFocus(String currentFocus) { this.currentFocus = currentFocus; }
     public String getResumeUrl() { return resumeUrl; }
     public void setResumeUrl(String resumeUrl) { this.resumeUrl = resumeUrl; }
+    public String getCoverImageUrl() { return coverImageUrl; }
+    public void setCoverImageUrl(String coverImageUrl) { this.coverImageUrl = coverImageUrl; }
+    public ProfileVisibility getProfileVisibility() { return profileVisibility; }
+    public void setProfileVisibility(ProfileVisibility profileVisibility) {
+        this.profileVisibility = profileVisibility;
+    }
 }

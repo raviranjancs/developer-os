@@ -1,6 +1,7 @@
 package com.raviranjan.os.domain.entity;
 
 import com.raviranjan.os.common.BaseEntity;
+import com.raviranjan.os.domain.enums.ProfileVisibility;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +50,16 @@ public class Profile extends BaseEntity {
     @Column(name = "resume_url", length = 500)
     private String resumeUrl;
 
+    /** VEYRA Phase 2: profile cover banner (http(s) URL only). */
+    @Column(name = "cover_image_url", length = 1000)
+    private String coverImageUrl;
+
+    /** VEYRA Phase 2: PRIVATE hides every public read of this user
+     *  (portfolio/activity/Ask AI/contact/sitemap) behind a plain 404. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "profile_visibility", nullable = false, length = 20)
+    private ProfileVisibility profileVisibility = ProfileVisibility.PUBLIC;
+
     @Column(name = "system_status", length = 100)
     private String systemStatus = "ALL_SYSTEMS_OPERATIONAL";
 
@@ -78,6 +89,15 @@ public class Profile extends BaseEntity {
     public void setCurrentFocus(String currentFocus) { this.currentFocus = currentFocus; }
     public String getResumeUrl() { return resumeUrl; }
     public void setResumeUrl(String resumeUrl) { this.resumeUrl = resumeUrl; }
+    public String getCoverImageUrl() { return coverImageUrl; }
+    public void setCoverImageUrl(String coverImageUrl) { this.coverImageUrl = coverImageUrl; }
+    public ProfileVisibility getProfileVisibility() {
+        return profileVisibility != null ? profileVisibility : ProfileVisibility.PUBLIC;
+    }
+    public void setProfileVisibility(ProfileVisibility profileVisibility) {
+        this.profileVisibility = profileVisibility != null
+                ? profileVisibility : ProfileVisibility.PUBLIC;
+    }
     public String getSystemStatus() { return systemStatus; }
     public void setSystemStatus(String systemStatus) { this.systemStatus = systemStatus; }
     public List<SocialLink> getSocialLinks() { return socialLinks; }

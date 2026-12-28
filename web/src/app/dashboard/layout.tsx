@@ -5,7 +5,7 @@ import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Activity, BarChart3, Binary, Bot, BookOpen, Briefcase, CheckSquare,
+  Activity, BarChart3, Binary, Bot, BookOpen, Briefcase, Building2, CheckSquare,
   ChevronRight, CircleUserRound, Crown, Code, Cpu, Eye, FileCode2,
   FlaskConical, FolderKanban, GitFork, Github, Globe, Inbox,
   LayoutDashboard, FileText, LayoutTemplate, LogOut, Menu, Network,
@@ -19,6 +19,7 @@ import { LazyAskAiRail } from "@/components/showcase/lazy-public-widgets";
 import { Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 import { activeNavHref } from "@/lib/nav-active";
+import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 
 interface NavItem { href: string; label: string; icon: LucideIcon; badge?: string; soon?: boolean }
 interface NavGroup { label: string; items: NavItem[] }
@@ -64,6 +65,7 @@ const navGroups: NavGroup[] = [
     { href: "/social/create", label: "Create Post", icon: PenTool },
   ]},
   { label: "Business", items: [
+    { href: "/dashboard/organizations", label: "Organizations", icon: Building2 },
     { href: "/dashboard/business", label: "Create Business Portfolio", icon: Briefcase },
   ]},
   { label: "Coming soon", items: [
@@ -132,6 +134,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"
           className="rounded-lg bg-raised p-1.5 text-muted hover:text-ink lg:hidden"><X size={16} aria-hidden /></button>
       </div>
+      <WorkspaceSwitcher username={user.username} />
       <nav aria-label="Dashboard" className="flex-1 space-y-6 overflow-y-auto px-3 py-4 text-[13px]">
         {groups.map((group) => (
           <div key={group.label}>

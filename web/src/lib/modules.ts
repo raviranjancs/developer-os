@@ -26,7 +26,7 @@ export const platformModules: PlatformModule[] = [
   { id: "writing", label: "Writing Studio", domain: "writing", status: "soon" },
   { id: "developer", label: "Developer Studio", domain: "developer", status: "soon" },
   { id: "business", label: "Business Portfolio", domain: "business", status: "live", href: "/dashboard/business" },
-  { id: "organizations", label: "Organizations & Teams", domain: "organization", status: "soon" },
+  { id: "organizations", label: "Organizations & Teams", domain: "organization", status: "live", href: "/dashboard/organizations" },
   { id: "ai", label: "AI Assistant (BYOK)", domain: "ai", status: "live", href: "/dashboard/ai-config" },
   { id: "billing", label: "Premium & Billing", domain: "billing", status: "live", href: "/dashboard/billing" },
   { id: "templates", label: "Templates", domain: "templates", status: "dormant" },

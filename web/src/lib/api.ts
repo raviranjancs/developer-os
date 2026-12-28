@@ -71,6 +71,10 @@ export interface Profile {
   availableForHire?: boolean;
   currentFocus?: string;
   resumeUrl?: string;
+  /** VEYRA Phase 2 cover banner (http(s) URL; blank clears it). */
+  coverImageUrl?: string | null;
+  /** VEYRA Phase 2: PRIVATE hides the public page behind 404. */
+  profileVisibility?: "PUBLIC" | "PRIVATE";
 }
 
 export interface Project {
@@ -1488,4 +1492,106 @@ export const businessApi = {
   testimonials: bizCrud<BusinessTestimonial>("testimonials"),
   enquiry: (slug: string, body: { name: string; email: string; phone?: string; subject?: string; message: string }) =>
     apiFetch<{ id: string; status: string }>(`/api/v1/public/b/${encodeURIComponent(slug)}/enquiry`, json("POST", body)),
+};
+
+/* ------------------------------------------------- organizations (Phase 2) */
+
+export type OrganizationRole = "OWNER" | "ADMIN" | "EDITOR" | "MEMBER" | "VIEWER";
+export type OrganizationVisibility = "PUBLIC" | "PRIVATE";
+export type OrganizationInviteStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED" | "EXPIRED";
+
+export interface Organization {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string | null;
+  logoUrl?: string | null;
+  coverImageUrl?: string | null;
+  websiteUrl?: string | null;
+  location?: string | null;
+  email?: string | null;
+  visibility: OrganizationVisibility;
+  myRole: OrganizationRole;
+  memberCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** Public org page payload (PUBLIC orgs only; no roster, just the count). */
+export type PublicOrganization = Omit<Organization, "myRole" | "visibility">;
+
+export interface OrganizationInput {
+  name: string;
+  slug?: string;
+  description?: string;
+  logoUrl?: string;
+  coverImageUrl?: string;
+  websiteUrl?: string;
+  location?: string;
+  email?: string;
+  visibility?: OrganizationVisibility;
+}
+
+export interface OrganizationMember {
+  userId: string;
+  username: string;
+  displayName?: string | null;
+  role: OrganizationRole;
+  joinedAt?: string;
+}
+
+export interface OrganizationInvite {
+  id: string;
+  organizationId: string;
+  organizationSlug: string;
+  organizationName: string;
+  invitedUsername: string;
+  invitedByUsername: string;
+  role: OrganizationRole;
+  status: OrganizationInviteStatus;
+  expiresAt?: string;
+  createdAt?: string;
+}
+
+/** Create-invite response: the raw token appears only here, once. */
+export interface CreatedOrganizationInvite {
+  invite: OrganizationInvite;
+  token: string;
+}
+
+const orgBase = "/api/v1/me/organizations";
+const orgPath = (id: string) => `${orgBase}/${encodeURIComponent(id)}`;
+
+export const organizationsApi = {
+  list: () => apiFetch<Organization[]>(orgBase),
+  create: (body: OrganizationInput) => apiFetch<Organization>(orgBase, json("POST", body)),
+  get: (id: string) => apiFetch<Organization>(orgPath(id)),
+  update: (id: string, body: Partial<OrganizationInput>) =>
+    apiFetch<Organization>(orgPath(id), json("PUT", body)),
+  remove: (id: string) => apiFetch<unknown>(orgPath(id), json("DELETE")),
+  leave: (id: string) => apiFetch<unknown>(`${orgPath(id)}/leave`, json("POST")),
+  transferOwnership: (id: string, userId: string) =>
+    apiFetch<Organization>(`${orgPath(id)}/transfer-ownership`, json("POST", { userId })),
+  members: (id: string) => apiFetch<OrganizationMember[]>(`${orgPath(id)}/members`),
+  updateMemberRole: (id: string, userId: string, role: OrganizationRole) =>
+    apiFetch<OrganizationMember>(
+      `${orgPath(id)}/members/${encodeURIComponent(userId)}`, json("PATCH", { role })),
+  removeMember: (id: string, userId: string) =>
+    apiFetch<unknown>(`${orgPath(id)}/members/${encodeURIComponent(userId)}`, json("DELETE")),
+  /** Invite an existing user by username XOR email; OWNER is not invitable. */
+  createInvite: (id: string, body: { username?: string; email?: string; role: OrganizationRole }) =>
+    apiFetch<CreatedOrganizationInvite>(`${orgPath(id)}/invites`, json("POST", body)),
+  invites: (id: string) => apiFetch<OrganizationInvite[]>(`${orgPath(id)}/invites`),
+  revokeInvite: (id: string, inviteId: string) =>
+    apiFetch<OrganizationInvite>(
+      `${orgPath(id)}/invites/${encodeURIComponent(inviteId)}`, json("DELETE")),
+  myInvites: () => apiFetch<OrganizationInvite[]>("/api/v1/me/organization-invites"),
+  acceptInvite: (inviteId: string) =>
+    apiFetch<Organization>(
+      `/api/v1/me/organization-invites/${encodeURIComponent(inviteId)}/accept`, json("POST")),
+  declineInvite: (inviteId: string) =>
+    apiFetch<OrganizationInvite>(
+      `/api/v1/me/organization-invites/${encodeURIComponent(inviteId)}/decline`, json("POST")),
+  acceptInviteByToken: (token: string) =>
+    apiFetch<Organization>("/api/v1/me/organization-invites/accept-by-token", json("POST", { token })),
 };

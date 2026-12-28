@@ -12,6 +12,7 @@ import com.raviranjan.os.domain.entity.Profile;
 import com.raviranjan.os.domain.entity.User;
 import com.raviranjan.os.domain.enums.InquiryStatus;
 import com.raviranjan.os.domain.enums.PortfolioStatus;
+import com.raviranjan.os.domain.enums.ProfileVisibility;
 import com.raviranjan.os.dto.crm.ContactInquiryRequest;
 import com.raviranjan.os.dto.showcase.PortfolioDtos.CreatePortfolioRequest;
 import com.raviranjan.os.dto.showcase.PortfolioDtos.InboxItemDto;
@@ -290,7 +291,8 @@ public class PortfolioService {
                                         String clientIp, String referrer) {
         String key = cacheKey(username, slug);
         CacheEntry cached = publicCache.get(key);
-        if (cached != null && cached.expiresAt().isAfter(Instant.now())) {
+        if (cached != null && cached.expiresAt().isAfter(Instant.now())
+                && !isProfilePrivate(cached.ownerId())) {
             recordView(cached.ownerId(), cached.payload().username(),
                     cached.payload().portfolioSlug(), clientIp, referrer);
             return cached.payload();
@@ -335,10 +337,18 @@ public class PortfolioService {
         Map<UUID, User> users = userRepository
                 .findAllById(published.stream().map(Portfolio::getOwnerId).toList())
                 .stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        // VEYRA Phase 2: PRIVATE profiles leave the sitemap too.
+        java.util.Set<UUID> privateOwners = profileRepository
+                .findByOwnerIdIn(published.stream().map(Portfolio::getOwnerId).toList())
+                .stream()
+                .filter(profile -> profile.getProfileVisibility() == ProfileVisibility.PRIVATE)
+                .map(Profile::getOwnerId)
+                .collect(Collectors.toSet());
         return published.stream()
                 .filter(p -> {
                     User user = users.get(p.getOwnerId());
-                    return user != null && user.isActive();
+                    return user != null && user.isActive()
+                            && !privateOwners.contains(p.getOwnerId());
                 })
                 .map(p -> new SitemapUsernameDto(
                         users.get(p.getOwnerId()).getUsername(),
@@ -644,6 +654,13 @@ public class PortfolioService {
     // Helpers
     // ---------------------------------------------------------------
 
+    /** VEYRA Phase 2 profile privacy; no profile row = PUBLIC default. */
+    private boolean isProfilePrivate(UUID ownerId) {
+        return profileRepository.findByOwnerId(ownerId)
+                .map(profile -> profile.getProfileVisibility() == ProfileVisibility.PRIVATE)
+                .orElse(false);
+    }
+
     private User requireUser(UUID ownerId) {
         return userRepository.findById(ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -654,6 +671,11 @@ public class PortfolioService {
         User user = userRepository.findByUsernameIgnoreCase(normalizedUsername)
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio not found"));
         if (!user.isActive()) {
+            throw new ResourceNotFoundException("Portfolio not found");
+        }
+        // VEYRA Phase 2: PRIVATE profile = plain 404 on every public
+        // read (snapshot, activity, Ask AI, contact), like unpublished.
+        if (isProfilePrivate(user.getId())) {
             throw new ResourceNotFoundException("Portfolio not found");
         }
         return user;

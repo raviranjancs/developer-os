@@ -154,8 +154,18 @@ public record PublicPortfolioDto(
             String location,
             String email,
             boolean availableForHire,
-            String resumeUrl
-    ) {}
+            String resumeUrl,
+            // VEYRA Phase 2 cover banner; null on snapshots published
+            // before it (Jackson passes null for the missing field).
+            String coverImageUrl
+    ) {
+        /** Pre-Phase-2 constructor (no cover). */
+        public Profile(String fullName, String headline, String bio, String avatarUrl,
+                String location, String email, boolean availableForHire, String resumeUrl) {
+            this(fullName, headline, bio, avatarUrl, location, email,
+                    availableForHire, resumeUrl, null);
+        }
+    }
 
     public record Project(
             String slug,
