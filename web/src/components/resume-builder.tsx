@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatCategory } from "@/lib/category";
 import Link from "next/link";
 import { Printer } from "lucide-react";
 import { Alert, Spinner } from "@/components/ui";
@@ -308,7 +309,7 @@ function ResumeSheet({ data, sections }: { data: ResumeData; sections: SectionTo
                   {str(project, "title")}
                   {str(project, "category") && (
                     <span className="ml-2 font-mono text-[11px] font-normal uppercase tracking-wider text-neutral-500">
-                      {str(project, "category")}
+                      {formatCategory(str(project, "category"))}
                     </span>
                   )}
                 </p>

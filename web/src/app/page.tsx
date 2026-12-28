@@ -104,7 +104,7 @@ export default function LandingPage() {
             </div>
           </div>
           <p className="mt-3 text-center text-sm text-muted">
-            Preview of a published Shilp page.{" "}
+            Preview of a published Shilp page (illustration, not a screenshot).{" "}
             <Link href="/u/shilptest" className="font-medium text-accent hover:underline">
               Open the live example →
             </Link>
@@ -124,6 +124,7 @@ export default function LandingPage() {
               <li>Public page at /u/username</li>
               <li>Notifications, inbox, analytics</li>
               <li>Ask AI agent on your public page</li>
+              {/* Real default: backend app.ai.free-monthly-limit (SHILP_AI_FREE_MONTHLY, default 100 in application.yml / AiStudioService). Update together. */}
               <li>AI generation limit: 100/month</li>
             </ul>
             <Link href="/signup" className="btn-ghost mt-6 inline-block px-5 py-2.5">
