@@ -1,18 +1,36 @@
 import { API_BASE } from "@/lib/api";
 
 /** Phase 23: per-user connected-platform activity (server-cached). */
+export interface HeatmapDay {
+  date: string; count: number; level?: number;
+  color?: string | null; weekday?: number | null;
+}
 export interface GithubActivity {
   username?: string; profileUrl?: string; followers?: number | null;
   publicRepos?: number | null; totalStars?: number | null;
-  heatmap?: { date: string; count: number }[];
+  totalContributions?: number | null;
+  /** github-graphql | github-contributions-api.jogruber.de | github-public-events */
+  heatmapSource?: string | null;
+  /** contributions | public activity — label matches the real source. */
+  heatmapLabel?: string | null;
+  heatmap?: HeatmapDay[];
+  /** Week columns as GitHub GraphQL returned them (empty on fallback). */
+  heatmapWeeks?: HeatmapDay[][];
   recent?: { type?: string; repo?: string; createdAt?: string }[];
 }
 export interface LeetCodeActivity {
-  username?: string; profileUrl?: string; totalSolved?: number;
-  easySolved?: number; mediumSolved?: number; hardSolved?: number; ranking?: number;
+  username?: string; profileUrl?: string;
+  /** Backend field is solvedTotal (Phase 23 fetcher). */
+  solvedTotal?: number; totalSolved?: number;
+  easySolved?: number; mediumSolved?: number; hardSolved?: number;
+  ranking?: number | null; streak?: number; totalActiveDays?: number;
 }
 export interface GfgActivity {
-  username?: string; profileUrl?: string; score?: number; problemsSolved?: number;
+  username?: string; profileUrl?: string;
+  /** Backend fields are codingScore/totalProblemsSolved. */
+  codingScore?: number | null; totalProblemsSolved?: number | null;
+  score?: number; problemsSolved?: number;
+  instituteRank?: number | null; source?: string;
 }
 export interface PublicActivity {
   providers: { github?: GithubActivity; leetcode?: LeetCodeActivity; gfg?: GfgActivity };
