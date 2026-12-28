@@ -8,7 +8,7 @@ import { Alert, PageHeading, Spinner } from "@/components/ui";
 /**
  * Legacy admin-panel Activity Stream, kept simple: real counts of the
  * signed-in user's own content. No external telemetry is invented —
- * connected-platform stats are not synced per user.
+ * connected-platform stats sync per user from the Integration Hub.
  */
 export default function Page() {
   const [me, setMe] = useState<Me | null>(null);
@@ -62,7 +62,7 @@ export default function Page() {
         <Link href="/dashboard/integrations" className="text-accent hover:underline">
           Integration Hub
         </Link>
-        ; stats are not synced per user.
+         — connect a username there, click Sync Now, then re-publish to show stat cards on your public page.
       </p>
     </div>
   );

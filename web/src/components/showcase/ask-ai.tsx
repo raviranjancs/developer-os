@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Bot, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { publicAiApi } from "@/lib/api";
 
@@ -115,11 +116,16 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
   useEffect(() => {
     if (!open) return;
     inputRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [open]);
 
   async function ask(message: string) {
@@ -184,19 +190,20 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
         <Sparkles size={rail ? 20 : 15} aria-hidden /> {!rail && "Ask AI"}
       </button>
 
-      {open && (
-        <>
+      {open &&
+        createPortal(
+          <>
           <button
             type="button"
             aria-label="Close AI assistant"
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-40 cursor-default bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[90] cursor-default bg-black/60 backdrop-blur-sm"
           />
           <aside
             role="dialog"
             aria-modal="true"
             aria-label={`Ask AI about ${ownerName}`}
-            className="fixed inset-y-0 right-0 z-50 flex w-[min(100vw,28rem)] min-w-0 animate-slide-in-right flex-col border-l border-line bg-surface shadow-2xl"
+            className="fixed inset-y-0 right-0 z-[100] flex h-dvh max-h-dvh w-[min(100vw,28rem)] min-w-0 animate-slide-in-right flex-col border-l border-line bg-surface text-ink shadow-2xl"
           >
             <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line px-5">
               <div className="flex min-w-0 items-center gap-2.5">
@@ -343,8 +350,9 @@ export function AskAi({ username, ownerName, rail = false }: { username: string;
               </button>
             </form>
           </aside>
-        </>
-      )}
+          </>,
+          document.body,
+        )}
     </>
   );
 }
