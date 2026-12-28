@@ -26,7 +26,8 @@ the app workflows permission, after which CI runs on push/PR.
 | `RESEND_API_KEY` + `SHILP_MAIL_FROM` | for public signup | Auth email via Resend; sender domain must be verified in Resend (SPF/DKIM). Unset = dev log-only, **no email sent**. |
 | `GEMINI_API_KEY` (+ optional `GEMINI_MODEL`) | optional | AI Studio platform credits. Unset = AI 503 unless user BYOK. |
 | `SHILP_BILLING_PROVIDER` + provider keys | optional | `razorpay` (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_ID_PRO`) or `stripe` (`STRIPE_SECRET_KEY/WEBHOOK_SECRET`, `STRIPE_PRICE_ID_PRO`). Unset = checkout 503. See `docs/BILLING.md`. **Never** set `SHILP_BILLING_SANDBOX=true` in prod (refused by code). |
-| `GITHUB_USERNAME` / `LEETCODE_USERNAME` / `GFG_USERNAME` / `GITHUB_API_TOKEN` | optional | Signals integrations for the platform-owner profile |
+| `GITHUB_TOKEN` (fallback `GITHUB_API_TOKEN`) | optional, recommended | Server-side GitHub token: official GraphQL `contributionsCollection` heatmap + higher REST limits. Fine-grained PAT, public repos read-only, no write scopes. Absent/invalid = labelled public fallback calendar. Setup: `docs/ACTIVITY_PHASE1.md`. Never `NEXT_PUBLIC_*`. |
+| `GITHUB_USERNAME` / `LEETCODE_USERNAME` / `GFG_USERNAME` | optional | Signals integrations for the platform-owner profile |
 | `APP_SEED_DEMO_CONTENT` | set `false` | Prevents demo rows reappearing once real content exists |
 | `PORT` | auto | Set by Render |
 

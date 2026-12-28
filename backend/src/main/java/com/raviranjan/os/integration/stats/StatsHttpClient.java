@@ -48,4 +48,11 @@ public interface StatsHttpClient {
                 .map(body -> Result.ok(200, body))
                 .orElseGet(() -> Result.failed(0, "request failed"));
     }
+
+    /** Detailed JSON POST (GitHub GraphQL); default wraps {@link #postJson}. */
+    default Result postJsonDetailed(String url, String jsonBody, Map<String, String> headers) {
+        return postJson(url, jsonBody, headers)
+                .map(body -> Result.ok(200, body))
+                .orElseGet(() -> Result.failed(0, "request failed"));
+    }
 }

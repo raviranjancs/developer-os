@@ -24,9 +24,16 @@ import java.util.Optional;
  * Per-user GitHub public stats (Phase 23): profile, public repos +
  * star total, recent public-events feed, and a contribution heatmap.
  *
- * <p>Heatmap honesty: first choice is the public contributions
- * calendar at github-contributions-api.jogruber.de ({@code ?y=last}),
- * labelled {@code heatmapSource="github-contributions-api.jogruber.de"},
+ * <p>Heatmap honesty: first choice (Activity Phase 1) is GitHub's
+ * official GraphQL API — {@code contributionsCollection
+ * .contributionCalendar} (total + weeks/days/count/level/color) —
+ * using the server-side {@code GITHUB_TOKEN} (fallback
+ * {@code GITHUB_API_TOKEN}), labelled
+ * {@code heatmapSource="github-graphql"}. GraphQL requires auth, so
+ * when the token is absent/invalid the next choice is the public
+ * contributions calendar at github-contributions-api.jogruber.de
+ * ({@code ?y=last}), labelled
+ * {@code heatmapSource="github-contributions-api.jogruber.de"},
  * {@code heatmapLabel="contributions"}. If that is unreachable, the
  * heatmap falls back to daily counts of the user's public events over
  * the last ~90 days (the window the events API covers), labelled
@@ -34,8 +41,9 @@ import java.util.Optional;
  * {@code heatmapLabel="public activity"} — never presented as
  * contributions. If both fail, {@code heatmap} is empty.
  *
- * <p>No token is required (public API); an optional GITHUB_TOKEN /
- * GITHUB_API_TOKEN env var only raises the rate limit.
+ * <p>The token is server-side only (never sent to browsers/users);
+ * it enables GraphQL and raises REST rate limits. Without it the
+ * labelled fallbacks above still serve real data.
  *
  * <p>Phase 25 resilience (live failure: Sync Now for a valid user
  * returned a generic error twice): the four calls are independent —
@@ -56,6 +64,12 @@ import java.util.Optional;
 public class GitHubStatsFetcher implements StatsFetcher {
 
     private static final Logger log = LoggerFactory.getLogger(GitHubStatsFetcher.class);
+
+    static final String GRAPHQL_URL = "https://api.github.com/graphql";
+    static final String CONTRIBUTIONS_QUERY =
+            "query($login:String!){user(login:$login){contributionsCollection{"
+            + "contributionCalendar{totalContributions weeks{contributionDays{"
+            + "date contributionCount contributionLevel color weekday}}}}}}";
 
     private final StatsHttpClient http;
     private final ObjectMapper objectMapper;
@@ -93,6 +107,10 @@ public class GitHubStatsFetcher implements StatsFetcher {
                         + "/events/public?per_page=100");
         Call contributions = plainCall("contribution calendar",
                 "https://github-contributions-api.jogruber.de/v4/" + user + "?y=last");
+        // Official GraphQL calendar; skipped (not a failure) w/o token.
+        Call graphql = token.isBlank() ? new Call("contribution calendar (GraphQL)", null, null)
+                : graphqlCall(clean);
+        JsonNode calendar = graphqlCalendar(graphql.node());
 
         JsonNode profileNode = profile.node();
         boolean profileUsable = profileNode != null && profileNode.isObject()
@@ -102,14 +120,22 @@ public class GitHubStatsFetcher implements StatsFetcher {
                 || (events.node() != null && events.node().isArray())
                 || (contributions.node() != null
                     && contributions.node().path("contributions").isArray()
-                    && !contributions.node().path("contributions").isEmpty());
+                    && !contributions.node().path("contributions").isEmpty())
+                || calendar != null;
         List<String> failures = new ArrayList<>();
-        for (Call call : List.of(profile, repos, events, contributions)) {
+        boolean heatmapCovered = calendar != null
+                || (contributions.node() != null
+                    && contributions.node().path("contributions").isArray()
+                    && !contributions.node().path("contributions").isEmpty())
+                || (events.node() != null && events.node().isArray());
+        for (Call call : List.of(profile, repos, events, contributions, graphql)) {
             if (call.detail() == null) continue;
-            // Contributions-calendar failure is fully covered by the
-            // labelled public-events heatmap fallback: not partial.
-            if (call == contributions && events.node() != null
-                    && events.node().isArray() && anyData) continue;
+            // A heatmap-source failure covered by the next labelled
+            // fallback (GraphQL -> jogruber -> public events) is not
+            // partial data; the payload's heatmapSource says which
+            // source actually answered.
+            if ((call == contributions || call == graphql)
+                    && heatmapCovered && anyData) continue;
             failures.add(call.name() + ": " + call.detail());
         }
         if (!anyData) {
@@ -122,7 +148,7 @@ public class GitHubStatsFetcher implements StatsFetcher {
         JsonNode effectiveProfile = profileUsable ? profileNode
                 : synthesizedProfile(clean, repos.node(), events.node());
         ObjectNode payload = parse(clean, effectiveProfile, repos.node(), events.node(),
-                contributions.node(), LocalDate.now(ZoneOffset.UTC));
+                contributions.node(), LocalDate.now(ZoneOffset.UTC), calendar);
         if (!failures.isEmpty()) {
             String detail = "Some GitHub data could not be fetched ("
                     + String.join("; ", failures) + "); showing what was available.";
@@ -177,6 +203,54 @@ public class GitHubStatsFetcher implements StatsFetcher {
         return parsed(name, result);
     }
 
+    /**
+     * GitHub GraphQL contributionsCollection. Auth is mandatory, so
+     * there is no unauthenticated retry: any failure (invalid token,
+     * GraphQL errors array, unknown user) returns a detail and the
+     * caller falls back to the labelled jogruber/events heatmap.
+     * The token itself is never logged or returned.
+     */
+    private Call graphqlCall(String username) {
+        String name = "contribution calendar (GraphQL)";
+        String body;
+        try {
+            ObjectNode request = objectMapper.createObjectNode();
+            request.put("query", CONTRIBUTIONS_QUERY);
+            request.putObject("variables").put("login", username);
+            body = objectMapper.writeValueAsString(request);
+        } catch (Exception e) {
+            return new Call(name, null, "could not build GraphQL request");
+        }
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Accept", "application/vnd.github+json");
+        headers.put("Authorization", "Bearer " + token);
+        StatsHttpClient.Result result = http.postJsonDetailed(GRAPHQL_URL, body, headers);
+        if (!result.ok() && isTransient(result.status())) {
+            StatsHttpClient.Result retry = http.postJsonDetailed(GRAPHQL_URL, body, headers);
+            if (retry.ok()) result = retry;
+        }
+        Call call = parsed(name, result);
+        if (call.node() == null) return call;
+        // GraphQL answers HTTP 200 with an errors array for e.g. an
+        // unknown login; treat that as failure so fallback engages.
+        if (graphqlCalendar(call.node()) == null) {
+            String message = call.node().path("errors").path(0).path("message")
+                    .asText("no contribution calendar in GraphQL response");
+            log.warn("[stats] github GraphQL calendar unavailable: {}", message);
+            return new Call(name, null, message);
+        }
+        return call;
+    }
+
+    /** contributionCalendar node, or null when absent/empty. */
+    static JsonNode graphqlCalendar(JsonNode root) {
+        if (root == null) return null;
+        JsonNode calendar = root.path("data").path("user")
+                .path("contributionsCollection").path("contributionCalendar");
+        return calendar.isObject() && calendar.path("weeks").isArray()
+                && !calendar.path("weeks").isEmpty() ? calendar : null;
+    }
+
     private static boolean isTransient(int status) {
         return status == 0 || status == 429 || status >= 500;
     }
@@ -225,6 +299,12 @@ public class GitHubStatsFetcher implements StatsFetcher {
     /** Pure parsing (fixture-testable). Null nodes = that call failed. */
     static ObjectNode parse(String username, JsonNode profile, JsonNode repos,
                             JsonNode events, JsonNode contributions, LocalDate today) {
+        return parse(username, profile, repos, events, contributions, today, null);
+    }
+
+    static ObjectNode parse(String username, JsonNode profile, JsonNode repos,
+                            JsonNode events, JsonNode contributions, LocalDate today,
+                            JsonNode graphqlCalendar) {
         JsonNodeFactory f = JsonNodeFactory.instance;
         ObjectNode out = f.objectNode();
         out.put("provider", "github");
@@ -280,12 +360,46 @@ public class GitHubStatsFetcher implements StatsFetcher {
         }
         out.set("recent", recent);
 
-        // Heatmap: contributions calendar first, events fallback.
+        // Heatmap: GraphQL calendar, jogruber calendar, events fallback.
         ArrayNode heatmap = f.arrayNode();
+        ArrayNode heatmapWeeks = f.arrayNode();
         String source = null;
         String label = null;
         Long totalContributions = null;
-        if (contributions != null && contributions.path("contributions").isArray()
+        if (graphqlCalendar != null) {
+            long sum = 0;
+            for (JsonNode week : graphqlCalendar.path("weeks")) {
+                ArrayNode weekDays = f.arrayNode();
+                for (JsonNode day : week.path("contributionDays")) {
+                    String date = day.path("date").asText("");
+                    if (date.isBlank()) continue;
+                    ObjectNode d = f.objectNode();
+                    d.put("date", date);
+                    d.put("count", day.path("contributionCount").asInt(0));
+                    d.put("level", contributionLevel(
+                            day.path("contributionLevel").asText("")));
+                    putTextOrNull(d, "color", day, "color");
+                    if (day.path("weekday").isNumber()) {
+                        d.put("weekday", day.path("weekday").asInt());
+                    } else {
+                        d.putNull("weekday");
+                    }
+                    weekDays.add(d);
+                    heatmap.add(d.deepCopy());
+                    sum += day.path("contributionCount").asInt(0);
+                }
+                if (!weekDays.isEmpty()) heatmapWeeks.add(weekDays);
+            }
+            if (!heatmap.isEmpty()) {
+                source = "github-graphql";
+                label = "contributions";
+                totalContributions = graphqlCalendar.hasNonNull("totalContributions")
+                        ? graphqlCalendar.path("totalContributions").asLong() : sum;
+            } else {
+                heatmapWeeks = f.arrayNode();
+            }
+        }
+        if (heatmap.isEmpty() && contributions != null && contributions.path("contributions").isArray()
                 && !contributions.path("contributions").isEmpty()) {
             long sum = 0;
             for (JsonNode day : contributions.path("contributions")) {
@@ -312,6 +426,9 @@ public class GitHubStatsFetcher implements StatsFetcher {
             label = "public activity";
         }
         out.set("heatmap", heatmap);
+        // Week columns exactly as GitHub returned them (GraphQL only;
+        // empty for fallbacks, whose flat heatmap the UI renders).
+        out.set("heatmapWeeks", heatmapWeeks);
         if (source == null) {
             out.putNull("heatmapSource");
             out.putNull("heatmapLabel");
@@ -322,6 +439,17 @@ public class GitHubStatsFetcher implements StatsFetcher {
         if (totalContributions == null) out.putNull("totalContributions");
         else out.put("totalContributions", totalContributions);
         return out;
+    }
+
+    /** GraphQL contributionLevel enum -> 0..4 (unknown = 0). */
+    static int contributionLevel(String level) {
+        return switch (level == null ? "" : level) {
+            case "FIRST_QUARTILE" -> 1;
+            case "SECOND_QUARTILE" -> 2;
+            case "THIRD_QUARTILE" -> 3;
+            case "FOURTH_QUARTILE" -> 4;
+            default -> 0;
+        };
     }
 
     /** Daily public-event counts for the last 90 days (UTC), zero-filled. */

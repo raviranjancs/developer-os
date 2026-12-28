@@ -55,9 +55,15 @@ public class JdkStatsHttpClient implements StatsHttpClient {
     @Override
     public Optional<String> postJson(String url, String jsonBody,
                                      Map<String, String> headers) {
-        return Optional.ofNullable(send(HttpRequest.newBuilder()
+        return Optional.ofNullable(postJsonDetailed(url, jsonBody, headers).body());
+    }
+
+    @Override
+    public Result postJsonDetailed(String url, String jsonBody,
+                                   Map<String, String> headers) {
+        return send(HttpRequest.newBuilder()
                         .POST(HttpRequest.BodyPublishers.ofString(jsonBody)),
-                url, headers, "application/json").body());
+                url, headers, "application/json");
     }
 
     private Result send(HttpRequest.Builder builder, String url,
