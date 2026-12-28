@@ -126,6 +126,20 @@ public class BillingService {
         this.providers = providers;
     }
 
+    /** Phase 4: portfolio lock reconciliation on entitlement changes. */
+    private PortfolioScopeService portfolioScopeService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPortfolioScopeService(PortfolioScopeService portfolioScopeService) {
+        this.portfolioScopeService = portfolioScopeService;
+    }
+
+    private void reconcilePortfolios(UUID userId) {
+        if (portfolioScopeService != null && userId != null) {
+            portfolioScopeService.reconcile(userId);
+        }
+    }
+
     public record WebhookResult(String status) {}
 
     // ---------------------------------------------------------------
@@ -452,6 +466,7 @@ public class BillingService {
                 if (subscription == null) return false;
                 subscription.setStatus(SubscriptionStatus.PAST_DUE);
                 subscriptionRepository.save(subscription);
+                reconcilePortfolios(subscription.getUserId());
                 audit(principal, "SUBSCRIPTION_PAST_DUE", "Subscription",
                         subscription.getId().toString(), null,
                         "plan=" + subscription.getPlanKey(), subscription.getUserId());
@@ -484,6 +499,7 @@ public class BillingService {
                     subscription.setCurrentPeriodEnd(event.periodEnd());
                 }
                 subscriptionRepository.save(subscription);
+                reconcilePortfolios(subscription.getUserId());
                 audit(principal, "SUBSCRIPTION_CANCELLED", "Subscription",
                         subscription.getId().toString(), null,
                         "plan=" + subscription.getPlanKey()
@@ -498,6 +514,7 @@ public class BillingService {
                 subscription.setCancelAtPeriodEnd(false);
                 subscriptionRepository.save(subscription);
                 expireSubscriptionEntitlements(subscription.getUserId(), principal);
+                reconcilePortfolios(subscription.getUserId()); // downgrade locks extras
                 audit(principal, "SUBSCRIPTION_EXPIRED", "Subscription",
                         subscription.getId().toString(), null,
                         "plan=" + subscription.getPlanKey(), subscription.getUserId());
@@ -696,6 +713,7 @@ public class BillingService {
         audit(principal, isNew ? "ENTITLEMENT_GRANTED" : "ENTITLEMENT_EXTENDED",
                 "Entitlement", entitlement.getId().toString(), null,
                 "plan=" + planKey + " source=SUBSCRIPTION expiresAt=" + periodEnd, userId);
+        reconcilePortfolios(userId); // re-upgrade unlocks portfolios
         return true;
     }
 
@@ -816,6 +834,7 @@ public class BillingService {
                     "template=" + entitlement.getTemplateKey() + " status=REVOKED",
                     entitlement.getUserId());
         }
+        reconcilePortfolios(entitlement.getUserId());
         return toAdminDto(entitlement);
     }
 

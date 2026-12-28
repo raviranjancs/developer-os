@@ -83,10 +83,10 @@ public class PortfolioService {
     private static final java.util.Set<String> RESERVED_SLUGS = java.util.Set.of(
             "main", "admin", "api", "dashboard", "login", "signup", "settings",
             "templates", "billing", "workspace", "preview", "inbox", "analytics",
-            "activity", "contact", "ai");
+            "activity", "contact", "ai", "resume", "posts");
     private static final Duration VIEW_DEDUPE_WINDOW = Duration.ofMinutes(1);
 
-    private record CacheEntry(UUID ownerId, PublicPortfolioDto payload, Instant expiresAt) {}
+    private record CacheEntry(UUID ownerId, UUID portfolioId, PublicPortfolioDto payload, Instant expiresAt) {}
 
     private final UserRepository userRepository;
     private final ProfileRepository profileRepository;
@@ -104,6 +104,35 @@ public class PortfolioService {
     private final OwnerNotificationService ownerNotificationService;
     /** Phase 23 per (IP, username) public-contact limiter, 5/hour. */
     private final PublicContactRateLimiter publicContactRateLimiter;
+
+    /** Phase 4 scope/reconcile; lazily built in legacy unit tests. */
+    private PortfolioScopeService scopeService;
+    /** Phase 4 deep-copy for duplicate; null in legacy unit tests (shallow copy). */
+    private PortfolioContentCopier contentCopier;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setScopeService(PortfolioScopeService scopeService) { this.scopeService = scopeService; }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setContentCopier(PortfolioContentCopier contentCopier) { this.contentCopier = contentCopier; }
+
+    PortfolioScopeService scopeService() {
+        if (scopeService == null) {
+            scopeService = new PortfolioScopeService(portfolioRepository, templateService::isPremium);
+        }
+        return scopeService;
+    }
+
+    /** Downgrade/upgrade reconciliation (also hooked from billing). */
+    public int reconcilePortfolios(UUID ownerId) {
+        int changed = scopeService().reconcile(ownerId);
+        if (changed > 0) {
+            userRepository.findById(ownerId).ifPresent(u -> invalidate(u.getUsername(), null));
+            // Locked portfolios must leave the public cache immediately.
+            publicCache.keySet().removeIf(k -> true);
+        }
+        return changed;
+    }
 
     private final Map<String, CacheEntry> publicCache = new ConcurrentHashMap<>();
     /** ipHash|username -> last recorded view, for per-minute dedupe. */
@@ -184,14 +213,20 @@ public class PortfolioService {
         if (!user.isActive()) {
             throw new BadRequestException("Your account is not active, so the portfolio cannot be published.");
         }
-        Profile profile = profileRepository.findByOwnerId(ownerId).orElse(null);
+        reconcilePortfolios(ownerId);
+        Portfolio portfolio = portfolioId == null
+                ? ensureDefaultPortfolio(user)
+                : requireOwnedPortfolio(ownerId, portfolioId);
+        if (portfolio.isLocked()) {
+            throw new PortfolioLimitException(PortfolioLimitException.PREMIUM_CODE,
+                    "This portfolio is locked because your plan covers fewer portfolios. "
+                            + "Its content is preserved; upgrade to publish it again.");
+        }
+        Profile profile = scopedProfile(ownerId, portfolio);
         if (profile == null || isBlank(profile.getFullName()) || isBlank(profile.getHeadline())) {
             throw new BadRequestException(
                     "Add your full name and a headline to your profile before publishing.");
         }
-        Portfolio portfolio = portfolioId == null
-                ? ensureDefaultPortfolio(user)
-                : requireOwnedPortfolio(ownerId, portfolioId);
         // Phase 5 publish-time template gate (defence in depth); Phase 11:
         // each portfolio carries its own template/theme. Default portfolio
         // still follows the Phase 5 preference selection.
@@ -205,7 +240,8 @@ public class PortfolioService {
         Instant now = Instant.now();
         PublicPortfolioDto payload = snapshotBuilder.build(
                 user, profile, templateKey, theme, now,
-                effectiveSlug(portfolio), effectiveName(portfolio));
+                effectiveSlug(portfolio), effectiveName(portfolio),
+                portfolio.getId(), portfolio.isDefault());
 
         PortfolioPublication publication = new PortfolioPublication();
         publication.setOwnerId(ownerId);
@@ -218,6 +254,7 @@ public class PortfolioService {
 
         savedPortfolio.setStatus(PortfolioStatus.PUBLISHED);
         savedPortfolio.setPublishedAt(now);
+        savedPortfolio.bumpContentVersion();
         portfolioRepository.save(savedPortfolio);
         invalidate(user.getUsername(), effectiveSlug(savedPortfolio));
         if (ownerNotificationService != null) {
@@ -242,6 +279,12 @@ public class PortfolioService {
         if (portfolio != null && portfolio.getStatus() == PortfolioStatus.PUBLISHED) {
             portfolio.setStatus(PortfolioStatus.DRAFT);
             portfolioRepository.save(portfolio);
+        } else if (portfolio != null && portfolio.isLocked()
+                && portfolio.getStatusBeforeLock() == PortfolioStatus.PUBLISHED) {
+            // Unpublishing a locked portfolio is allowed; it stays
+            // locked and restores as DRAFT on re-upgrade.
+            portfolio.setStatusBeforeLock(PortfolioStatus.DRAFT);
+            portfolioRepository.save(portfolio);
         }
         invalidate(user.getUsername(), portfolio != null ? effectiveSlug(portfolio) : null);
         return toStatusDto(user, portfolio);
@@ -263,18 +306,50 @@ public class PortfolioService {
      */
     @Transactional(readOnly = true)
     public PublicPortfolioDto preview(UUID ownerId, String requestedTemplateKey) {
+        return previewPortfolio(ownerId, null, requestedTemplateKey);
+    }
+
+    /** Owner-only preview of one portfolio's draft content (locked = read allowed). */
+    @Transactional(readOnly = true)
+    public PublicPortfolioDto previewPortfolio(UUID ownerId, UUID portfolioId,
+                                               String requestedTemplateKey) {
         User user = requireUser(ownerId);
-        Profile profile = profileRepository.findByOwnerId(ownerId)
-                .orElseThrow(() -> new BadRequestException(
-                        "Add your full name and a headline to your profile before previewing."));
+        Portfolio portfolio = portfolioId == null
+                ? defaultPortfolio(ownerId)
+                : requireOwnedPortfolio(ownerId, portfolioId);
+        Profile profile = portfolio != null ? scopedProfile(ownerId, portfolio)
+                : profileRepository.findByOwnerId(ownerId).orElse(null);
+        if (profile == null) {
+            throw new BadRequestException(
+                    "Add your full name and a headline to your profile before previewing.");
+        }
         String templateKey = requestedTemplateKey != null && !requestedTemplateKey.isBlank()
                 ? templateService.requirePublished(requestedTemplateKey).getKey()
-                : templateService.currentSelectionKey(ownerId);
-        Portfolio def = defaultPortfolio(ownerId);
+                : portfolio != null && !portfolio.isDefault() && portfolio.getTemplateKey() != null
+                        ? portfolio.getTemplateKey()
+                        : templateService.currentSelectionKey(ownerId);
         return snapshotBuilder.build(user, profile, templateKey,
-                templateService.themeOptionsFor(ownerId), null,
-                def != null ? effectiveSlug(def) : DEFAULT_SLUG,
-                def != null ? effectiveName(def) : "Main portfolio");
+                portfolio != null ? portfolioTheme(portfolio, ownerId)
+                        : templateService.themeOptionsFor(ownerId), null,
+                portfolio != null ? effectiveSlug(portfolio) : DEFAULT_SLUG,
+                portfolio != null ? effectiveName(portfolio) : "Main portfolio",
+                portfolio != null ? portfolio.getId() : null,
+                portfolio == null || portfolio.isDefault());
+    }
+
+    /** Profile belonging to this portfolio (legacy null = default). */
+    private Profile scopedProfile(UUID ownerId, Portfolio portfolio) {
+        var scope = new PortfolioContext.Scope(ownerId, portfolio.getId(), portfolio.isDefault(), false);
+        List<Profile> all = profileRepository.findByOwnerIdOrderByCreatedAtAsc(ownerId);
+        if (all != null && !all.isEmpty()) {
+            return all.stream()
+                    .filter(p -> PortfolioContext.matches(scope, p.getPortfolioId()))
+                    .findFirst().orElse(null);
+        }
+        // Legacy/unit-test path: only the single-profile query is stubbed.
+        return profileRepository.findByOwnerId(ownerId)
+                .filter(p -> PortfolioContext.matches(scope, p.getPortfolioId()))
+                .orElse(null);
     }
 
     // ---------------------------------------------------------------
@@ -292,6 +367,7 @@ public class PortfolioService {
         String key = cacheKey(username, slug);
         CacheEntry cached = publicCache.get(key);
         if (cached != null && cached.expiresAt().isAfter(Instant.now())
+                && isStillPublished(cached.portfolioId())
                 && !isProfilePrivate(cached.ownerId())) {
             recordView(cached.ownerId(), cached.payload().username(),
                     cached.payload().portfolioSlug(), clientIp, referrer);
@@ -305,7 +381,7 @@ public class PortfolioService {
         // Pre-Phase-5 snapshots have no themeOptions; normalize to an
         // empty map on read (also enforced by the DTO compact constructor).
         PublicPortfolioDto payload = normalizeThemeOptions(deserialize(publication.getPayload()));
-        publicCache.put(key, new CacheEntry(user.getId(), payload, Instant.now().plus(CACHE_TTL)));
+        publicCache.put(key, new CacheEntry(user.getId(), portfolio.getId(), payload, Instant.now().plus(CACHE_TTL)));
         recordView(user.getId(), user.getUsername(), effectiveSlug(portfolio), clientIp, referrer);
         return payload;
     }
@@ -345,6 +421,7 @@ public class PortfolioService {
                 .map(Profile::getOwnerId)
                 .collect(Collectors.toSet());
         return published.stream()
+                .filter(p -> !p.isDeleted())
                 .filter(p -> {
                     User user = users.get(p.getOwnerId());
                     return user != null && user.isActive()
@@ -432,11 +509,10 @@ public class PortfolioService {
     // Phase 11: multiple portfolios (premium)
     // ---------------------------------------------------------------
 
-    @Transactional(readOnly = true)
     public PortfolioListDto listPortfolios(UUID ownerId) {
         User user = requireUser(ownerId);
-        List<Portfolio> all = portfolioRepository
-                .findByOwnerIdOrderByIsDefaultDescCreatedAtAsc(ownerId);
+        reconcilePortfolios(ownerId);
+        List<Portfolio> all = scopeService().livePortfolios(ownerId);
         boolean premium = templateService.isPremium(ownerId);
         int limit = premium ? PREMIUM_PORTFOLIO_LIMIT : FREE_PORTFOLIO_LIMIT;
         // A user who never published still has one (implicit) portfolio slot.
@@ -444,16 +520,22 @@ public class PortfolioService {
         return new PortfolioListDto(dtos, premium, limit, Math.max(dtos.size(), 1));
     }
 
-    @Transactional(readOnly = true)
     public PortfolioDto getPortfolio(UUID ownerId, UUID portfolioId) {
         User user = requireUser(ownerId);
+        reconcilePortfolios(ownerId);
         return toDto(user, requireOwnedPortfolio(ownerId, portfolioId));
     }
 
     public PortfolioDto createPortfolio(UUID ownerId, CreatePortfolioRequest request) {
-        User user = requireUser(ownerId);
+        // Pessimistic user-row lock serializes create/duplicate so the
+        // count-then-insert limit check is race-safe (Phase 4). Falls
+        // back to a plain read when the lock query is unavailable
+        // (legacy unit-test mocks).
+        User user = userRepository.findByIdForUpdate(ownerId)
+                .orElseGet(() -> requireUser(ownerId));
+        reconcilePortfolios(ownerId);
         ensureDefaultPortfolio(user);
-        long count = portfolioRepository.countByOwnerId(ownerId);
+        long count = scopeService().livePortfolios(ownerId).size();
         boolean premium = templateService.isPremium(ownerId);
         int limit = premium ? PREMIUM_PORTFOLIO_LIMIT : FREE_PORTFOLIO_LIMIT;
         if (count >= limit) {
@@ -484,11 +566,38 @@ public class PortfolioService {
                 request != null ? request.themeOptions() : null, null, null);
         portfolio.setThemeAccent(theme.get("accent"));
         portfolio.setThemeMode(theme.get("mode"));
-        return toDto(user, portfolioRepository.save(portfolio));
+        Portfolio saved = portfolioRepository.save(portfolio);
+        seedProfileFromDefault(ownerId, saved);
+        return toDto(user, saved);
+    }
+
+    /**
+     * New portfolios start blank except identity: copy the default
+     * portfolio's profile so the owner can publish/edit immediately
+     * (duplicate deep-copies all content instead). No-op when there is
+     * no default profile yet or this portfolio already has one.
+     */
+    private void seedProfileFromDefault(UUID ownerId, Portfolio target) {
+        if (scopedProfile(ownerId, target) != null) return;
+        Portfolio def = defaultPortfolio(ownerId);
+        Profile source = def != null && !def.getId().equals(target.getId())
+                ? scopedProfile(ownerId, def)
+                : profileRepository.findByOwnerId(ownerId).orElse(null);
+        if (source == null) return;
+        Profile copy = PortfolioContentCopier.clonePlain(source);
+        copy.setOwnerId(ownerId);
+        copy.setPortfolioId(target.getId());
+        copy.setSocialLinks(new java.util.ArrayList<>());
+        profileRepository.save(copy);
     }
 
     public PortfolioDto duplicatePortfolio(UUID ownerId, UUID portfolioId) {
         Portfolio source = requireOwnedPortfolio(ownerId, portfolioId);
+        if (source.isLocked()) {
+            throw new PortfolioLimitException(PortfolioLimitException.PREMIUM_CODE,
+                    "This portfolio is locked because your plan covers fewer portfolios. "
+                            + "Upgrade to duplicate it.");
+        }
         PortfolioDto created = createPortfolio(ownerId, new CreatePortfolioRequest(
                 effectiveName(source) + " copy", null, null,
                 Map.of("accent", source.getThemeAccent() != null ? source.getThemeAccent() : "ink",
@@ -497,13 +606,25 @@ public class PortfolioService {
         // publish re-gates). Avoids failing duplicate if registry row moved.
         Portfolio copy = requireOwnedPortfolio(ownerId, created.id());
         copy.setTemplateKey(source.getTemplateKey());
-        return toDto(requireUser(ownerId), portfolioRepository.save(copy));
+        copy.bumpContentVersion();
+        Portfolio saved = portfolioRepository.save(copy);
+        if (contentCopier != null) {
+            // Deep-copy main content into the new portfolio (same tx).
+            contentCopier.copy(ownerId, source, saved);
+        }
+        return toDto(requireUser(ownerId), saved);
     }
 
     public PortfolioDto updatePortfolio(UUID ownerId, UUID portfolioId,
                                         UpdatePortfolioRequest request) {
         User user = requireUser(ownerId);
+        reconcilePortfolios(ownerId);
         Portfolio portfolio = requireOwnedPortfolio(ownerId, portfolioId);
+        if (portfolio.isLocked()) {
+            throw new PortfolioLimitException(PortfolioLimitException.PREMIUM_CODE,
+                    "This portfolio is locked because your plan covers fewer portfolios. "
+                            + "Its content is preserved; upgrade to edit it again.");
+        }
         if (request == null) {
             throw new BadRequestException("Provide name, slug, templateKey, themeOptions or makeDefault.");
         }
@@ -571,7 +692,12 @@ public class PortfolioService {
                     "The default portfolio cannot be deleted. Make another portfolio default first.");
         }
         invalidate(user.getUsername(), effectiveSlug(portfolio));
-        portfolioRepository.delete(portfolio);
+        // Soft delete: content rows are preserved but unreachable;
+        // the plan slot is freed and locks reconcile immediately.
+        portfolio.setDeletedAt(Instant.now());
+        portfolio.bumpContentVersion();
+        portfolioRepository.save(portfolio);
+        reconcilePortfolios(ownerId);
     }
 
     // ---------------------------------------------------------------
@@ -663,6 +789,16 @@ public class PortfolioService {
     // Helpers
     // ---------------------------------------------------------------
 
+    /** Cache guard: LOCKED/deleted/unpublished portfolios leave public immediately. */
+    private boolean isStillPublished(UUID portfolioId) {
+        if (portfolioId == null) return true;
+        return portfolioRepository.findById(portfolioId)
+                .map(p -> !p.isDeleted() && p.getStatus() == PortfolioStatus.PUBLISHED)
+                // Row always exists for a cached snapshot (soft delete
+                // keeps it); empty only in legacy unit-test mocks.
+                .orElse(true);
+    }
+
     /** VEYRA Phase 2 profile privacy; no profile row = PUBLIC default. */
     private boolean isProfilePrivate(UUID ownerId) {
         return profileRepository.findByOwnerId(ownerId)
@@ -703,15 +839,16 @@ public class PortfolioService {
                     .findByOwnerIdAndSlugIgnoreCase(user.getId(), slug.trim())
                     .orElse(null);
         }
-        if (portfolio == null || portfolio.getStatus() != PortfolioStatus.PUBLISHED) {
+        if (portfolio == null || portfolio.isDeleted()
+                || portfolio.getStatus() != PortfolioStatus.PUBLISHED) {
+            // LOCKED (downgrade) and deleted portfolios are hidden publicly.
             throw new ResourceNotFoundException("Portfolio not found");
         }
         return portfolio;
     }
 
     private Portfolio defaultPortfolio(UUID ownerId) {
-        return portfolioRepository
-                .findFirstByOwnerIdOrderByIsDefaultDescCreatedAtAsc(ownerId).orElse(null);
+        return scopeService().defaultPortfolio(ownerId);
     }
 
     /** Create/backfill the default portfolio row (pre-V17 rows normalized). */
@@ -733,8 +870,12 @@ public class PortfolioService {
         if (portfolioId == null) {
             throw new ResourceNotFoundException("Portfolio not found");
         }
-        return portfolioRepository.findByIdAndOwnerId(portfolioId, ownerId)
+        Portfolio portfolio = portfolioRepository.findByIdAndOwnerId(portfolioId, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio not found"));
+        if (portfolio.isDeleted()) {
+            throw new ResourceNotFoundException("Portfolio not found");
+        }
+        return portfolio;
     }
 
     static String effectiveSlug(Portfolio p) {
@@ -797,6 +938,7 @@ public class PortfolioService {
             throw new BadRequestException("Slug '" + slug + "' is reserved.");
         }
         portfolioRepository.findByOwnerIdAndSlugIgnoreCase(ownerId, slug)
+                .filter(existing -> !existing.isDeleted())
                 .filter(existing -> excludeId == null || !existing.getId().equals(excludeId))
                 .ifPresent(existing -> {
                     throw new BadRequestException(

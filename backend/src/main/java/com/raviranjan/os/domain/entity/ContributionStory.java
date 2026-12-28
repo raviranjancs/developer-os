@@ -6,7 +6,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "contribution_stories")
-public class ContributionStory extends BaseEntity {
+public class ContributionStory extends BaseEntity implements PortfolioScoped {
 
     /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
     @Column(name = "owner_id")
@@ -80,4 +80,11 @@ public class ContributionStory extends BaseEntity {
     public void setIssueUrl(String issueUrl) { this.issueUrl = issueUrl; }
     public java.util.UUID getOwnerId() { return ownerId; }
     public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
+
+    /** VEYRA Phase 4: owning portfolio; null = legacy row (default portfolio). */
+    @Column(name = "portfolio_id")
+    private java.util.UUID portfolioId;
+
+    @Override public java.util.UUID getPortfolioId() { return portfolioId; }
+    @Override public void setPortfolioId(java.util.UUID portfolioId) { this.portfolioId = portfolioId; }
 }

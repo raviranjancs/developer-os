@@ -71,6 +71,24 @@ class MultiPortfolioServiceTest {
                         .findFirst());
         when(profileRepository.findByOwnerId(any())).thenAnswer(inv ->
                 Optional.ofNullable(profiles.get(inv.getArgument(0))));
+        // Phase 4: per-portfolio profiles (create seeds a profile copy).
+        java.util.List<Profile> extraProfiles = new ArrayList<>();
+        when(profileRepository.findByOwnerIdOrderByCreatedAtAsc(any())).thenAnswer(inv -> {
+            java.util.List<Profile> all = new ArrayList<>();
+            Profile main = profiles.get(inv.getArgument(0));
+            if (main != null) all.add(main);
+            extraProfiles.stream()
+                    .filter(p -> p.getOwnerId().equals(inv.getArgument(0)))
+                    .forEach(all::add);
+            return all;
+        });
+        when(profileRepository.save(any(Profile.class))).thenAnswer(inv -> {
+            Profile p = inv.getArgument(0);
+            if (p.getId() == null) p.setId(UUID.randomUUID());
+            extraProfiles.removeIf(x -> x.getId().equals(p.getId()));
+            extraProfiles.add(p);
+            return p;
+        });
 
         when(portfolioRepository.save(any(Portfolio.class))).thenAnswer(inv -> {
             Portfolio p = inv.getArgument(0);

@@ -13,6 +13,21 @@
 
 import { normalizeBusiness } from "./business";
 import { brand } from "@/lib/brand";
+import {
+  PORTFOLIO_ID_HEADER,
+  getActivePortfolioId,
+  isPortfolioContentPath,
+} from "./active-portfolio";
+
+export {
+  ACTIVE_PORTFOLIO_EVENT,
+  ACTIVE_PORTFOLIO_KEY,
+  clearActivePortfolioId,
+  getActivePortfolioId,
+  isLockedPortfolio,
+  isReservedPortfolioSlug,
+  setActivePortfolioId,
+} from "./active-portfolio";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8080";
@@ -156,20 +171,26 @@ export class ApiError extends Error {
 }
 
 async function rawFetch<T>(path: string, init: RequestInit): Promise<T> {
+  // Multi-portfolio content: /me content requests carry the active
+  // portfolio id (absent = the backend edits the default portfolio).
+  // Portfolios/billing/auth/business/social/org requests never do —
+  // see isPortfolioContentPath. An explicit caller header wins.
+  const headers = new Headers(init.headers);
+  // FormData bodies (avatar upload) must let the browser set the
+  // multipart Content-Type with its boundary.
+  if (!(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (accessToken && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
+  if (!headers.has(PORTFOLIO_ID_HEADER) && isPortfolioContentPath(path)) {
+    const activePortfolioId = getActivePortfolioId();
+    if (activePortfolioId) headers.set(PORTFOLIO_ID_HEADER, activePortfolioId);
+  }
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      headers: {
-        // FormData bodies (avatar upload) must let the browser set the
-        // multipart Content-Type with its boundary.
-        ...(init.body instanceof FormData
-          ? {}
-          : { "Content-Type": "application/json" }),
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        ...init.headers,
-      },
-    });
+    res = await fetch(`${API_BASE}${path}`, { ...init, headers });
   } catch {
     throw new ApiError(`Could not reach the ${brand.name} API. Is the backend running?`, 0);
   }
@@ -757,17 +778,21 @@ export const contactApi = {
 
 /**
  * One portfolio owned by the user. Free accounts have exactly one (the
- * default, public at /u/{username}); premium accounts may have up to five,
- * additional ones public at /u/{username}/{slug}. All portfolios render
- * the same owner content — each carries its own name, slug, template,
- * theme, and publish state.
+ * default, public at /u/{username}); Premium accounts may have up to
+ * five, additional ones public at /u/{username}/{slug}. Each portfolio
+ * owns its content: /me content requests edit the portfolio named by
+ * the X-Portfolio-Id header (absent = default). After a downgrade,
+ * portfolios over the Free limit come back LOCKED — visible but not
+ * editable or publishable until the account upgrades again.
  */
 export interface Portfolio {
   id: string;
   name: string;
   slug: string;
   isDefault: boolean;
-  status: "DRAFT" | "PUBLISHED" | string;
+  status: "DRAFT" | "PUBLISHED" | "LOCKED" | string;
+  /** True when over the plan limit after a downgrade (status LOCKED). */
+  locked?: boolean;
   templateKey: string;
   themeOptions: ThemeOptions;
   publishedAt: string | null;

@@ -85,7 +85,7 @@ public class MeModulesService {
     // ------------------------------------------------------------------
 
     public List<MeArticleDto> listArticles(UUID ownerId) {
-        return articleRepository.findByOwnerIdAndDeletedAtIsNullOrderByCreatedAtDesc(ownerId)
+        return PortfolioContext.filter(ownerId, articleRepository.findByOwnerIdAndDeletedAtIsNullOrderByCreatedAtDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -95,18 +95,22 @@ public class MeModulesService {
 
     public MeArticleDto createArticle(UUID ownerId, MeArticleDto dto) {
         Article article = new Article();
+        PortfolioContext.requireWritable(ownerId);
         article.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, article);
         apply(dto, article);
         return toDto(articleRepository.save(article));
     }
 
     public MeArticleDto updateArticle(UUID ownerId, UUID id, MeArticleDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Article article = ownedArticle(ownerId, id);
         apply(dto, article);
         return toDto(articleRepository.save(article));
     }
 
     public void deleteArticle(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         // Soft delete, like owner projects: the row (and its globally
         // unique slug) stays reserved, it just leaves every owner/public
         // query, which all filter deletedAt IS NULL.
@@ -116,8 +120,8 @@ public class MeModulesService {
     }
 
     private Article ownedArticle(UUID ownerId, UUID id) {
-        return articleRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Article not found"));
+        return PortfolioContext.requireInScope(ownerId, articleRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Article not found")), "Article");
     }
 
     private void apply(MeArticleDto dto, Article a) {
@@ -154,7 +158,7 @@ public class MeModulesService {
     // ------------------------------------------------------------------
 
     public List<MeLabDto> listLab(UUID ownerId) {
-        return labRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId)
+        return PortfolioContext.filter(ownerId, labRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -164,24 +168,28 @@ public class MeModulesService {
 
     public MeLabDto createLab(UUID ownerId, MeLabDto dto) {
         LabExperiment lab = new LabExperiment();
+        PortfolioContext.requireWritable(ownerId);
         lab.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, lab);
         apply(dto, lab);
         return toDto(labRepository.save(lab));
     }
 
     public MeLabDto updateLab(UUID ownerId, UUID id, MeLabDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         LabExperiment lab = ownedLab(ownerId, id);
         apply(dto, lab);
         return toDto(labRepository.save(lab));
     }
 
     public void deleteLab(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         labRepository.delete(ownedLab(ownerId, id));
     }
 
     private LabExperiment ownedLab(UUID ownerId, UUID id) {
-        return labRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Lab experiment not found"));
+        return PortfolioContext.requireInScope(ownerId, labRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lab experiment not found")), "Lab experiment");
     }
 
     private void apply(MeLabDto dto, LabExperiment e) {
@@ -220,7 +228,7 @@ public class MeModulesService {
     // ------------------------------------------------------------------
 
     public List<MeResearchDto> listResearch(UUID ownerId) {
-        return researchRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId)
+        return PortfolioContext.filter(ownerId, researchRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -230,24 +238,28 @@ public class MeModulesService {
 
     public MeResearchDto createResearch(UUID ownerId, MeResearchDto dto) {
         Research research = new Research();
+        PortfolioContext.requireWritable(ownerId);
         research.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, research);
         apply(dto, research);
         return toDto(researchRepository.save(research));
     }
 
     public MeResearchDto updateResearch(UUID ownerId, UUID id, MeResearchDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Research research = ownedResearch(ownerId, id);
         apply(dto, research);
         return toDto(researchRepository.save(research));
     }
 
     public void deleteResearch(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         researchRepository.delete(ownedResearch(ownerId, id));
     }
 
     private Research ownedResearch(UUID ownerId, UUID id) {
-        return researchRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Research not found"));
+        return PortfolioContext.requireInScope(ownerId, researchRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Research not found")), "Research");
     }
 
     private void apply(MeResearchDto dto, Research r) {
@@ -281,7 +293,7 @@ public class MeModulesService {
     // ------------------------------------------------------------------
 
     public List<MeDsaProblemDto> listDsaProblems(UUID ownerId) {
-        return dsaProblemRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId)
+        return PortfolioContext.filter(ownerId, dsaProblemRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -291,18 +303,22 @@ public class MeModulesService {
 
     public MeDsaProblemDto createDsaProblem(UUID ownerId, MeDsaProblemDto dto) {
         DsaProblem problem = new DsaProblem();
+        PortfolioContext.requireWritable(ownerId);
         problem.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, problem);
         apply(dto, problem);
         return toDto(dsaProblemRepository.save(problem));
     }
 
     public MeDsaProblemDto updateDsaProblem(UUID ownerId, UUID id, MeDsaProblemDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         DsaProblem problem = ownedDsaProblem(ownerId, id);
         apply(dto, problem);
         return toDto(dsaProblemRepository.save(problem));
     }
 
     public void deleteDsaProblem(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         DsaProblem problem = ownedDsaProblem(ownerId, id);
         // Notes reference the problem; remove the owner's notes first so
         // the foreign key cannot block deletion.
@@ -311,8 +327,8 @@ public class MeModulesService {
     }
 
     private DsaProblem ownedDsaProblem(UUID ownerId, UUID id) {
-        return dsaProblemRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("DSA problem not found"));
+        return PortfolioContext.requireInScope(ownerId, dsaProblemRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("DSA problem not found")), "DSA problem");
     }
 
     private void apply(MeDsaProblemDto dto, DsaProblem p) {
@@ -335,7 +351,7 @@ public class MeModulesService {
     // ------------------------------------------------------------------
 
     public List<MeDsaNoteDto> listDsaNotes(UUID ownerId) {
-        return dsaNoteRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId)
+        return PortfolioContext.filter(ownerId, dsaNoteRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -345,24 +361,28 @@ public class MeModulesService {
 
     public MeDsaNoteDto createDsaNote(UUID ownerId, MeDsaNoteDto dto) {
         DsaNote note = new DsaNote();
+        PortfolioContext.requireWritable(ownerId);
         note.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, note);
         apply(ownerId, dto, note);
         return toDto(dsaNoteRepository.save(note));
     }
 
     public MeDsaNoteDto updateDsaNote(UUID ownerId, UUID id, MeDsaNoteDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         DsaNote note = ownedDsaNote(ownerId, id);
         apply(ownerId, dto, note);
         return toDto(dsaNoteRepository.save(note));
     }
 
     public void deleteDsaNote(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         dsaNoteRepository.delete(ownedDsaNote(ownerId, id));
     }
 
     private DsaNote ownedDsaNote(UUID ownerId, UUID id) {
-        return dsaNoteRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("DSA note not found"));
+        return PortfolioContext.requireInScope(ownerId, dsaNoteRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("DSA note not found")), "DSA note");
     }
 
     private void apply(UUID ownerId, MeDsaNoteDto dto, DsaNote note) {
@@ -391,7 +411,7 @@ public class MeModulesService {
     // ------------------------------------------------------------------
 
     public List<MeStoryDto> listStories(UUID ownerId) {
-        return storyRepository.findByOwnerIdOrderByContributionDateDescCreatedAtDesc(ownerId)
+        return PortfolioContext.filter(ownerId, storyRepository.findByOwnerIdOrderByContributionDateDescCreatedAtDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -401,24 +421,28 @@ public class MeModulesService {
 
     public MeStoryDto createStory(UUID ownerId, MeStoryDto dto) {
         ContributionStory story = new ContributionStory();
+        PortfolioContext.requireWritable(ownerId);
         story.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, story);
         apply(dto, story);
         return toDto(storyRepository.save(story));
     }
 
     public MeStoryDto updateStory(UUID ownerId, UUID id, MeStoryDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         ContributionStory story = ownedStory(ownerId, id);
         apply(dto, story);
         return toDto(storyRepository.save(story));
     }
 
     public void deleteStory(UUID ownerId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         storyRepository.delete(ownedStory(ownerId, id));
     }
 
     private ContributionStory ownedStory(UUID ownerId, UUID id) {
-        return storyRepository.findByIdAndOwnerId(id, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Story not found"));
+        return PortfolioContext.requireInScope(ownerId, storyRepository.findByIdAndOwnerId(id, ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Story not found")), "Story");
     }
 
     private void apply(MeStoryDto dto, ContributionStory s) {
@@ -475,6 +499,7 @@ public class MeModulesService {
     }
 
     public void deleteIntegration(UUID ownerId, String provider) {
+        PortfolioContext.requireWritable(ownerId);
         ProviderType type = parseProvider(provider);
         IntegrationAccount account = integrationRepository
                 .findByOwnerIdAndProvider(ownerId, type)

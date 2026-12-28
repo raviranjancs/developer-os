@@ -161,7 +161,23 @@ public class PortfolioSnapshotBuilder {
     public PublicPortfolioDto build(User user, Profile profile, String templateKey,
                                     Map<String, String> themeOptions, Instant publishedAt,
                                     String portfolioSlug, String portfolioName) {
-        PublicPortfolioDto base = build(user, profile, templateKey, themeOptions, publishedAt);
+        // Legacy unscoped entry point; publish/preview pass portfolioId.
+        PublicPortfolioDto base = buildScoped(user, profile, templateKey, themeOptions, publishedAt, null);
+        return new PublicPortfolioDto(base.username(), base.templateKey(), base.themeOptions(),
+                base.publishedAt(), base.profile(), base.projects(), base.experiences(),
+                base.education(), base.skills(), base.achievements(), base.certifications(),
+                base.socialLinks(), base.articles(), base.labExperiments(), base.research(),
+                base.dsaProblems(), base.stories(), base.integrations(),
+                portfolioSlug, portfolioName, base.homepageSections(), base.resume());
+    }
+
+    /** Phase 4: snapshot from one portfolio's content only. */
+    public PublicPortfolioDto build(User user, Profile profile, String templateKey,
+                                    Map<String, String> themeOptions, Instant publishedAt,
+                                    String portfolioSlug, String portfolioName,
+                                    UUID portfolioId, boolean isDefaultPortfolio) {
+        var scope = new PortfolioContext.Scope(user.getId(), portfolioId, isDefaultPortfolio, false);
+        PublicPortfolioDto base = buildScoped(user, profile, templateKey, themeOptions, publishedAt, scope);
         return new PublicPortfolioDto(base.username(), base.templateKey(), base.themeOptions(),
                 base.publishedAt(), base.profile(), base.projects(), base.experiences(),
                 base.education(), base.skills(), base.achievements(), base.certifications(),
@@ -172,64 +188,79 @@ public class PortfolioSnapshotBuilder {
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey,
                                     Map<String, String> themeOptions, Instant publishedAt) {
+        // Legacy entry point: unscoped (default-portfolio behaviour for
+        // pre-Phase-4 callers/tests). Publish/preview use the scoped build.
+        return buildScoped(user, profile, templateKey, themeOptions, publishedAt, null);
+    }
+
+    private PublicPortfolioDto buildScoped(User user, Profile profile, String templateKey,
+                                    Map<String, String> themeOptions, Instant publishedAt,
+                                    PortfolioContext.Scope scope) {
         UUID ownerId = user.getId();
         return new PublicPortfolioDto(
                 user.getUsername(),
                 templateKey,
                 themeOptions != null ? themeOptions : TemplateService.defaultThemeOptions(),
                 publishedAt,
-                profileDto(user, profile),
-                projectRepository.findByOwnerIdAndDeletedAtIsNullOrderByDisplayOrderAscCreatedAtDesc(ownerId)
+                profileDto(user, profile, scope),
+                scoped(scope, projectRepository.findByOwnerIdAndDeletedAtIsNullOrderByDisplayOrderAscCreatedAtDesc(ownerId))
                         .stream().map(p -> new PublicPortfolioDto.Project(
                                 p.getSlug(), p.getTitle(), p.getShortSummary(), p.getFullDescription(),
                                 p.getCategory(), p.getFeaturedImageUrl(), p.getLiveDemoUrl(),
                                 p.getGithubRepoUrl(), p.isFeatured(), p.getDisplayOrder())).toList(),
-                experienceRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId)
+                scoped(scope, experienceRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId))
                         .stream().map(e -> new PublicPortfolioDto.Experience(
                                 e.getCompany(), e.getRole(), e.getEmploymentType(), e.getLocation(),
                                 e.getStartDate(), e.getEndDate(), e.isCurrent(), e.getDescription(),
                                 e.getResponsibilities(), e.getTechnologies(), e.getAchievements(),
                                 e.getOfferLetterUrl(), e.getCertificateUrl(),
                                 e.getDisplayOrder())).toList(),
-                educationRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId)
+                scoped(scope, educationRepository.findByOwnerIdOrderByDisplayOrderAscStartDateDesc(ownerId))
                         .stream().map(e -> new PublicPortfolioDto.Education(
                                 e.getInstitution(), e.getDegree(), e.getField(), e.getStartDate(),
                                 e.getEndDate(), e.getGrade(), e.getDescription(),
                                 e.getDisplayOrder())).toList(),
-                skillRepository.findByOwnerIdOrderByDisplayOrderAscNameAsc(ownerId)
+                scoped(scope, skillRepository.findByOwnerIdOrderByDisplayOrderAscNameAsc(ownerId))
                         .stream().map(s -> new PublicPortfolioDto.Skill(
                                 s.getName(),
                                 s.getCategory() != null ? s.getCategory().getName() : null,
                                 s.getDescription(), s.getIcon(), s.getProficiency(), s.isFeatured(),
                                 s.getDisplayOrder(), s.getYearsExperience())).toList(),
-                achievementRepository.findByOwnerIdOrderByDisplayOrderAscDateDesc(ownerId)
+                scoped(scope, achievementRepository.findByOwnerIdOrderByDisplayOrderAscDateDesc(ownerId))
                         .stream().map(a -> new PublicPortfolioDto.Achievement(
                                 a.getTitle(), a.getCategory(), a.getOrganization(), a.getDate(),
                                 a.getDescription(), a.getProofUrl(), a.getCertificate(),
                                 a.isFeatured(), a.getDisplayOrder())).toList(),
-                certificationRepository.findByOwnerIdOrderByDisplayOrderAscIssueDateDesc(ownerId)
+                scoped(scope, certificationRepository.findByOwnerIdOrderByDisplayOrderAscIssueDateDesc(ownerId))
                         .stream().map(c -> new PublicPortfolioDto.Certification(
                                 c.getTitle(), c.getIssuer(), c.getIssueDate(), c.getExpiryDate(),
                                 c.getCredentialUrl(), c.isFeatured(), c.getDisplayOrder())).toList(),
-                socialLinks(profile),
-                articles(ownerId),
-                labExperiments(ownerId),
-                research(ownerId),
-                dsaProblems(ownerId),
-                stories(ownerId),
+                socialLinks(profile, scope),
+                articles(ownerId, scope),
+                labExperiments(ownerId, scope),
+                research(ownerId, scope),
+                dsaProblems(ownerId, scope),
+                stories(ownerId, scope),
                 integrations(ownerId),
                 null, null,
-                homepageSections(ownerId),
-                resumeOverrides(user, profile)
+                homepageSections(ownerId, scope),
+                resumeOverrides(user, profile, scope)
         );
     }
 
+    private static <T extends com.raviranjan.os.domain.entity.PortfolioScoped> List<T> scoped(
+            PortfolioContext.Scope scope, List<T> rows) {
+        if (scope == null || rows == null) return rows == null ? List.of() : rows;
+        return rows.stream()
+                .filter(r -> PortfolioContext.matches(scope, r.getPortfolioId())).toList();
+    }
+
     /** Phase 17: legacy resume header overrides from own site settings. */
-    private PublicPortfolioDto.Resume resumeOverrides(User user, Profile profile) {
+    private PublicPortfolioDto.Resume resumeOverrides(User user, Profile profile, PortfolioContext.Scope scope) {
         UUID ownerId = user.getId();
         if (siteSettingRepository == null) return null;
         Map<String, String> values = new java.util.HashMap<>();
-        siteSettingRepository.findByOwnerId(ownerId).forEach(setting -> {
+        scoped(scope, siteSettingRepository.findByOwnerId(ownerId)).forEach(setting -> {
             String key = MeSiteService.canonicalKey(ownerId, setting.getSettingKey());
             if (key != null && key.startsWith("resume") && setting.getSettingValue() != null
                     && !setting.getSettingValue().isBlank()) {
@@ -250,29 +281,29 @@ public class PortfolioSnapshotBuilder {
                 values.get("resumeSummary"), email);
     }
 
-    private List<PublicPortfolioDto.HomepageSection> homepageSections(UUID ownerId) {
+    private List<PublicPortfolioDto.HomepageSection> homepageSections(UUID ownerId, PortfolioContext.Scope scope) {
         if (homepageSectionRepository == null) return List.of();
-        return homepageSectionRepository
-                .findByOwnerIdOrderByDisplayOrderAscCreatedAtAsc(ownerId).stream()
+        return scoped(scope, homepageSectionRepository
+                .findByOwnerIdOrderByDisplayOrderAscCreatedAtAsc(ownerId)).stream()
                 .map(s -> new PublicPortfolioDto.HomepageSection(
                         MeSiteService.canonicalKey(ownerId, s.getSectionKey()),
                         s.getTitle(), s.getSubtitle(), s.getDisplayOrder(), s.isVisible()))
                 .toList();
     }
 
-    private List<PublicPortfolioDto.Article> articles(UUID ownerId) {
-        return articleRepository
+    private List<PublicPortfolioDto.Article> articles(UUID ownerId, PortfolioContext.Scope scope) {
+        return scoped(scope, articleRepository
                 .findByOwnerIdAndStatusAndDeletedAtIsNullOrderByPublishedAtDescCreatedAtDesc(
-                        ownerId, ArticleStatus.PUBLISHED)
+                        ownerId, ArticleStatus.PUBLISHED))
                 .stream().map(a -> new PublicPortfolioDto.Article(
                         a.getSlug(), a.getTitle(), a.getSummary(), a.getContent(),
                         a.getCoverImageUrl(), a.getPublishedAt(),
                         a.getReadingTimeMinutes())).toList();
     }
 
-    private List<PublicPortfolioDto.LabExperiment> labExperiments(UUID ownerId) {
-        return labRepository.findByOwnerIdAndStatusInOrderByCreatedAtDesc(
-                        ownerId, List.of(LabStatus.ACTIVE, LabStatus.COMPLETED))
+    private List<PublicPortfolioDto.LabExperiment> labExperiments(UUID ownerId, PortfolioContext.Scope scope) {
+        return scoped(scope, labRepository.findByOwnerIdAndStatusInOrderByCreatedAtDesc(
+                        ownerId, List.of(LabStatus.ACTIVE, LabStatus.COMPLETED)))
                 .stream().map(e -> new PublicPortfolioDto.LabExperiment(
                         e.getSlug(), e.getTitle(), e.getObjective(), e.getDescription(),
                         e.getTechnologies(),
@@ -281,10 +312,10 @@ public class PortfolioSnapshotBuilder {
                         e.getLessonsLearned(), e.getConductedAt())).toList();
     }
 
-    private List<PublicPortfolioDto.Research> research(UUID ownerId) {
-        return researchRepository.findByOwnerIdAndStatusInOrderByCreatedAtDesc(
+    private List<PublicPortfolioDto.Research> research(UUID ownerId, PortfolioContext.Scope scope) {
+        return scoped(scope, researchRepository.findByOwnerIdAndStatusInOrderByCreatedAtDesc(
                         ownerId, List.of(ResearchStatus.IN_PROGRESS,
-                                ResearchStatus.SUBMITTED, ResearchStatus.PUBLISHED))
+                                ResearchStatus.SUBMITTED, ResearchStatus.PUBLISHED)))
                 .stream().map(r -> new PublicPortfolioDto.Research(
                         r.getSlug(), r.getTitle(), r.getAbstractText(), r.getAuthors(),
                         r.getStatus() != null ? r.getStatus().name() : null,
@@ -292,12 +323,12 @@ public class PortfolioSnapshotBuilder {
                         r.getMethodology(), r.getResults(), r.getPublishedDate())).toList();
     }
 
-    private List<PublicPortfolioDto.DsaProblem> dsaProblems(UUID ownerId) {
-        Map<UUID, List<DsaNote>> notesByProblem = dsaNoteRepository
-                .findByOwnerIdOrderByCreatedAtAsc(ownerId).stream()
+    private List<PublicPortfolioDto.DsaProblem> dsaProblems(UUID ownerId, PortfolioContext.Scope scope) {
+        Map<UUID, List<DsaNote>> notesByProblem = scoped(scope, dsaNoteRepository
+                .findByOwnerIdOrderByCreatedAtAsc(ownerId)).stream()
                 .filter(n -> n.getProblem() != null && n.getProblem().getId() != null)
                 .collect(Collectors.groupingBy(n -> n.getProblem().getId()));
-        return dsaProblemRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId)
+        return scoped(scope, dsaProblemRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId))
                 .stream().map(p -> new PublicPortfolioDto.DsaProblem(
                         p.getPlatform(), p.getExternalId(), p.getTitle(), p.getSlug(),
                         p.getDifficulty(), p.getProblemUrl(),
@@ -309,8 +340,8 @@ public class PortfolioSnapshotBuilder {
                 .toList();
     }
 
-    private List<PublicPortfolioDto.ContributionStory> stories(UUID ownerId) {
-        return storyRepository.findByOwnerIdOrderByContributionDateDescCreatedAtDesc(ownerId)
+    private List<PublicPortfolioDto.ContributionStory> stories(UUID ownerId, PortfolioContext.Scope scope) {
+        return scoped(scope, storyRepository.findByOwnerIdOrderByContributionDateDescCreatedAtDesc(ownerId))
                 .stream().map(s -> new PublicPortfolioDto.ContributionStory(
                         s.getRepository(), s.getTitle(), s.getWhatIContributed(),
                         s.getWhyIContributed(), s.getProblem(), s.getWhatILearned(),
@@ -329,7 +360,7 @@ public class PortfolioSnapshotBuilder {
                 .toList();
     }
 
-    private PublicPortfolioDto.Profile profileDto(User user, Profile profile) {
+    private PublicPortfolioDto.Profile profileDto(User user, Profile profile, PortfolioContext.Scope scope) {
         // Email is public only on explicit opt-in. The profile email wins;
         // the account email is the fallback so the toggle alone is enough.
         String email = null;
@@ -339,7 +370,7 @@ public class PortfolioSnapshotBuilder {
         }
         return new PublicPortfolioDto.Profile(
                 profile.getFullName(), profile.getHeadline(), profile.getBio(),
-                avatarUrl(user, profile), profile.getLocation(), email,
+                avatarUrl(user, profile, scope), profile.getLocation(), email,
                 profile.isAvailableForHire(), profile.getResumeUrl(),
                 profile.getCoverImageUrl());
     }
@@ -349,9 +380,12 @@ public class PortfolioSnapshotBuilder {
      * SHILP_API_PUBLIC_BASE_URL is set; keeps snapshot JSON small) or a
      * data URL from stored bytes; otherwise the legacy profile value.
      */
-    private String avatarUrl(User user, Profile profile) {
+    private String avatarUrl(User user, Profile profile, PortfolioContext.Scope scope) {
         if (userAvatarRepository != null && user.getId() != null) {
-            var row = userAvatarRepository.findByOwnerId(user.getId());
+            var row = scope == null
+                    ? userAvatarRepository.findByOwnerId(user.getId())
+                    : scoped(scope, userAvatarRepository.findByOwnerIdOrderByCreatedAtAsc(user.getId()))
+                            .stream().findFirst();
             if (row.isPresent()) {
                 if (avatarUrlResolver != null) {
                     String url = avatarUrlResolver.publicAvatarUrl(
@@ -366,9 +400,9 @@ public class PortfolioSnapshotBuilder {
         return profile.getAvatarUrl();
     }
 
-    private List<PublicPortfolioDto.SocialLink> socialLinks(Profile profile) {
+    private List<PublicPortfolioDto.SocialLink> socialLinks(Profile profile, PortfolioContext.Scope scope) {
         if (profile.getId() == null) return List.of();
-        return socialLinkRepository.findByProfileIdOrderByDisplayOrderAscCreatedAtAsc(profile.getId())
+        return scoped(scope, socialLinkRepository.findByProfileIdOrderByDisplayOrderAscCreatedAtAsc(profile.getId()))
                 .stream().filter(l -> l.isVisible())
                 .map(l -> new PublicPortfolioDto.SocialLink(
                         l.getPlatform(), l.getUrl(), l.getHandle(), l.getIconKey(),

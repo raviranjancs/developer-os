@@ -74,6 +74,7 @@ public class MeService {
     }
 
     public MeProfileDto updateProfile(UUID ownerId, MeProfileDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Profile profile = profileOrCreate(ownerId);
         if (dto.getFullName() != null && !dto.getFullName().isBlank()) profile.setFullName(dto.getFullName().trim());
         if (dto.getHeadline() != null) profile.setHeadline(dto.getHeadline().trim());
@@ -158,7 +159,7 @@ public class MeService {
         }
         profile.setAvatarUrl(validated);
         if (userAvatarRepository != null) {
-            userAvatarRepository.deleteByOwnerId(ownerId);
+            deleteScopedAvatar(ownerId);
         }
     }
 
@@ -171,9 +172,9 @@ public class MeService {
             profileRepository.save(profile);
             return;
         }
-        UserAvatar row = userAvatarRepository.findByOwnerId(ownerId)
-                .orElseGet(UserAvatar::new);
+        UserAvatar row = scopedAvatar(ownerId).orElseGet(UserAvatar::new);
         row.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, row);
         row.setContentType(mime);
         row.setImageData(bytes);
         userAvatarRepository.save(row);
@@ -188,6 +189,7 @@ public class MeService {
             new java.util.concurrent.ConcurrentHashMap<>();
 
     public MeProfileDto uploadAvatar(UUID ownerId, byte[] bytes, String contentType) {
+        PortfolioContext.requireWritable(ownerId);
         checkAvatarUploadRateLimit(ownerId);
         String mime = validateAvatarImage(bytes, contentType);
         Profile profile = profileOrCreate(ownerId);
@@ -207,9 +209,10 @@ public class MeService {
 
     /** DELETE /api/v1/me/profile/avatar: remove uploaded + legacy avatar. */
     public MeProfileDto deleteAvatar(UUID ownerId) {
+        PortfolioContext.requireWritable(ownerId);
         Profile profile = profileOrCreate(ownerId);
         if (userAvatarRepository != null) {
-            userAvatarRepository.deleteByOwnerId(ownerId);
+            deleteScopedAvatar(ownerId);
         }
         profile.setAvatarUrl(null);
         return toDto(profileRepository.save(profile), ownerId);
@@ -222,7 +225,7 @@ public class MeService {
      */
     String resolveAvatarUrl(Profile profile, UUID ownerId, String username) {
         if (userAvatarRepository != null) {
-            var row = userAvatarRepository.findByOwnerId(ownerId);
+            var row = scopedAvatar(ownerId);
             if (row.isPresent()) {
                 if (avatarUrlResolver != null) {
                     String url = avatarUrlResolver.publicAvatarUrl(
@@ -319,21 +322,59 @@ public class MeService {
         return null;
     }
 
+    private void deleteScopedAvatar(UUID ownerId) {
+        if (userAvatarRepository == null) return;
+        if (PortfolioContext.forOwner(ownerId) == null) {
+            userAvatarRepository.deleteByOwnerId(ownerId);
+        } else {
+            scopedAvatar(ownerId).ifPresent(userAvatarRepository::delete);
+        }
+    }
+
+    /** Avatar row for the selected portfolio (legacy null = default). */
+    private java.util.Optional<UserAvatar> scopedAvatar(UUID ownerId) {
+        if (userAvatarRepository == null) return java.util.Optional.empty();
+        if (PortfolioContext.forOwner(ownerId) == null) {
+            return userAvatarRepository.findByOwnerId(ownerId);
+        }
+        return PortfolioContext.filter(ownerId,
+                userAvatarRepository.findByOwnerIdOrderByCreatedAtAsc(ownerId))
+                .stream().findFirst();
+    }
+
     private Profile profileOrCreate(UUID ownerId) {
-        return profileRepository.findByOwnerId(ownerId).orElseGet(() -> {
-            User user = userRepository.findById(ownerId)
-                    .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-            Profile profile = new Profile();
-            profile.setOwnerId(ownerId);
-            profile.setFullName(user.getDisplayName() != null ? user.getDisplayName() : user.getUsername());
-            profile.setHeadline("");
-            profile.setBio("");
-            return profileRepository.save(profile);
-        });
+        var scope = PortfolioContext.forOwner(ownerId);
+        if (scope != null) {
+            var scoped = PortfolioContext.filter(ownerId,
+                    profileRepository.findByOwnerIdOrderByCreatedAtAsc(ownerId));
+            if (!scoped.isEmpty()) return scoped.get(0);
+            if (scope.locked()) {
+                Profile transientProfile = new Profile();
+                transientProfile.setOwnerId(ownerId);
+                transientProfile.setPortfolioId(scope.portfolioId());
+                transientProfile.setFullName("");
+                transientProfile.setHeadline("");
+                transientProfile.setBio("");
+                return transientProfile;
+            }
+        } else {
+            var existing = profileRepository.findByOwnerId(ownerId);
+            if (existing.isPresent()) return existing.get();
+        }
+        User user = userRepository.findById(ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Profile profile = new Profile();
+        profile.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, profile);
+        profile.setFullName(user.getDisplayName() != null ? user.getDisplayName() : user.getUsername());
+        profile.setHeadline("");
+        profile.setBio("");
+        return profileRepository.save(profile);
     }
 
     public List<MeProjectDto> listProjects(UUID ownerId) {
-        return projectRepository.findByOwnerIdAndDeletedAtIsNullOrderByDisplayOrderAscCreatedAtDesc(ownerId)
+        return PortfolioContext.filter(ownerId,
+                        projectRepository.findByOwnerIdAndDeletedAtIsNullOrderByDisplayOrderAscCreatedAtDesc(ownerId))
                 .stream().map(this::toDto).toList();
     }
 
@@ -345,8 +386,10 @@ public class MeService {
         if (dto.getTitle() == null || dto.getTitle().isBlank()) {
             throw new BadRequestException("Project title is required");
         }
+        PortfolioContext.requireWritable(ownerId);
         Project project = new Project();
         project.setOwnerId(ownerId);
+        PortfolioContext.stamp(ownerId, project);
         project.setTitle(dto.getTitle().trim());
         project.setSlug(uniqueSlug(ownerId, dto.getTitle()));
         project.setShortSummary(dto.getShortSummary() != null ? dto.getShortSummary() : "");
@@ -364,6 +407,7 @@ public class MeService {
     }
 
     public MeProjectDto updateProject(UUID ownerId, UUID projectId, MeProjectDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Project project = ownedProject(ownerId, projectId);
         if (dto.getTitle() != null && !dto.getTitle().isBlank()) project.setTitle(dto.getTitle().trim());
         if (dto.getShortSummary() != null) project.setShortSummary(dto.getShortSummary());
@@ -378,14 +422,17 @@ public class MeService {
     }
 
     public void deleteProject(UUID ownerId, UUID projectId) {
+        PortfolioContext.requireWritable(ownerId);
         Project project = ownedProject(ownerId, projectId);
         project.setDeletedAt(Instant.now());
         projectRepository.save(project);
     }
 
     private Project ownedProject(UUID ownerId, UUID projectId) {
-        return projectRepository.findByIdAndOwnerIdAndDeletedAtIsNull(projectId, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+        return PortfolioContext.requireInScope(ownerId,
+                projectRepository.findByIdAndOwnerIdAndDeletedAtIsNull(projectId, ownerId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Project not found")),
+                "Project");
     }
 
     private String uniqueSlug(UUID ownerId, String title) {

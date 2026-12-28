@@ -7,7 +7,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "skill_categories")
-public class SkillCategory extends BaseEntity {
+public class SkillCategory extends BaseEntity implements PortfolioScoped {
 
     /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
     @Column(name = "owner_id")
@@ -40,4 +40,11 @@ public class SkillCategory extends BaseEntity {
     public void setSkills(List<Skill> skills) { this.skills = skills; }
     public java.util.UUID getOwnerId() { return ownerId; }
     public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
+
+    /** VEYRA Phase 4: owning portfolio; null = legacy row (default portfolio). */
+    @Column(name = "portfolio_id")
+    private java.util.UUID portfolioId;
+
+    @Override public java.util.UUID getPortfolioId() { return portfolioId; }
+    @Override public void setPortfolioId(java.util.UUID portfolioId) { this.portfolioId = portfolioId; }
 }

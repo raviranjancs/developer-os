@@ -8,7 +8,7 @@ import jakarta.persistence.*;
         uniqueConstraints = @UniqueConstraint(
                 name = "ux_homepage_sections_owner_key",
                 columnNames = {"owner_id", "section_key"}))
-public class HomepageSection extends BaseEntity {
+public class HomepageSection extends BaseEntity implements PortfolioScoped {
 
     /** Owning Shilp user; null = legacy platform-owner content (pre-Phase 2). */
     @Column(name = "owner_id")
@@ -50,4 +50,11 @@ public class HomepageSection extends BaseEntity {
     public void setMetadata(String metadata) { this.metadata = metadata; }
     public java.util.UUID getOwnerId() { return ownerId; }
     public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
+
+    /** VEYRA Phase 4: owning portfolio; null = legacy row (default portfolio). */
+    @Column(name = "portfolio_id")
+    private java.util.UUID portfolioId;
+
+    @Override public java.util.UUID getPortfolioId() { return portfolioId; }
+    @Override public void setPortfolioId(java.util.UUID portfolioId) { this.portfolioId = portfolioId; }
 }

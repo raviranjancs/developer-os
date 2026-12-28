@@ -127,6 +127,15 @@ public class MePortfolioController {
                         portfolioService.duplicatePortfolio(ownerId(authentication), id)));
     }
 
+    @GetMapping("/portfolios/{id}/preview")
+    @Operation(summary = "Owner-only draft preview of one portfolio's content")
+    public ResponseEntity<ApiResponse<PublicPortfolioDto>> previewPortfolio(
+            @PathVariable UUID id,
+            @RequestParam(required = false) String template, Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(
+                portfolioService.previewPortfolio(ownerId(authentication), id, template)));
+    }
+
     @PostMapping("/portfolios/{id}/publish")
     public ResponseEntity<ApiResponse<PortfolioStatusDto>> publishPortfolio(
             @PathVariable UUID id, Authentication authentication) {

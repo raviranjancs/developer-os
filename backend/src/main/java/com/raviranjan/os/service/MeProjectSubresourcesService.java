@@ -69,6 +69,7 @@ public class MeProjectSubresourcesService {
     }
 
     public MilestoneDto createMilestone(UUID ownerId, UUID projectId, MilestoneDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Project project = ownedProject(ownerId, projectId);
         ProjectMilestone milestone = new ProjectMilestone();
         milestone.setProject(project);
@@ -77,6 +78,7 @@ public class MeProjectSubresourcesService {
     }
 
     public MilestoneDto updateMilestone(UUID ownerId, UUID projectId, UUID id, MilestoneDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         ownedProject(ownerId, projectId);
         ProjectMilestone milestone = milestoneRepository.findByIdAndProjectId(id, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Milestone not found"));
@@ -85,6 +87,7 @@ public class MeProjectSubresourcesService {
     }
 
     public void deleteMilestone(UUID ownerId, UUID projectId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         ownedProject(ownerId, projectId);
         ProjectMilestone milestone = milestoneRepository.findByIdAndProjectId(id, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Milestone not found"));
@@ -120,6 +123,7 @@ public class MeProjectSubresourcesService {
     }
 
     public TaskDto createTask(UUID ownerId, UUID projectId, TaskDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Project project = ownedProject(ownerId, projectId);
         ProjectTask task = new ProjectTask();
         task.setProject(project);
@@ -128,6 +132,7 @@ public class MeProjectSubresourcesService {
     }
 
     public TaskDto updateTask(UUID ownerId, UUID projectId, UUID id, TaskDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         ownedProject(ownerId, projectId);
         ProjectTask task = taskRepository.findByIdAndProjectId(id, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
@@ -136,6 +141,7 @@ public class MeProjectSubresourcesService {
     }
 
     public void deleteTask(UUID ownerId, UUID projectId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         ownedProject(ownerId, projectId);
         ProjectTask task = taskRepository.findByIdAndProjectId(id, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
@@ -173,6 +179,7 @@ public class MeProjectSubresourcesService {
     }
 
     public DecisionDto createDecision(UUID ownerId, UUID projectId, DecisionDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Project project = ownedProject(ownerId, projectId);
         ProjectDecision decision = new ProjectDecision();
         decision.setProject(project);
@@ -181,6 +188,7 @@ public class MeProjectSubresourcesService {
     }
 
     public DecisionDto updateDecision(UUID ownerId, UUID projectId, UUID id, DecisionDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         ownedProject(ownerId, projectId);
         ProjectDecision decision = decisionRepository.findByIdAndProjectId(id, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Decision not found"));
@@ -189,6 +197,7 @@ public class MeProjectSubresourcesService {
     }
 
     public void deleteDecision(UUID ownerId, UUID projectId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         ownedProject(ownerId, projectId);
         ProjectDecision decision = decisionRepository.findByIdAndProjectId(id, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Decision not found"));
@@ -219,6 +228,7 @@ public class MeProjectSubresourcesService {
     }
 
     public ChangelogDto createChangelog(UUID ownerId, UUID projectId, ChangelogDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         Project project = ownedProject(ownerId, projectId);
         ProjectChangelog entry = new ProjectChangelog();
         entry.setProject(project);
@@ -227,6 +237,7 @@ public class MeProjectSubresourcesService {
     }
 
     public ChangelogDto updateChangelog(UUID ownerId, UUID projectId, UUID id, ChangelogDto dto) {
+        PortfolioContext.requireWritable(ownerId);
         ownedProject(ownerId, projectId);
         ProjectChangelog entry = changelogRepository.findByIdAndProjectId(id, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Changelog entry not found"));
@@ -235,6 +246,7 @@ public class MeProjectSubresourcesService {
     }
 
     public void deleteChangelog(UUID ownerId, UUID projectId, UUID id) {
+        PortfolioContext.requireWritable(ownerId);
         ownedProject(ownerId, projectId);
         ProjectChangelog entry = changelogRepository.findByIdAndProjectId(id, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Changelog entry not found"));
@@ -259,8 +271,10 @@ public class MeProjectSubresourcesService {
     // ------------------------------------------------------------ helpers
 
     private Project ownedProject(UUID ownerId, UUID projectId) {
-        return projectRepository.findByIdAndOwnerIdAndDeletedAtIsNull(projectId, ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+        return PortfolioContext.requireInScope(ownerId,
+                projectRepository.findByIdAndOwnerIdAndDeletedAtIsNull(projectId, ownerId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Project not found")),
+                "Project");
     }
 
     private static MilestoneDto toDto(ProjectMilestone m) {

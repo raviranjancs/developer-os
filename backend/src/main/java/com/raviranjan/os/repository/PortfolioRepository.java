@@ -20,4 +20,5 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
     long countByOwnerId(UUID ownerId);
     List<Portfolio> findByStatusOrderByPublishedAtDesc(PortfolioStatus status);
     long countByStatus(PortfolioStatus status);
+    long countByOwnerIdAndDeletedAtIsNull(UUID ownerId);
 }

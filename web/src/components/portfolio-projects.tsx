@@ -10,7 +10,9 @@ import {
   ExternalLink,
   Globe,
   Loader2,
+  Lock,
   Pencil,
+  PenLine,
   Plus,
   Rocket,
   Star,
@@ -20,7 +22,11 @@ import {
 } from "lucide-react";
 import {
   ApiError,
+  getActivePortfolioId,
+  isLockedPortfolio,
+  isReservedPortfolioSlug,
   portfoliosApi,
+  setActivePortfolioId,
   templatesApi,
   type Portfolio,
   type PortfolioList,
@@ -51,14 +57,24 @@ function portfolioError(err: unknown): { message: string; premium: boolean; limi
   if (err instanceof ApiError) {
     if (err.code === "PREMIUM_REQUIRED") {
       return {
-        message: "Multiple portfolios are a Pro feature. Upgrade to create up to 5 portfolios.",
+        message:
+          "Multiple portfolios are a Premium feature. Free includes 1 portfolio; Premium includes up to 5.",
+        premium: true,
+        limit: false,
+      };
+    }
+    if (err.code === "PORTFOLIO_LOCKED" || err.code === "LOCKED") {
+      return {
+        message:
+          "This portfolio is locked on your current plan. Upgrade to Premium to edit and publish it again.",
         premium: true,
         limit: false,
       };
     }
     if (err.code === "PORTFOLIO_LIMIT_REACHED") {
       return {
-        message: "You have reached your portfolio limit. Delete a portfolio to create another.",
+        message:
+          "You have reached your portfolio limit (Free: 1, Premium: 5). Delete a portfolio to create another.",
         premium: false,
         limit: true,
       };
@@ -76,12 +92,17 @@ const smallBtn =
   "inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
- * Overview "Projects" section (Phase 11, Render-style): one card per
- * portfolio with a live/draft status strip, plus a dashed create card.
- * Free accounts get one portfolio; Pro accounts up to five, each with
- * its own slug, template, theme, and publish state over the same
- * owner content. The server is the source of truth for limits — every
- * mutation re-reads the list.
+ * "My Portfolios" (/dashboard/portfolios): one card per portfolio with
+ * a live/draft/locked status strip, plus a dashed create card. Free
+ * accounts get one portfolio; Premium accounts up to five. Each
+ * portfolio owns its content — selecting one as active stores its id
+ * (veyra_active_portfolio_id) and the API client sends it as
+ * X-Portfolio-Id on /me content requests, so every content editor in
+ * the dashboard edits that portfolio. No selection = default portfolio.
+ * Portfolios over the plan limit after a downgrade come back LOCKED:
+ * shown with an upgrade note, not selectable/editable/publishable.
+ * The server is the source of truth for limits — every mutation
+ * re-reads the list and reconciles the stored selection.
  */
 export function PortfolioProjects({
   username,
@@ -99,6 +120,9 @@ export function PortfolioProjects({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Portfolio | null>(null);
+  // Stored selection; null means "edit the default portfolio" (the API
+  // client sends no X-Portfolio-Id header then).
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createName, setCreateName] = useState("");
@@ -111,6 +135,19 @@ export function PortfolioProjects({
   const reload = useCallback(async () => {
     const fresh = await portfoliosApi.list();
     setList(fresh);
+    // Reconcile the stored selection: a deleted, locked, or
+    // other-account portfolio id must not keep scoping content edits —
+    // fall back to the default portfolio (header absent).
+    const stored = getActivePortfolioId();
+    const storedPortfolio = stored
+      ? fresh.portfolios.find((portfolio) => portfolio.id === stored)
+      : undefined;
+    if (stored && (!storedPortfolio || isLockedPortfolio(storedPortfolio))) {
+      setActivePortfolioId(null);
+      setActiveId(null);
+    } else {
+      setActiveId(stored);
+    }
     return fresh;
   }, []);
 
@@ -126,7 +163,7 @@ export function PortfolioProjects({
       .catch(() => setTemplates([]));
   }, [reload]);
 
-  // + New -> New Portfolio lands here as /dashboard?new=portfolio:
+  // Create -> New portfolio lands here as /dashboard/portfolios?new=portfolio:
   // open the create form and clean the param so refresh doesn't reopen it.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -158,7 +195,19 @@ export function PortfolioProjects({
     setError(null);
     setNotice(null);
     try {
-      await run();
+      const result = await run();
+      // A fresh duplicate becomes the editing context right away; a
+      // deleted active portfolio is cleared by reload()'s reconcile.
+      if (
+        action === "duplicate" &&
+        result &&
+        typeof result === "object" &&
+        typeof (result as { id?: unknown }).id === "string"
+      ) {
+        const duplicateId = (result as { id: string }).id;
+        setActivePortfolioId(duplicateId);
+        setActiveId(duplicateId);
+      }
       await reload();
       setNotice(done);
       onPortfoliosChanged?.();
@@ -171,8 +220,25 @@ export function PortfolioProjects({
     }
   }
 
+  function selectActive(portfolio: Portfolio) {
+    if (isLockedPortfolio(portfolio)) return;
+    setActivePortfolioId(portfolio.id);
+    setActiveId(portfolio.id);
+    setError(null);
+    setNotice(
+      `“${portfolio.name}” is now the portfolio you are editing. Content pages in the dashboard will read and save this portfolio's content.`,
+    );
+  }
+
   async function onCreate(e: FormEvent) {
     e.preventDefault();
+    if (isReservedPortfolioSlug(createSlug)) {
+      setError({
+        message: `“${createSlug.trim().toLowerCase()}” is a reserved slug — it is already used by a built-in page under /u/${username}/. Choose another slug.`,
+        premium: false,
+      });
+      return;
+    }
     setCreating(true);
     setError(null);
     setNotice(null);
@@ -182,9 +248,13 @@ export function PortfolioProjects({
         slug: createSlug.trim(),
         ...(createTemplate ? { templateKey: createTemplate } : {}),
       });
+      // Edit the new portfolio next: select it before reloading so the
+      // reconciliation in reload() keeps it.
+      setActivePortfolioId(created.id);
+      setActiveId(created.id);
       await reload();
       setNotice(
-        `Portfolio “${created.name}” created as a draft. Publish it when ready — it will live at ${created.publicUrl}.`,
+        `Portfolio “${created.name}” created as a draft and selected for editing. Add its content, then publish it — it will live at ${created.publicUrl}.`,
       );
       setCreateOpen(false);
       setCreateName("");
@@ -214,12 +284,12 @@ export function PortfolioProjects({
 
   if (loadError) {
     return (
-      <section aria-label="Projects">
-        <ProjectsHeading list={null} />
+      <section aria-label="My Portfolios">
+        <PortfoliosHeading list={null} />
         <div className="mt-4">
           <Alert kind="error">
             Could not load your portfolios: {loadError} The rest of your
-            dashboard below still works.
+            dashboard still works, editing your default portfolio.
           </Alert>
         </div>
       </section>
@@ -227,8 +297,8 @@ export function PortfolioProjects({
   }
   if (!list) {
     return (
-      <section aria-label="Projects">
-        <ProjectsHeading list={null} />
+      <section aria-label="My Portfolios">
+        <PortfoliosHeading list={null} />
         <div className="mt-4">
           <Spinner label="Loading your portfolios…" />
         </div>
@@ -237,10 +307,20 @@ export function PortfolioProjects({
   }
 
   const atLimit = list.count >= list.limit;
+  // Effective editing context: the stored selection, else the default
+  // portfolio (no header is sent in that case).
+  const effectiveActiveId =
+    activeId ??
+    list.portfolios.find((portfolio) => portfolio.isDefault && !isLockedPortfolio(portfolio))?.id ??
+    list.portfolios.find((portfolio) => !isLockedPortfolio(portfolio))?.id ??
+    null;
+  const effectiveActive =
+    list.portfolios.find((portfolio) => portfolio.id === effectiveActiveId) ?? null;
+  const hasLocked = list.portfolios.some((portfolio) => isLockedPortfolio(portfolio));
 
   return (
-    <section aria-label="Projects">
-      <ProjectsHeading list={list} />
+    <section aria-label="My Portfolios">
+      <PortfoliosHeading list={list} />
 
       {error && (
         <div className="mt-4">
@@ -263,26 +343,74 @@ export function PortfolioProjects({
         </div>
       )}
 
+      {effectiveActive && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/25 bg-accent/10 px-4 py-3 text-sm">
+          <p className="flex min-w-0 items-center gap-2 text-ink">
+            <PenLine size={15} aria-hidden className="shrink-0 text-accent" />
+            <span className="min-w-0">
+              Editing <strong>“{effectiveActive.name}”</strong>
+              {activeId === null ? " (your default portfolio)" : ""} — dashboard
+              content pages read and save this portfolio&apos;s content.
+            </span>
+          </p>
+          <Link
+            href="/dashboard/showcase"
+            className="shrink-0 font-semibold text-accent underline"
+          >
+            Edit content
+          </Link>
+        </div>
+      )}
+      {hasLocked && (
+        <div className="mt-4">
+          <Alert kind="error">
+            Some portfolios are locked because your current plan includes{" "}
+            {list.limit} {list.limit === 1 ? "portfolio" : "portfolios"}. Locked
+            portfolios cannot be edited or published.{" "}
+            <Link href="/dashboard/billing" className="font-semibold underline">
+              Upgrade to Premium
+            </Link>{" "}
+            to unlock up to 5 portfolios.
+          </Alert>
+        </div>
+      )}
+
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         {list.portfolios.map((portfolio) => {
-          const published = portfolio.status === "PUBLISHED";
+          const locked = isLockedPortfolio(portfolio);
+          const published = !locked && portfolio.status === "PUBLISHED";
+          const isActive = !locked && portfolio.id === effectiveActiveId;
           const publishedDate = formatDate(portfolio.publishedAt);
           const isBusy = (action: string) => busy === `${portfolio.id}:${action}`;
           const anyBusy = busy?.startsWith(`${portfolio.id}:`) ?? false;
           return (
-            <article key={portfolio.id} className="card flex flex-col overflow-hidden">
+            <article
+              key={portfolio.id}
+              className={`card flex flex-col overflow-hidden ${isActive ? "ring-1 ring-accent/60" : ""}`}
+            >
               <div className="p-5 pb-4">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="min-w-0 truncate font-serif text-2xl tracking-tight">
                     {portfolio.name}
                   </h3>
-                  <div className="flex shrink-0 gap-1.5">
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
                     {portfolio.isDefault && (
                       <span className="badge border-accent/30 bg-accent/10 text-accent">
                         <Star size={11} aria-hidden /> Default
                       </span>
                     )}
-                    <span className="badge">{published ? "Published" : "Draft"}</span>
+                    {isActive && (
+                      <span className="badge border-accent/30 bg-accent/10 text-accent">
+                        <PenLine size={11} aria-hidden /> Editing
+                      </span>
+                    )}
+                    {locked ? (
+                      <span className="badge border-amber-500/40 bg-amber-500/10 text-amber-400">
+                        <Lock size={11} aria-hidden /> Locked
+                      </span>
+                    ) : (
+                      <span className="badge">{published ? "Published" : "Draft"}</span>
+                    )}
                   </div>
                 </div>
                 <p className="mt-1 truncate font-mono text-xs text-muted">
@@ -313,15 +441,23 @@ export function PortfolioProjects({
               {/* Render-style status strip */}
               <p
                 className={`flex items-center gap-2 border-y px-5 py-2.5 text-xs font-medium ${
-                  published
-                    ? "border-success/20 bg-success/10 text-success"
-                    : "border-line bg-raised text-muted"
+                  locked
+                    ? "border-amber-500/25 bg-amber-500/10 text-amber-400"
+                    : published
+                      ? "border-success/20 bg-success/10 text-success"
+                      : "border-line bg-raised text-muted"
                 }`}
               >
-                {published ? (
+                {locked ? (
+                  <>
+                    <Lock size={15} aria-hidden />
+                    Locked on your current plan — upgrade to Premium to edit
+                    and publish this portfolio again.
+                  </>
+                ) : published ? (
                   <>
                     <CheckCircle2 size={15} aria-hidden />
-                    Live — all services up and running
+                    Live at {portfolio.publicUrl}
                   </>
                 ) : (
                   <>
@@ -332,7 +468,31 @@ export function PortfolioProjects({
               </p>
 
               <div className="flex flex-wrap gap-1.5 p-4">
-                {published ? (
+                {locked ? (
+                  <Link
+                    href="/dashboard/billing"
+                    className={`${smallBtn} border-amber-500/40 text-amber-400 hover:border-amber-400/70 hover:text-amber-300`}
+                  >
+                    <Zap size={13} aria-hidden /> Upgrade to unlock
+                  </Link>
+                ) : isActive ? (
+                  <Link
+                    href="/dashboard/showcase"
+                    className={`${smallBtn} border-accent/40 text-accent`}
+                  >
+                    <PenLine size={13} aria-hidden /> Edit content
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={anyBusy}
+                    onClick={() => selectActive(portfolio)}
+                    className={`${smallBtn} border-accent/40 text-accent`}
+                  >
+                    <PenLine size={13} aria-hidden /> Select for editing
+                  </button>
+                )}
+                {!locked && (published ? (
                   <button
                     type="button"
                     disabled={anyBusy}
@@ -356,7 +516,7 @@ export function PortfolioProjects({
                     {isBusy("publish") ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Rocket size={13} aria-hidden />}
                     Publish
                   </button>
-                )}
+                ))}
                 {published && (
                   <button
                     type="button"
@@ -369,28 +529,39 @@ export function PortfolioProjects({
                     <Rocket size={13} aria-hidden /> Re-publish
                   </button>
                 )}
-                <Link href={portfolio.publicUrl} target="_blank" rel="noopener noreferrer" className={smallBtn}>
-                  <ExternalLink size={13} aria-hidden /> Open public page
-                </Link>
+                {published && (
+                  <Link href={portfolio.publicUrl} target="_blank" rel="noopener noreferrer" className={smallBtn}>
+                    <ExternalLink size={13} aria-hidden /> Open public page
+                  </Link>
+                )}
+                {!locked && (
                 <button type="button" onClick={() => void copyLink(portfolio)} className={smallBtn}>
                   {copiedId === portfolio.id ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
                   {copiedId === portfolio.id ? "Copied" : "Copy link"}
                 </button>
-                <button type="button" disabled={anyBusy} onClick={() => setEditing(portfolio)} className={smallBtn}>
-                  <Pencil size={13} aria-hidden /> Edit
+                )}
+                <button
+                  type="button"
+                  disabled={anyBusy || locked}
+                  title={locked ? "Locked portfolios cannot be edited on your current plan" : undefined}
+                  onClick={() => setEditing(portfolio)}
+                  className={smallBtn}
+                >
+                  <Pencil size={13} aria-hidden /> Edit details
                 </button>
                 <button
                   type="button"
-                  disabled={anyBusy}
+                  disabled={anyBusy || locked}
+                  title={locked ? "Locked portfolios cannot be duplicated on your current plan" : undefined}
                   onClick={() =>
-                    void act(portfolio, "duplicate", () => portfoliosApi.duplicate(portfolio.id), `“${portfolio.name}” duplicated as a draft.`)
+                    void act(portfolio, "duplicate", () => portfoliosApi.duplicate(portfolio.id), `“${portfolio.name}” duplicated as a draft and selected for editing.`)
                   }
                   className={smallBtn}
                 >
                   {isBusy("duplicate") ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <CopyPlus size={13} aria-hidden />}
                   Duplicate
                 </button>
-                {!portfolio.isDefault && (
+                {!portfolio.isDefault && !locked && (
                   <button
                     type="button"
                     disabled={anyBusy}
@@ -412,6 +583,9 @@ export function PortfolioProjects({
                   (confirmDeleteId === portfolio.id ? (
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted">
                       Delete “{portfolio.name}”?
+                      {isActive
+                        ? " You are editing this portfolio; editing will switch back to your default."
+                        : ""}
                       <button
                         type="button"
                         disabled={anyBusy}
@@ -459,13 +633,13 @@ export function PortfolioProjects({
               <span className="max-w-xs text-xs leading-relaxed text-faint">
                 {list.premium
                   ? atLimit
-                    ? `You are using all ${list.limit} portfolios on your Pro plan.`
-                    : `A second face for the same content — own slug, template, and publish state. ${list.count} of ${list.limit} used.`
-                  : "Multiple portfolios are a Pro feature — up to 5, each with its own slug and template."}
+                    ? `You are using all ${list.limit} portfolios on your Premium plan.`
+                    : `A separate portfolio with its own content, slug, template, and publish state. ${list.count} of ${list.limit} used.`
+                  : "Free includes 1 portfolio. Premium includes up to 5, each with its own content, slug, and template."}
               </span>
               {!list.premium && (
                 <span className="badge border-accent/30 bg-accent/10 text-accent">
-                  <Zap size={11} aria-hidden /> Pro
+                  <Zap size={11} aria-hidden /> Premium
                 </span>
               )}
             </button>
@@ -486,11 +660,12 @@ export function PortfolioProjects({
               {!list.premium && (
                 <div className="rounded-lg border border-accent/25 bg-accent/10 px-4 py-3 text-sm leading-relaxed text-ink">
                   <p className="flex items-center gap-1.5 font-semibold text-accent">
-                    <Zap size={15} aria-hidden /> Pro feature
+                    <Zap size={15} aria-hidden /> Premium feature
                   </p>
                   <p className="mt-1 text-muted">
-                    Free accounts include one portfolio. Pro unlocks up to 5 —
-                    for example one for engineering roles, one for design.{" "}
+                    Free accounts include 1 portfolio. Premium includes up to
+                    5 — for example one for engineering roles, one for design,
+                    each with its own content.{" "}
                     <Link href="/dashboard/billing" className="font-semibold text-accent underline">
                       Upgrade in Billing
                     </Link>
@@ -521,7 +696,7 @@ export function PortfolioProjects({
               <Field
                 label="Slug"
                 htmlFor="new-portfolio-slug"
-                hint={`Public at /u/${username}/${createSlug || "your-slug"} once published.`}
+                hint={`Public at /u/${username}/${createSlug || "your-slug"} once published. “resume” and “posts” are reserved.`}
               >
                 <input
                   id="new-portfolio-slug"
@@ -590,20 +765,22 @@ export function PortfolioProjects({
   );
 }
 
-function ProjectsHeading({ list }: { list: PortfolioList | null }) {
+function PortfoliosHeading({ list }: { list: PortfolioList | null }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="eyebrow">Overview</p>
-        <h2 className="mt-1.5 font-serif text-3xl tracking-tight">Projects</h2>
-        <p className="mt-1 text-sm text-muted">
-          Your portfolios — each publishes the same content with its own
-          slug, template, and theme.
+        <p className="eyebrow">Identity</p>
+        <h1 className="mt-1.5 font-serif text-3xl tracking-tight">My Portfolios</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">
+          Each portfolio has its own content, slug, template, and publish
+          state. Select one for editing and the dashboard content pages
+          will edit that portfolio. Free includes 1 portfolio; Premium
+          includes up to 5.
         </p>
       </div>
       {list && (
         <span className="badge">
-          {list.count} of {list.limit} portfolios · {list.premium ? "Pro" : "Free"} plan
+          {list.count} of {list.limit} portfolios · {list.premium ? "Premium" : "Free"} plan
         </span>
       )}
     </div>
@@ -645,6 +822,12 @@ function EditPortfolioDialog({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (slug.trim() !== portfolio.slug && isReservedPortfolioSlug(slug)) {
+      setError(
+        `“${slug.trim().toLowerCase()}” is a reserved slug — it is already used by a built-in page under /u/${username}/. Choose another slug.`,
+      );
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -707,7 +890,7 @@ function EditPortfolioDialog({
             hint={
               portfolio.isDefault
                 ? `Default portfolio stays public at /u/${username}; the slug is its internal name.`
-                : `Public at /u/${username}/${slug || "your-slug"} once published.`
+                : `Public at /u/${username}/${slug || "your-slug"} once published. “resume” and “posts” are reserved.`
             }
           >
             <input

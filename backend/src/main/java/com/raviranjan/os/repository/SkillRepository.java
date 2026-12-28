@@ -19,7 +19,11 @@ public interface SkillRepository extends JpaRepository<Skill, UUID> {
     List<Skill> findByOwnerIdOrderByDisplayOrderAscNameAsc(UUID ownerId);
     Optional<Skill> findByIdAndOwnerId(UUID id, UUID ownerId);
     long countByOwnerId(UUID ownerId);
-    Optional<Skill> findByOwnerIdAndNameIgnoreCase(UUID ownerId, String name);
+    Optional<Skill> findFirstByOwnerIdAndNameIgnoreCaseOrderByCreatedAtAsc(UUID ownerId, String name);
+    List<Skill> findByOwnerIdAndNameIgnoreCaseOrderByCreatedAtAsc(UUID ownerId, String name);
+    default Optional<Skill> findByOwnerIdAndNameIgnoreCase(UUID ownerId, String name) {
+        return findFirstByOwnerIdAndNameIgnoreCaseOrderByCreatedAtAsc(ownerId, name);
+    }
     // Legacy platform-owner scope (public site / admin CMS / AI facts)
     List<Skill> findByOwnerIdIsNullOrderByDisplayOrderAscNameAsc();
     Optional<Skill> findByNameIgnoreCaseAndOwnerIdIsNull(String name);

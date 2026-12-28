@@ -15,14 +15,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity, BarChart3, Binary, Bookmark, Bot, BookOpen, Briefcase,
   Building2, ChevronLeft, ChevronRight, CircleUserRound, Code, Compass,
-  Crown, Eye, FileCode2, FileText, FlaskConical, FolderKanban, GitFork,
+  Crown, Eye, FileCode2, FileText, FlaskConical, FolderKanban, GitFork, Layers,
   Github, Globe, GraduationCap, Inbox, LayoutDashboard, LayoutTemplate,
   LogOut, Menu, Network, PenTool, Plus, ScrollText, Search, Settings,
   ShieldCheck, Trophy, User, Users, X, type LucideIcon,
 } from "lucide-react";
 import { brand } from "@/lib/brand";
 import { useAuth } from "@/lib/auth";
-import { isSuperAdmin, meApi } from "@/lib/api";
+import { ACTIVE_PORTFOLIO_EVENT, isSuperAdmin, meApi } from "@/lib/api";
 import { NotificationBell } from "@/components/notifications";
 import { LazyAskAiRail } from "@/components/showcase/lazy-public-widgets";
 import { CommandPalette } from "@/components/command-palette";
@@ -30,6 +30,7 @@ import { Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 import { activeNavHref } from "@/lib/nav-active";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
+import { ActivePortfolioSwitcher } from "@/components/active-portfolio-switcher";
 
 interface NavItem { href: string; label: string; icon: LucideIcon; badge?: string; soon?: boolean }
 interface NavGroup { label: string; items: NavItem[] }
@@ -47,6 +48,7 @@ function navGroups(username: string): NavGroup[] {
       soon("Explore", Compass),
     ]},
     { label: "Identity", items: [
+      { href: "/dashboard/portfolios", label: "My Portfolios", icon: Layers },
       { href: "/dashboard/showcase", label: "Personal Profile", icon: User },
       { href: "/dashboard/preview", label: "Homepage Builder", icon: LayoutTemplate },
       { href: "/dashboard/live-preview", label: "Live Preview", icon: Eye },
@@ -123,6 +125,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [activePortfolioVersion, setActivePortfolioVersion] = useState(0);
   const createRef = useOutsideClose(createOpen, () => setCreateOpen(false));
   const avatarRef = useOutsideClose(avatarOpen, () => setAvatarOpen(false));
 
@@ -141,10 +144,18 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  // Profile (and its avatar) is per-portfolio content: refetch when the
+  // active editing portfolio changes.
+  useEffect(() => {
+    const onChanged = () => setActivePortfolioVersion((v) => v + 1);
+    window.addEventListener(ACTIVE_PORTFOLIO_EVENT, onChanged);
+    return () => window.removeEventListener(ACTIVE_PORTFOLIO_EVENT, onChanged);
+  }, []);
   useEffect(() => { if (!user) return; let cancelled = false;
     meApi.getProfile().then((p) => { const url = p.avatarUrl?.trim();
       if (!cancelled && url && (/^https?:\/\//i.test(url) || /^data:image\//i.test(url))) setAvatarUrl(url);
-    }).catch(() => undefined); return () => { cancelled = true; }; }, [user]);
+      else if (!cancelled) setAvatarUrl(null);
+    }).catch(() => undefined); return () => { cancelled = true; }; }, [user, activePortfolioVersion]);
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
   useEffect(() => { setSidebarOpen(false); setCreateOpen(false); setAvatarOpen(false); },
     [pathname, searchParams, hash]);
@@ -192,6 +203,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           {collapsed ? <ChevronRight size={16} aria-hidden /> : <ChevronLeft size={16} aria-hidden />}</button>
       </div>
       {!collapsed && <WorkspaceSwitcher username={user.username} />}
+      {!collapsed && <ActivePortfolioSwitcher />}
       <nav aria-label="Dashboard" className="flex-1 space-y-5 overflow-y-auto px-3 py-4 text-[13px]">
         {displayGroups.map((group) => (
           <div key={group.label}>
@@ -228,6 +240,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     </div>);
 
   const createItems = [
+    { href: "/dashboard/portfolios?new=portfolio", label: "New portfolio" },
     { href: "/social/create", label: "New post" },
     { href: "/dashboard/showcase#projects", label: "New project" },
     { href: "/dashboard/writing", label: "New article" },

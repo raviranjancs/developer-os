@@ -11,7 +11,12 @@ import java.util.UUID;
 
 @Repository
 public interface ProfileRepository extends JpaRepository<Profile, UUID> {
-    Optional<Profile> findByOwnerId(UUID ownerId);
+    /** Earliest (default-portfolio/legacy) profile; per-portfolio rows may coexist (Phase 4). */
+    Optional<Profile> findFirstByOwnerIdOrderByCreatedAtAsc(UUID ownerId);
+    List<Profile> findByOwnerIdOrderByCreatedAtAsc(UUID ownerId);
+    default Optional<Profile> findByOwnerId(UUID ownerId) {
+        return findFirstByOwnerIdOrderByCreatedAtAsc(ownerId);
+    }
     List<Profile> findByOwnerIdIn(Collection<UUID> ownerIds);
     /** Legacy platform-owner profile (public site / admin CMS). */
     Optional<Profile> findFirstByOwnerIdIsNullOrderByCreatedAtAsc();

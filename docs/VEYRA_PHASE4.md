@@ -1,8 +1,10 @@
 # VEYRA Phase 4 — Step 1–2: CRUD audit + multi-portfolio report
 
-Status: **step 1–2 done, stopped before any database implementation.**
-No DB schema or auth changes in this step. The multi-portfolio DB design in
-§3 is a proposal awaiting owner approval (decisions in §3.5).
+Status: **implemented after owner approval (2026-12-28).** §3 expand-step:
+portfolio_id partition (V23 idempotent backfill), X-Portfolio-Id content
+scoping, deep-copy duplicate, Free 1/Premium 5 race-safe, downgrade
+LOCKED preserving content, public /u/{username}/{slug}, My Portfolios UI.
+Contract step (NOT NULL/composite FK) pending live-DB verification.
 
 ## 1. CRUD audit (all dashboard modules)
 

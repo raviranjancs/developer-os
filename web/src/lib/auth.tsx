@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
   authApi,
+  clearActivePortfolioId,
   clearSession,
   getRefreshToken,
   refreshSession,
@@ -84,6 +85,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (username: string, password: string) => {
     const auth = await authApi.login({ username, password });
+    // A stored active-portfolio id may belong to a previous account on
+    // this browser; start every sign-in on the default portfolio.
+    clearActivePortfolioId();
     storeSession(auth);
     const u = toUser(auth);
     setUser(u);
@@ -93,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback<AuthState["register"]>(async (input) => {
     const result = await authApi.register(input);
     if (result && "accessToken" in result && result.accessToken) {
+      clearActivePortfolioId();
       storeSession(result);
       const u = toUser(result);
       setUser(u);
@@ -103,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     const refreshToken = getRefreshToken();
+    clearActivePortfolioId();
     clearSession();
     setUser(null);
     await authApi.logout(refreshToken);
