@@ -10,6 +10,7 @@ import {
   Bot,
   BookOpen,
   Briefcase,
+  CheckSquare,
   ChevronRight,
   CircleUserRound,
   Code,
@@ -19,6 +20,7 @@ import {
   FolderKanban,
   GitFork,
   Github,
+  Globe,
   Inbox,
   LayoutDashboard,
   LayoutTemplate,
@@ -30,14 +32,17 @@ import {
   Settings,
   ShieldCheck,
   Terminal,
+  TrendingUp,
   Trophy,
   User,
+  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { isSuperAdmin, meApi } from "@/lib/api";
 import { NotificationBell } from "@/components/notifications";
+import { AskAi } from "@/components/showcase/ask-ai";
 import { Spinner } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 
@@ -61,6 +66,14 @@ interface NavGroup {
  * restored the remaining legacy items (AI Assistant Config, Analytics,
  * Audit Logs, notification bell) on the per-user /me APIs, plus a
  * separate Account tab for username / email verification.
+ *
+ * Phase 14 — Zoho-Mail-style shell around the same clone (user
+ * screenshot 2026-12-28): far-left icon rail (Portfolio selected,
+ * future business-growth slots disabled "Soon", profile at bottom),
+ * the unchanged admin menubar as second column, main content, and a
+ * far-right vertical button rail wired to existing functionality
+ * only (notifications, Ask AI, public page, settings, account,
+ * theme, lock). Layout only — no feature added or removed.
  */
 const navGroups: NavGroup[] = [
   {
@@ -320,8 +333,161 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     </div>
   );
 
+
+  const futureSlots: { label: string; icon: LucideIcon }[] = [
+    { label: "Growth", icon: TrendingUp },
+    { label: "Customers", icon: Users },
+    { label: "Tasks", icon: CheckSquare },
+  ];
+
+  const avatar = avatarUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={avatarUrl}
+      alt=""
+      width={32}
+      height={32}
+      className="h-8 w-8 shrink-0 rounded-full border border-indigo-500/30 object-cover"
+    />
+  ) : (
+    <div
+      aria-hidden
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/20 text-xs font-bold text-indigo-400"
+    >
+      {monogram}
+    </div>
+  );
+
+  /* Zone 1 — far-left icon rail (Zoho Mail style): Portfolio selected
+     where Mail was, future-feature slots where Calendar/ToDo were,
+     profile at the bottom. */
+  const iconRail = (
+    <nav
+      aria-label="Modules"
+      className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col items-center border-r border-[#232938] bg-[#0a0a12] py-3 lg:flex"
+    >
+      <Link
+        href="/dashboard"
+        aria-current="page"
+        title="Portfolio"
+        className="flex w-14 flex-col items-center gap-1 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-1 py-2 text-indigo-300"
+      >
+        <LayoutDashboard size={20} aria-hidden />
+        <span className="text-[10px] font-semibold leading-none">Portfolio</span>
+      </Link>
+      <div className="mt-3 flex flex-col items-center gap-1">
+        {futureSlots.map((slot) => (
+          <button
+            key={slot.label}
+            type="button"
+            disabled
+            title={`${slot.label} — coming soon`}
+            aria-label={`${slot.label}, coming soon`}
+            className="flex w-14 cursor-not-allowed flex-col items-center gap-1 rounded-xl px-1 py-2 text-slate-600"
+          >
+            <slot.icon size={20} aria-hidden />
+            <span className="text-[10px] font-medium leading-none">{slot.label}</span>
+            <span className="rounded-full border border-[#232938] bg-[#161924] px-1 py-px text-[8px] font-semibold uppercase tracking-wide text-slate-500">
+              Soon
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <Link
+          href="/dashboard/showcase"
+          title={`Profile — @${user.username}`}
+          aria-label={`Profile, @${user.username}`}
+          className="flex w-14 flex-col items-center gap-1 rounded-xl px-1 py-2 text-slate-400 transition-colors hover:bg-[#161924] hover:text-slate-100"
+        >
+          {avatar}
+          <span className="max-w-full truncate text-[10px] font-medium leading-none">
+            @{user.username}
+          </span>
+        </Link>
+      </div>
+    </nav>
+  );
+
+  /* Zone 4 — far-right vertical button rail (Zoho Mail style), wired
+     to existing functionality only. */
+  const railButton =
+    "flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-[#161924] hover:text-slate-100";
+  const actionRail = (
+    <div
+      aria-label="Quick actions"
+      className="sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-l border-[#232938] bg-[#0a0a12] py-3 lg:flex"
+    >
+      <NotificationBell rail />
+      <AskAi username={user.username} ownerName={user.username} rail />
+      <Link href={`/u/${user.username}`} title="Open public page" aria-label="Open public page" className={railButton}>
+        <Globe size={20} aria-hidden />
+      </Link>
+      <Link href="/dashboard/settings" title="Site Settings" aria-label="Site Settings" className={railButton}>
+        <Settings size={20} aria-hidden />
+      </Link>
+      <Link href="/dashboard/account" title="Account" aria-label="Account" className={railButton}>
+        <CircleUserRound size={20} aria-hidden />
+      </Link>
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <ThemeToggle />
+        <button
+          type="button"
+          onClick={() => void logout()}
+          title="Lock Admin & Return to Public Site"
+          aria-label="Lock and log out"
+          className={`${railButton} hover:text-rose-400`}
+        >
+          <LogOut size={20} aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+
+  /* Mobile: far-left rail becomes a bottom bar; right rail folds into
+     the header (notification bell stays there below lg). */
+  const mobileBar = (
+    <nav
+      aria-label="Modules"
+      className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-[#232938] bg-[#0a0a12]/95 backdrop-blur lg:hidden"
+    >
+      <Link
+        href="/dashboard"
+        aria-current="page"
+        className="flex flex-1 flex-col items-center gap-0.5 py-2 text-indigo-300"
+      >
+        <LayoutDashboard size={20} aria-hidden />
+        <span className="text-[10px] font-semibold leading-none">Portfolio</span>
+      </Link>
+      {futureSlots.map((slot) => (
+        <button
+          key={slot.label}
+          type="button"
+          disabled
+          title={`${slot.label} — coming soon`}
+          aria-label={`${slot.label}, coming soon`}
+          className="flex flex-1 cursor-not-allowed flex-col items-center gap-0.5 py-2 text-slate-600"
+        >
+          <slot.icon size={20} aria-hidden />
+          <span className="text-[10px] font-medium leading-none">{slot.label} · Soon</span>
+        </button>
+      ))}
+      <Link
+        href="/dashboard/showcase"
+        aria-label={`Profile, @${user.username}`}
+        className="flex flex-1 flex-col items-center gap-0.5 py-2 text-slate-400"
+      >
+        {avatar}
+        <span className="max-w-full truncate px-1 text-[10px] font-medium leading-none">
+          @{user.username}
+        </span>
+      </Link>
+    </nav>
+  );
+
   return (
     <div className="admin-shell flex min-h-screen font-sans">
+      {iconRail}
       {/* Mobile backdrop */}
       {sidebarOpen && (
         <button
@@ -360,7 +526,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <NotificationBell />
+            <span className="lg:hidden">
+              <NotificationBell />
+            </span>
             <ThemeToggle />
             <Link
               href={`/u/${user.username}`}
@@ -379,6 +547,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      {actionRail}
+      {mobileBar}
     </div>
   );
 }
