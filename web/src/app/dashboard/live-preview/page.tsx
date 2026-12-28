@@ -43,7 +43,7 @@ export default function LivePreviewPage() {
   const publicUrl = status?.publicUrl ?? (user ? `/u/${user.username}` : "#");
   const frameWidth = device === "mobile" ? "w-[390px] max-w-full" : "w-full";
   const seg = (active: boolean) =>
-    `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${active ? "bg-[#2563EB] text-white" : "text-muted hover:text-ink"}`;
+    `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${active ? "bg-[#007A74] text-white" : "text-muted hover:text-ink"}`;
 
   return (
     <div className="space-y-5">
@@ -70,7 +70,7 @@ export default function LivePreviewPage() {
           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${published ? "bg-success/10 text-success" : "bg-accent-soft text-accent"}`}>
             {status ? (published ? "Live" : "Draft only — not published") : "Checking…"}</span>
           <Link href="/dashboard/preview" className="btn-ghost px-3 py-2"><Rocket size={15} aria-hidden /> Publish</Link>
-          <a href={publicUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-sm font-semibold text-white hover:bg-[#1D4ED8]">
+          <a href={publicUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-[#007A74] px-3 py-2 text-sm font-semibold text-white hover:bg-[#005F59]">
             <ExternalLink size={15} aria-hidden /> Open live</a>
         </span>
       </div>

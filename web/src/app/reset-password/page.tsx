@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, type FormEvent } from "react";
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
@@ -37,7 +38,7 @@ function ResetForm() {
     <AuthShell
       eyebrow="Account recovery"
       title="Set a new password"
-      intro="Choose a new password for your Shilp account."
+      intro={`Choose a new password for your ${brand.name} account.`}
       footer={
         <>
           Link expired?{" "}

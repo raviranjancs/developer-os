@@ -3,6 +3,7 @@ package com.raviranjan.os.exception;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.Map;
+import org.slf4j.MDC;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ErrorResponse {
@@ -15,6 +16,8 @@ public class ErrorResponse {
     /** Stable machine-readable error code (e.g. TEMPLATE_ENTITLEMENT_REQUIRED); null when none. */
     private String code;
     private Map<String, String> validationErrors;
+    /** Correlation id of the request (X-Request-Id), for log tracing. */
+    private final String requestId = MDC.get("requestId");
 
     public ErrorResponse(int status, String error, String message, String path) {
         this.status = status;
@@ -50,4 +53,5 @@ public class ErrorResponse {
     public String getPath() { return path; }
     public Instant getTimestamp() { return timestamp; }
     public Map<String, String> getValidationErrors() { return validationErrors; }
+    public String getRequestId() { return requestId; }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { brand } from "@/lib/brand";
 import { RotateCcw } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/ui";
 
@@ -14,7 +15,7 @@ export default function ShowcaseError({ reset }: { reset: () => void }) {
           This page could not be <em className="italic text-accent">loaded.</em>
         </h1>
         <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-muted">
-          Something went wrong reaching the Shilp API. The Showcase itself is
+          Something went wrong reaching the {brand.name} API. The Showcase itself is
           safe — try again in a moment.
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
@@ -22,7 +23,7 @@ export default function ShowcaseError({ reset }: { reset: () => void }) {
             <RotateCcw size={16} aria-hidden /> Try again
           </button>
           <Link href="/" className="btn-ghost px-6 py-3">
-            Back to Shilp
+            Back to {brand.name}
           </Link>
         </div>
       </main>

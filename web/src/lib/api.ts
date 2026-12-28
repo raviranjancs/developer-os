@@ -1,5 +1,5 @@
 /**
- * Shilp API layer — every backend field name lives in this file so the
+ * ${brand.name} API layer — every backend field name lives in this file so the
  * contract can be reconciled in one place.
  *
  * Token storage tradeoff: the access token is kept only in memory (gone on
@@ -12,6 +12,7 @@
  */
 
 import { normalizeBusiness } from "./business";
+import { brand } from "@/lib/brand";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8080";
@@ -166,7 +167,7 @@ async function rawFetch<T>(path: string, init: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError("Could not reach the Shilp API. Is the backend running?", 0);
+    throw new ApiError(`Could not reach the ${brand.name} API. Is the backend running?`, 0);
   }
   const body = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || (body && body.success === false)) {

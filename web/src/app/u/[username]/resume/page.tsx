@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brand } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { ResumeActions } from "@/components/resume-actions";
 import { ResumeSheet } from "@/components/resume-sheet";
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const name =
     data.resume?.fullName?.trim() || data.profile.fullName?.trim() || data.username;
   const headline = data.resume?.headline?.trim() || data.profile.headline?.trim();
-  const title = `${name} — Resume | Shilp`;
+  const title = `${name} — Resume | ${brand.name}`;
   const description = truncate(
     headline
       ? `${name}, ${headline}. Auto-generated resume: experience, projects, skills, education.`
@@ -63,7 +64,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title,
       description,
       url: canonical,
-      siteName: "Shilp",
+      siteName: `${brand.name}`,
       locale: "en_US",
       username: data.username,
       ...(avatar ? { images: [{ url: avatar, alt: `Portrait of ${name}` }] } : {}),
@@ -142,7 +143,7 @@ export default async function PublicResumePage({ params }: PageProps) {
         <p className="mt-6 break-words text-center text-xs text-faint print:hidden">
           Auto-generated from @{data.username}&rsquo;s published portfolio ·{" "}
           <a href="/" className="transition hover:text-accent">
-            Powered by Shilp
+            Powered by {brand.name}
           </a>
         </p>
       </main>

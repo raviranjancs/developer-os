@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, type FormEvent } from "react";
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -35,11 +36,11 @@ function LoginForm() {
   return (
     <AuthShell
       eyebrow="Welcome back"
-      title="Log in to Shilp"
+      title={`Log in to ${brand.name}`}
       intro="Pick up where you left off — your Showcase is waiting."
       footer={
         <>
-          New to Shilp?{" "}
+          New to {brand.name}?{" "}
           <Link href="/signup" className="font-semibold text-accent hover:underline">
             Create an account
           </Link>

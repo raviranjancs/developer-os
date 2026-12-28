@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { brand } from "@/lib/brand";
 import { useEffect, useState } from "react";
 import { Bookmark, Heart, Home, MessageCircle, Plus, Trash2, Pencil, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -13,7 +14,7 @@ export function SocialBottomNav(){
 }
 export function SocialShell({children}:{children:React.ReactNode}){
  return <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 sm:pb-12 lg:px-12">
-  <div className="mb-6 flex items-center justify-between gap-3"><Link href="/social" className="text-xl font-bold text-ink">Shilp Social</Link>
+  <div className="mb-6 flex items-center justify-between gap-3"><Link href="/social" className="text-xl font-bold text-ink">{brand.name} Social</Link>
   <Link href="/social/create" className="btn-primary hidden sm:inline-flex"><Plus size={16}/>Create post</Link></div>{children}<SocialBottomNav/></main>;
 }
 export function PostCard({post:initial,onDeleted,commentCountOverride}:{post:SocialPost;onDeleted?:(id:string|number)=>void;commentCountOverride?:number}){
@@ -33,9 +34,9 @@ export function PostCard({post:initial,onDeleted,commentCountOverride}:{post:Soc
   {post.type==="PROJECT_LINK"&&post.linkUrl&&<a href={post.linkUrl} target="_blank" rel="noopener noreferrer" className="block break-all rounded-xl border border-line p-4 font-medium text-accent hover:underline">{post.linkUrl}</a>}
   {err&&<p className="text-sm text-danger">{err}</p>}
   <footer className="flex gap-2 border-t border-line pt-3">
-   <button className={`btn-ghost !min-h-10 ${post.likedByMe?"!text-[#2563EB]":""}`} onClick={()=>user?act(()=>socialApi.like(post.id,!post.likedByMe)):location.assign("/login")}><Heart size={16} fill={post.likedByMe?"currentColor":"none"}/>{post.likeCount}</button>
+   <button className={`btn-ghost !min-h-10 ${post.likedByMe?"!text-[#007A74]":""}`} onClick={()=>user?act(()=>socialApi.like(post.id,!post.likedByMe)):location.assign("/login")}><Heart size={16} fill={post.likedByMe?"currentColor":"none"}/>{post.likeCount}</button>
    <Link className="btn-ghost !min-h-10" href={`/p/${post.id}`}><MessageCircle size={16}/>{commentCountOverride??post.commentCount}</Link>
-   <button className={`btn-ghost !min-h-10 ${post.savedByMe?"!text-[#2563EB]":""}`} onClick={()=>user?act(()=>socialApi.save(post.id,!post.savedByMe)):location.assign("/login")}><Bookmark size={16} fill={post.savedByMe?"currentColor":"none"}/>{post.saveCount}</button>
+   <button className={`btn-ghost !min-h-10 ${post.savedByMe?"!text-[#007A74]":""}`} onClick={()=>user?act(()=>socialApi.save(post.id,!post.savedByMe)):location.assign("/login")}><Bookmark size={16} fill={post.savedByMe?"currentColor":"none"}/>{post.saveCount}</button>
   </footer></article>;
 }
 export function PostList({posts,empty}:{posts:SocialPost[];empty:string}){

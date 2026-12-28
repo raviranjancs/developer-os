@@ -110,7 +110,7 @@ function InboxCard({
             {formatDateTime(item.createdAt)}
           </time>
           {item.source === "BUSINESS" ? (
-            <span className="inline-flex items-center rounded-full bg-[#2563EB] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
+            <span className="inline-flex items-center rounded-full bg-[#007A74] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
               Business enquiry
             </span>
           ) : (

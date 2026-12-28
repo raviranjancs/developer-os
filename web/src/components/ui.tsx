@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { brand } from "@/lib/brand";
 import { AlertCircle, CheckCircle2, Hammer, Loader2 } from "lucide-react";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { ThemeToggle } from "./theme";
@@ -8,11 +9,11 @@ import { useAuth } from "@/lib/auth";
 
 export function Logo({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="inline-flex items-baseline gap-2" aria-label="Shilp home">
+    <Link href={href} className="inline-flex items-baseline gap-2" aria-label={`${brand.name} home`}>
       <span className="flex h-8 w-8 translate-y-1 items-center justify-center rounded-lg bg-ink text-bg shadow-card">
         <Hammer size={15} aria-hidden />
       </span>
-      <span className="font-serif text-2xl leading-none tracking-tight">Shilp</span>
+      <span className="font-serif text-2xl leading-none tracking-tight">{brand.name}</span>
     </Link>
   );
 }
@@ -84,7 +85,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-5 py-4 font-mono text-[11px] uppercase tracking-wider text-faint">
-          Shilp — your portfolio at /u/username
+          ${brand.name} — your portfolio at /u/username
         </p>
       </div>
     </footer>

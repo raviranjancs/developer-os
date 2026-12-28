@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -41,7 +42,7 @@ export default function SignupPage() {
     <AuthShell
       eyebrow="Claim your username"
       title="Create your account"
-      intro="One account for Showcase today and every Shilp module as it ships. Your username becomes your public address."
+      intro={`One account for Showcase today and every ${brand.name} module as it ships. Your username becomes your public address.`}
       footer={
         <>
           Already have an account?{" "}
