@@ -405,6 +405,8 @@ export function normalizeEntitlements(raw: unknown): EntitlementsSummary {
       portfolios: "Portfolios",
       aiDaily: "AI generations / day",
       aiMonthly: "AI generations / month",
+      orgMembers: "Organization members",
+      businessProducts: "Business products",
     };
     const usage = isRecord(raw.usage) ? raw.usage : {};
     for (const [key, value] of Object.entries(raw.limits)) {

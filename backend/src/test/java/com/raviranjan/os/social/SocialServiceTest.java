@@ -293,39 +293,46 @@ class SocialServiceTest {
             "PROJECT_LINK", "nothing", null, null, null, null, null, "PUBLIC")));
     }
 
-    @Test void imageValidationHttpsOrDataUrlUpTo2Mb() {
-        assertEquals("https://cdn.example.com/a.png", svc.createPost(alice, new PostRequest(
-            "IMAGE", "cap", "https://cdn.example.com/a.png", null, null, null, null, "PUBLIC")).imageUrl());
+    @Test void phaseEImageComingSoonGifPremiumOnly() {
+        // Free (no entitlements wired): non-GIF image = Coming Soon 400,
+        // GIF = 403 PREMIUM_REQUIRED, text always free.
         assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
-            "IMAGE", null, "http://cdn.example.com/a.png", null, null, null, null, "PUBLIC")));
+            "IMAGE", "cap", "https://cdn.example.com/a.png", null, null, null, null, "PUBLIC")));
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 0};
+        String pngUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(png);
+        assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
+            "IMAGE", null, pngUrl, null, null, null, null, "PUBLIC")));
+        String gifUrl = "data:image/gif;base64,"
+            + Base64.getEncoder().encodeToString("GIF89a....".getBytes());
+        var premium = assertThrows(com.raviranjan.os.exception.PlanLimitException.class,
+            () -> svc.createPost(alice, new PostRequest(
+            "IMAGE", null, gifUrl, null, null, null, null, "PUBLIC")));
+        assertEquals("PREMIUM_REQUIRED", premium.getCode());
+        assertThrows(com.raviranjan.os.exception.PlanLimitException.class,
+            () -> svc.createPost(alice, new PostRequest(
+            "IMAGE", null, "https://cdn.example.com/a.gif", null, null, null, null, "PUBLIC")));
         assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
             "IMAGE", null, "javascript:alert(1)", null, null, null, null, "PUBLIC")));
         assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
             "IMAGE", null, null, null, null, null, null, "PUBLIC")));
-        // tiny valid PNG data URL
-        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 0};
-        String pngUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(png);
-        assertEquals(pngUrl, svc.createPost(alice, new PostRequest(
-            "IMAGE", null, pngUrl, null, null, null, null, "PUBLIC")).imageUrl());
-        // gif allowed; html / svg / mismatched magic / bad base64 rejected
-        String gifUrl = "data:image/gif;base64,"
-            + Base64.getEncoder().encodeToString("GIF89a....".getBytes());
+        // Premium: GIF by https .gif URL and by data URL both work;
+        // non-GIF still Coming Soon even for Premium.
+        var ent = org.mockito.Mockito.mock(com.raviranjan.os.service.EntitlementService.class);
+        when(ent.canPostGif(alice)).thenReturn(true);
+        svc.setEntitlements(ent);
+        assertEquals("https://cdn.example.com/a.gif", svc.createPost(alice, new PostRequest(
+            "IMAGE", "cap", "https://cdn.example.com/a.gif", null, null, null, null, "PUBLIC")).imageUrl());
         assertEquals(gifUrl, svc.createPost(alice, new PostRequest(
             "IMAGE", null, gifUrl, null, null, null, null, "PUBLIC")).imageUrl());
         assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
-            "IMAGE", null, "data:text/html;base64,PHNjcmlwdD4=", null, null, null, null, "PUBLIC")));
-        assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
-            "IMAGE", null, "data:image/svg+xml;base64,PHN2Zz4=", null, null, null, null, "PUBLIC")));
-        String mismatch = "data:image/png;base64,"
+            "IMAGE", null, pngUrl, null, null, null, null, "PUBLIC")));
+        String mismatch = "data:image/gif;base64,"
             + Base64.getEncoder().encodeToString(new byte[]{(byte) 0xFF, (byte) 0xD8, 1, 2, 3});
         assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
             "IMAGE", null, mismatch, null, null, null, null, "PUBLIC")));
-        assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
-            "IMAGE", null, "data:image/png;base64,!!!not-base64!!!", null, null, null, null, "PUBLIC")));
-        // decoded size > 2MB rejected
         byte[] big = new byte[2 * 1024 * 1024 + 1];
-        System.arraycopy(png, 0, big, 0, png.length);
-        String bigUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(big);
+        System.arraycopy("GIF89a".getBytes(), 0, big, 0, 6);
+        String bigUrl = "data:image/gif;base64," + Base64.getEncoder().encodeToString(big);
         assertThrows(BadRequestException.class, () -> svc.createPost(alice, new PostRequest(
             "IMAGE", null, bigUrl, null, null, null, null, "PUBLIC")));
     }

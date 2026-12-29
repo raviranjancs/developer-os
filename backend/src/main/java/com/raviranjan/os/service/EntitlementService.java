@@ -52,6 +52,16 @@ public class EntitlementService {
     public static final int FREE_PORTFOLIO_LIMIT = 1;
     public static final int PREMIUM_PORTFOLIO_LIMIT = 5;
 
+    // Social Phase E (owner decision 2026-12-29): text posts are
+    // always free and unlimited (safety rate caps still apply);
+    // GIF posts are Premium; image upload is Coming Soon for
+    // everyone. Remaining caps decided here, documented in
+    // docs/VEYRA_SOCIAL_E.md.
+    public static final int FREE_ORG_MEMBER_LIMIT = 5;
+    public static final int PREMIUM_ORG_MEMBER_LIMIT = 50;
+    public static final int FREE_BUSINESS_PRODUCT_LIMIT = 10;
+    public static final int PREMIUM_BUSINESS_PRODUCT_LIMIT = 100;
+
     private final EntitlementRepository entitlementRepository;
     private final SubscriptionRepository subscriptionRepository;
     /** Null in legacy unit-test wiring (usage count then reports 0). */
@@ -116,6 +126,25 @@ public class EntitlementService {
         return premium ? PREMIUM_PORTFOLIO_LIMIT : FREE_PORTFOLIO_LIMIT;
     }
 
+    /** Members per organization, by the organization owner's plan. */
+    @Transactional(readOnly = true)
+    public int orgMemberLimit(UUID ownerId) {
+        return isPremium(ownerId) ? PREMIUM_ORG_MEMBER_LIMIT : FREE_ORG_MEMBER_LIMIT;
+    }
+
+    /** Products per business portfolio, by the owner's plan. */
+    @Transactional(readOnly = true)
+    public int businessProductLimit(UUID ownerId) {
+        return isPremium(ownerId)
+                ? PREMIUM_BUSINESS_PRODUCT_LIMIT : FREE_BUSINESS_PRODUCT_LIMIT;
+    }
+
+    /** GIF posts are Premium-only; text posts are always free. */
+    @Transactional(readOnly = true)
+    public boolean canPostGif(UUID userId) {
+        return isPremium(userId);
+    }
+
     /** GET /api/v1/me/entitlements snapshot. */
     @Transactional(readOnly = true)
     public MeEntitlementsDto snapshot(UUID userId) {
@@ -144,11 +173,17 @@ public class EntitlementService {
                 premium,
                 new LimitsDto(portfolioLimit,
                         premium ? aiProDaily : aiFreeDaily,
-                        premium ? aiProMonthly : aiFreeMonthly),
+                        premium ? aiProMonthly : aiFreeMonthly,
+                        premium ? PREMIUM_ORG_MEMBER_LIMIT : FREE_ORG_MEMBER_LIMIT,
+                        premium ? PREMIUM_BUSINESS_PRODUCT_LIMIT
+                                : FREE_BUSINESS_PRODUCT_LIMIT),
                 new UsageDto(portfolioCount,
                         Math.max(0, portfolioLimit - portfolioCount)),
                 List.of(
                         new FeatureDto("MULTIPLE_PORTFOLIOS", premium),
+                        new FeatureDto("GIF_POSTS", premium),
+                        // Image upload is Coming Soon for every plan.
+                        new FeatureDto("IMAGE_UPLOAD", false),
                         new FeatureDto("SUBSCRIPTION_TEMPLATES", premium),
                         new FeatureDto("PREMIUM_TEMPLATES",
                                 premium || !templateEntitlements.isEmpty())),

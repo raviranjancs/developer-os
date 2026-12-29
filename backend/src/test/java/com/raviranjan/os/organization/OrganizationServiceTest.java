@@ -65,6 +65,13 @@ class OrganizationServiceTest {
         alice = addUser("alice"); bob = addUser("bob"); carol = addUser("carol");
         dave = addUser("dave"); erin = addUser("erin"); frank = addUser("frank");
         svc = new OrganizationService(organizations, members, invites, users);
+        // Phase E: these fixtures seed >5 members, so the owner is Premium
+        // (50-member cap); free-cap behaviour is covered in PlanLimitsPhaseETest.
+        var ent = org.mockito.Mockito.mock(
+            com.raviranjan.os.service.EntitlementService.class);
+        org.mockito.Mockito.when(ent.orgMemberLimit(org.mockito.ArgumentMatchers.any()))
+            .thenReturn(com.raviranjan.os.service.EntitlementService.PREMIUM_ORG_MEMBER_LIMIT);
+        svc.setEntitlements(ent);
 
         when(organizations.saveAndFlush(any())).thenAnswer(i -> {
             Organization o = i.getArgument(0);

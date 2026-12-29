@@ -4,6 +4,7 @@ import com.raviranjan.os.domain.entity.*;
 import com.raviranjan.os.domain.enums.SocialEnums.*;
 import com.raviranjan.os.dto.social.SocialDtos.*;
 import com.raviranjan.os.exception.BadRequestException;
+import com.raviranjan.os.exception.PlanLimitException;
 import com.raviranjan.os.exception.ResourceNotFoundException;
 import com.raviranjan.os.repository.*;
 import org.springframework.stereotype.Service;
@@ -32,10 +33,13 @@ import java.util.*;
  *   in the same transaction. Self-follow is rejected (400).
  * - Saves are private: only GET /me/saved-posts exposes them, and only
  *   posts still visible to the saver are returned.
- * - IMAGE posts: imageUrl is either an https URL, or a data URL
- *   data:image/(png|jpeg|webp|gif);base64,... whose decoded size is
- *   <= 2MB (same cap as avatar upload) with matching magic bytes.
- *   Anything else (http, javascript:, other MIME, oversize) is a 400.
+ * - IMAGE posts (Social Phase E, owner decision): text posts are
+ *   always free/unlimited; image upload is Coming Soon for every
+ *   plan, so non-GIF images are rejected (400). GIF posts are
+ *   Premium-only (free = 403 PREMIUM_REQUIRED): imageUrl is an
+ *   https URL whose path ends .gif, or a data:image/gif;base64
+ *   URL <= 2MB with GIF magic bytes. Editing a pre-Phase-E image
+ *   post without changing its image stays allowed (grandfathered).
  * - PROJECT_LINK posts: projectId must be the author's own (non-deleted)
  *   project and/or linkUrl must be an https URL; at least one required.
  */
@@ -68,6 +72,8 @@ public class SocialService {
     private SocialReportRepository reports;
     private UserInterestRepository userInterests;
     private OwnerNotificationService notifications;
+    /** Phase E premium gate; null in legacy tests = free plan. */
+    private EntitlementService entitlements;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setBlocks(SocialBlockRepository blocks) { this.blocks = blocks; }
@@ -79,6 +85,8 @@ public class SocialService {
     public void setUserInterests(UserInterestRepository userInterests) { this.userInterests = userInterests; }
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setNotifications(OwnerNotificationService notifications) { this.notifications = notifications; }
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEntitlements(EntitlementService entitlements) { this.entitlements = entitlements; }
 
     public SocialService(SocialPostRepository posts, SocialFollowRepository follows,
             SocialLikeRepository likes, SocialCommentRepository comments,
@@ -139,7 +147,7 @@ public class SocialService {
         requireActiveWriter(authorId);
         SocialPost p = new SocialPost();
         p.setAuthorId(authorId);
-        apply(p, candidate(null, req), authorId);
+        apply(p, candidate(null, req), authorId, null);
         SocialPost saved = posts.save(p);
         syncPostInterests(saved, req.interestSlugs(), true);
         notifyMentions(authorId, saved.getBody(), saved.getId(), Set.of());
@@ -154,7 +162,7 @@ public class SocialService {
     @Transactional
     public PostDto updatePost(UUID authorId, UUID postId, PostRequest req) {
         SocialPost p = ownPost(authorId, postId);
-        apply(p, candidate(p, req), authorId);
+        apply(p, candidate(p, req), authorId, p.getImageUrl());
         p.setUpdatedAt(Instant.now());
         SocialPost saved = posts.save(p);
         syncPostInterests(saved, req.interestSlugs(), false);
@@ -450,7 +458,7 @@ public class SocialService {
 
     /** Validates the candidate, then writes it; fields not belonging to the
      *  post type are cleared so exactly the type's fields are populated. */
-    private void apply(SocialPost p, Candidate c, UUID authorId) {
+    private void apply(SocialPost p, Candidate c, UUID authorId, String existingImageUrl) {
         String body = trimToNull(c.body());
         if (body != null && body.length() > MAX_BODY)
             throw new BadRequestException("body must be at most " + MAX_BODY + " characters.");
@@ -460,7 +468,7 @@ public class SocialService {
             case TEXT -> {
                 if (body == null) throw new BadRequestException("body is required for a TEXT post.");
             }
-            case IMAGE -> imageUrl = validImageUrl(c.imageUrl());
+            case IMAGE -> imageUrl = validGifPost(c.imageUrl(), authorId, existingImageUrl);
             case CODE -> {
                 codeBody = trimToNull(c.codeBody());
                 if (codeBody == null) throw new BadRequestException("codeBody is required for a CODE post.");
@@ -491,29 +499,43 @@ public class SocialService {
         p.setVisibility(c.visibility());
     }
 
-    static String validImageUrl(String raw) {
+    /**
+     * Phase E: only GIFs may be attached, and only by Premium.
+     * Non-GIF image = 400 (image upload Coming Soon); GIF on free
+     * plan = 403 PREMIUM_REQUIRED. An unchanged pre-Phase-E image
+     * on edit is grandfathered so old posts stay editable.
+     */
+    String validGifPost(String raw, UUID authorId, String existingImageUrl) {
         String value = trimToNull(raw);
-        if (value == null) throw new BadRequestException("imageUrl is required for an IMAGE post.");
+        if (value == null) throw new BadRequestException(
+            "A GIF is required for a GIF post. Image upload is coming soon.");
+        if (value.equals(existingImageUrl)) return value;
         if (value.startsWith("data:")) {
-            String[] mimes = {"image/png", "image/jpeg", "image/webp", "image/gif"};
-            for (String mime : mimes) {
-                String prefix = "data:" + mime + ";base64,";
-                if (!value.startsWith(prefix)) continue;
-                byte[] bytes;
-                try { bytes = Base64.getDecoder().decode(value.substring(prefix.length())); }
-                catch (IllegalArgumentException e) {
-                    throw new BadRequestException("imageUrl data URL is not valid base64.");
-                }
-                if (bytes.length == 0 || bytes.length > MAX_IMAGE_BYTES)
-                    throw new BadRequestException("Image must be at most 2MB.");
-                if (!magicMatches(mime, bytes))
-                    throw new BadRequestException("Image content does not match its declared type.");
-                return value;
+            String prefix = "data:image/gif;base64,";
+            if (!value.startsWith(prefix)) throw new BadRequestException(
+                "Image upload is coming soon. Premium members can post GIFs.");
+            byte[] bytes;
+            try { bytes = Base64.getDecoder().decode(value.substring(prefix.length())); }
+            catch (IllegalArgumentException e) {
+                throw new BadRequestException("GIF data URL is not valid base64.");
             }
-            throw new BadRequestException(
-                "imageUrl data URL must be a PNG, JPEG, WebP or GIF image up to 2MB.");
+            if (bytes.length == 0 || bytes.length > MAX_IMAGE_BYTES)
+                throw new BadRequestException("GIF must be at most 2MB.");
+            if (!magicMatches("image/gif", bytes))
+                throw new BadRequestException("GIF content does not match its declared type.");
+        } else {
+            String url = validHttpsUrl(value, "imageUrl");
+            String path = URI.create(url).getPath();
+            if (path == null || !path.toLowerCase(Locale.ROOT).endsWith(".gif"))
+                throw new BadRequestException(
+                    "Image upload is coming soon. Premium members can post GIFs "
+                    + "(https URL ending in .gif).");
+            value = url;
         }
-        return validHttpsUrl(value, "imageUrl");
+        if (entitlements == null || !entitlements.canPostGif(authorId))
+            throw new PlanLimitException(PlanLimitException.PREMIUM_CODE,
+                "GIF posts are a Premium feature. Text posts are always free.");
+        return value;
     }
 
     private static boolean magicMatches(String mime, byte[] b) {
