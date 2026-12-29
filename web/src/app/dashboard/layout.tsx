@@ -17,7 +17,7 @@ import {
   Building2, ChevronLeft, ChevronRight, CircleUserRound, Code, Compass,
   Crown, Eye, FileCode2, FileText, FlaskConical, FolderKanban, GitFork, Layers,
   Github, Globe, GraduationCap, Inbox, LayoutDashboard, LayoutTemplate,
-  LogOut, Menu, Network, PenTool, Plus, ScrollText, Search, Settings, Sigma,
+  LogOut, Menu, Network, PenTool, Play, Plus, ScrollText, Search, Settings, Sigma,
   ShieldCheck, Trophy, User, Users, X, type LucideIcon,
 } from "lucide-react";
 import { brand } from "@/lib/brand";
@@ -74,6 +74,7 @@ function navGroups(username: string): NavGroup[] {
     { label: "Developer", items: [
       { href: "/dashboard/integrations", label: "GitHub Studio", icon: Github },
       { href: "/dashboard/snippets", label: "Code Snippets", icon: Code },
+      { href: "/dashboard/playground", label: "Code Playground", icon: Play },
       { href: "/dashboard/activity", label: "Activity Stream", icon: Activity },
       { href: "/dashboard/dsa", label: "DSA Notes", icon: Binary },
       { href: "/dashboard/lab", label: "Technical Lab", icon: FlaskConical },
@@ -258,6 +259,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     { href: "/dashboard/writing", label: "New article" },
     { href: "/dashboard/latex", label: "New LaTeX document" },
     { href: "/dashboard/snippets", label: "New code snippet" },
+    { href: "/dashboard/playground", label: "New playground" },
     { href: "/dashboard/organizations", label: "New organization" },
     { href: "/dashboard/business", label: "Business portfolio" },
   ];

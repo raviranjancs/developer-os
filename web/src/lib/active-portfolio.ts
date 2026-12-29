@@ -36,6 +36,7 @@ const NON_CONTENT_SEGMENTS = new Set([
   "social",
   "latex-documents", // account-level documents, not portfolio content
   "snippets", // account-level code snippets
+  "playgrounds", // account-level code playgrounds
   "github-studio",
 ]);
 
