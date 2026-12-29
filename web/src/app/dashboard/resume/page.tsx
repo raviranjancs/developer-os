@@ -1,21 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ExternalLink, Printer } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ExternalLink, Printer } from "lucide-react";
 import { Alert, Field, PageHeading, Spinner } from "@/components/ui";
 import {
   DEFAULT_RESUME_ORDER,
   RESUME_SECTIONS,
+  RESUME_TEMPLATES,
   ResumeSheet,
   resumeSectionCounts,
   type ResumeSectionKey,
+  type ResumeTemplate,
 } from "@/components/resume-sheet";
 import {
   meApi,
   portfolioApi,
+  resumePreferencesApi,
   siteSettingsApi,
   type PublicPortfolio,
+  type ResumePreferences,
 } from "@/lib/api";
 
 /**
@@ -27,9 +31,12 @@ import {
  * payload; nothing is typed twice and nothing is invented.
  *
  * Header overrides (resume name/headline/summary) are the legacy
- * resume-builder fields, stored as owner site settings. Section
- * toggles/order are preview choices for printing. Visitors get the
- * same sheet at /u/{username}/resume from the published snapshot.
+ * resume-builder fields, stored as owner site settings (manual save).
+ * Phase 8A: template + section order/hide persist per portfolio via
+ * /me/resume-preferences with debounced autosave, apply to this
+ * preview and print/PDF, and are captured into the published snapshot
+ * (resumePreferences), so the public /u/{username}/resume honours them
+ * after the next (re-)publish from Homepage Builder.
  */
 
 interface Overrides {
@@ -53,6 +60,14 @@ export default function ResumePage() {
   const [overrides, setOverrides] = useState<Overrides>(EMPTY_OVERRIDES);
   const [order, setOrder] = useState<ResumeSectionKey[]>(DEFAULT_RESUME_ORDER);
   const [hidden, setHidden] = useState<ReadonlySet<ResumeSectionKey>>(new Set());
+  const [template, setTemplate] = useState<ResumeTemplate>("classic");
+  const [prefsStatus, setPrefsStatus] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const [prefsLoadFailed, setPrefsLoadFailed] = useState(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPrefs = useRef<ResumePreferences | null>(null);
+  const saveInFlight = useRef(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +80,8 @@ export default function ResumePage() {
       portfolioApi.status(),
       siteSettingsApi.list(),
       meApi.get(),
-    ]).then(([preview, status, settings, me]) => {
+      resumePreferencesApi.get(),
+    ]).then(([preview, status, settings, me, prefs]) => {
       if (me.status === "fulfilled") setAccountEmail(me.value.email);
       if (!live) return;
       if (preview.status === "fulfilled") {
@@ -79,6 +95,13 @@ export default function ResumePage() {
       }
       if (status.status === "fulfilled") {
         setPublished(status.value.status === "PUBLISHED");
+      }
+      if (prefs.status === "fulfilled") {
+        setTemplate(prefs.value.template);
+        setOrder(prefs.value.sectionOrder);
+        setHidden(new Set(prefs.value.hiddenSections));
+      } else {
+        setPrefsLoadFailed(true);
       }
       if (settings.status === "fulfilled") {
         const next = { ...EMPTY_OVERRIDES };
@@ -116,24 +139,100 @@ export default function ResumePage() {
       ? data.profile.resumeUrl.trim()
       : null;
 
-  function toggleSection(key: ResumeSectionKey) {
-    setHidden((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
+  /**
+   * Debounced autosave of the whole preference object. Rapid edits
+   * coalesce into one PUT; a PUT never races another (the latest
+   * pending value is sent after the in-flight one settles). Failures
+   * keep the local layout and surface a Retry — never a silent revert.
+   */
+  const flushPrefsSave = useCallback(async () => {
+    if (saveInFlight.current) return;
+    const prefs = pendingPrefs.current;
+    if (!prefs) return;
+    pendingPrefs.current = null;
+    saveInFlight.current = true;
+    setPrefsStatus("saving");
+    let failed = false;
+    try {
+      await resumePreferencesApi.put(prefs);
+      setPrefsStatus(pendingPrefs.current ? "saving" : "saved");
+    } catch {
+      failed = true;
+      // Restore as pending so Retry (or the next edit) re-sends it,
+      // unless a newer edit already superseded it.
+      if (!pendingPrefs.current) pendingPrefs.current = prefs;
+      setPrefsStatus("error");
+    } finally {
+      saveInFlight.current = false;
+      // Drain a newer edit that arrived mid-flight; on failure wait
+      // for Retry/next edit instead of looping against a down backend.
+      if (!failed && pendingPrefs.current) void flushPrefsSave();
+    }
+  }, []);
+
+  const schedulePrefsSave = useCallback(
+    (prefs: ResumePreferences) => {
+      pendingPrefs.current = prefs;
+      setPrefsStatus("saving");
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => void flushPrefsSave(), 500);
+    },
+    [flushPrefsSave],
+  );
+
+  useEffect(
+    () => () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    },
+    [],
+  );
+
+  function applyLayout(next: {
+    template: ResumeTemplate;
+    order: ResumeSectionKey[];
+    hidden: ReadonlySet<ResumeSectionKey>;
+  }) {
+    setTemplate(next.template);
+    setOrder(next.order);
+    setHidden(next.hidden);
+    schedulePrefsSave({
+      template: next.template,
+      sectionOrder: next.order,
+      hiddenSections: [...next.hidden],
     });
   }
 
+  function toggleSection(key: ResumeSectionKey) {
+    const next = new Set(hidden);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    applyLayout({ template, order, hidden: next });
+  }
+
   function moveSection(key: ResumeSectionKey, delta: -1 | 1) {
-    setOrder((prev) => {
-      const index = prev.indexOf(key);
-      const target = index + delta;
-      if (index < 0 || target < 0 || target >= prev.length) return prev;
-      const next = [...prev];
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
+    const index = order.indexOf(key);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= order.length) return;
+    const next = [...order];
+    [next[index], next[target]] = [next[target], next[index]];
+    applyLayout({ template, order: next, hidden });
+  }
+
+  function printResume() {
+    // Browsers name the saved PDF after document.title.
+    const name =
+      sheetData?.resume?.fullName?.trim() ||
+      sheetData?.profile.fullName?.trim() ||
+      sheetData?.username ||
+      "Resume";
+    const previousTitle = document.title;
+    document.title = `${name} - Resume`;
+    const restore = () => {
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.print();
   }
 
   async function onSaveOverrides(e: FormEvent) {
@@ -185,7 +284,7 @@ export default function ResumePage() {
               <button
                 type="button"
                 className="btn-primary w-full px-4 py-2"
-                onClick={() => window.print()}
+                onClick={printResume}
               >
                 <Printer size={16} aria-hidden /> Print / Save PDF
               </button>
@@ -205,8 +304,8 @@ export default function ResumePage() {
                   <Link href="/dashboard/preview" className="font-medium text-accent hover:underline">
                     Homepage Builder
                   </Link>
-                  . Visitors then get this same sheet, generated from the
-                  published snapshot.
+                  . Visitors then get this sheet generated from the
+                  published snapshot, in your saved template and layout.
                 </p>
               )}
               {externalResume && (
@@ -221,11 +320,113 @@ export default function ResumePage() {
               )}
             </section>
 
+            <section aria-label="Resume template" className="card p-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="font-heading text-base font-semibold">Template</h2>
+                <p aria-live="polite" className="text-xs text-muted">
+                  {prefsStatus === "saving" && "Saving…"}
+                  {prefsStatus === "saved" && "Saved ✓"}
+                  {prefsStatus === "error" && (
+                    <button
+                      type="button"
+                      className="font-medium text-accent hover:underline"
+                      onClick={() => void flushPrefsSave()}
+                    >
+                      Couldn&rsquo;t save — Retry
+                    </button>
+                  )}
+                </p>
+              </div>
+              <p className="mt-1 text-sm text-muted">
+                Template, section order and visibility save automatically
+                for this portfolio and apply to this preview and print/PDF.
+                Re-publish from Homepage Builder so visitors see the same
+                layout on your public resume.
+              </p>
+              {prefsLoadFailed && (
+                <p className="mt-2 text-sm text-muted">
+                  Couldn&rsquo;t load your saved layout — showing defaults;
+                  changes will retry saving.
+                </p>
+              )}
+              <fieldset className="mt-4">
+                <legend className="sr-only">Resume template</legend>
+                <div className="grid grid-cols-1 gap-2">
+                  {RESUME_TEMPLATES.map((option) => {
+                    const selected = template === option.key;
+                    return (
+                      <label
+                        key={option.key}
+                        className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition ${
+                          selected
+                            ? "border-accent ring-1 ring-accent"
+                            : "border-line hover:border-accent/50"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="resume-template"
+                          value={option.key}
+                          checked={selected}
+                          onChange={() =>
+                            applyLayout({ template: option.key, order, hidden })
+                          }
+                          className="sr-only"
+                        />
+                        <span aria-hidden className="flex w-10 shrink-0 flex-col gap-1">
+                          <span
+                            className={`h-1.5 rounded ${
+                              option.key === "minimal"
+                                ? "bg-neutral-900"
+                                : "bg-[#007A74]"
+                            } ${option.key === "minimal" ? "mx-auto w-6" : "w-8"}`}
+                          />
+                          <span
+                            className={`h-1.5 w-full rounded ${
+                              option.key === "modern"
+                                ? "bg-[#BFE3DE]"
+                                : "bg-neutral-300"
+                            }`}
+                          />
+                          <span className="h-1.5 w-5/6 rounded bg-neutral-300" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold">
+                            {option.label}
+                          </span>
+                          <span className="block text-xs text-muted">
+                            {option.description}
+                          </span>
+                        </span>
+                        {selected && (
+                          <Check size={16} aria-hidden className="shrink-0 text-accent" />
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <button
+                type="button"
+                className="btn-ghost mt-3 px-3 py-1.5 text-sm"
+                onClick={() =>
+                  applyLayout({
+                    template: "classic",
+                    order: DEFAULT_RESUME_ORDER,
+                    hidden: new Set(),
+                  })
+                }
+              >
+                Reset layout
+              </button>
+            </section>
+
             <section aria-label="Resume sections" className="card p-5">
               <h2 className="font-heading text-base font-semibold">Sections</h2>
               <p className="mt-1 text-sm text-muted">
                 Counts come from your saved entries. Empty sections are omitted
-                automatically; toggles and order apply to this preview and print.
+                automatically; toggles and order save automatically with the
+                template above.
               </p>
               <ul className="mt-4 space-y-2">
                 {order.map((key, index) => {
@@ -362,7 +563,7 @@ export default function ResumePage() {
             </form>
           </div>
 
-          <ResumeSheet data={sheetData} order={order} hidden={hidden} />
+          <ResumeSheet data={sheetData} order={order} hidden={hidden} template={template} />
         </div>
       )}
     </div>

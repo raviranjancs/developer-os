@@ -8,13 +8,12 @@ import {
   LabSection,
   ResearchSection,
   StoriesSection,
-  WritingSection,
   type DsaView,
   type LabView,
   type ResearchView,
   type StoriesView,
-  type WritingView,
 } from "@/components/module-crud";
+import { WritingStudio } from "@/components/writing-studio";
 import type { IntegrationProvider } from "@/lib/api";
 
 /**
@@ -26,22 +25,9 @@ import type { IntegrationProvider } from "@/lib/api";
  */
 
 export function WritingPanel() {
-  const [view, setView] = useState<WritingView>("articles");
-  return (
-    <div className="space-y-6">
-      <SubTabs
-        label="Writing views"
-        active={view}
-        onChange={setView}
-        tabs={[
-          { id: "articles", label: "Articles" },
-          { id: "drafts", label: "Drafts" },
-          { id: "published", label: "Published" },
-        ]}
-      />
-      <WritingSection view={view} />
-    </div>
-  );
+  // Phase 8A: the Writing Studio editor (list, markdown preview,
+  // tags, draft/publish) replaces the generic CRUD form.
+  return <WritingStudio />;
 }
 
 export function LabPanel() {

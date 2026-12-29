@@ -368,6 +368,20 @@ a[href] {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  /* Phase 8A templates: keep tinted Modern headings/chips in print,
+     and never strand a section heading at a page bottom. */
+  .resume-sheet * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .resume-sheet h3 {
+    break-after: avoid;
+  }
+  .resume-sheet p,
+  .resume-sheet li {
+    orphans: 3;
+    widows: 3;
+  }
 }
 
 /* Phase 20 — overflow + layout-shift guards (public + dashboard).

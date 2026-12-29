@@ -21,6 +21,7 @@ public class ArticleResponse {
     private UUID relatedProjectId;
     private String relatedProjectTitle;
     private Set<String> tags;
+    private String authorUsername;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -54,6 +55,8 @@ public class ArticleResponse {
     public void setRelatedProjectTitle(String relatedProjectTitle) { this.relatedProjectTitle = relatedProjectTitle; }
     public Set<String> getTags() { return tags; }
     public void setTags(Set<String> tags) { this.tags = tags; }
+    public String getAuthorUsername() { return authorUsername; }
+    public void setAuthorUsername(String authorUsername) { this.authorUsername = authorUsername; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

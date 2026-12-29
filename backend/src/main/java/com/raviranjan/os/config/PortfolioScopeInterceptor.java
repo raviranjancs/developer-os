@@ -40,7 +40,7 @@ public class PortfolioScopeInterceptor implements HandlerInterceptor, WebMvcConf
             "profile", "projects", "experiences", "education", "skills",
             "achievements", "certifications", "social-links", "articles",
             "lab", "research", "dsa-problems", "dsa-notes", "stories",
-            "homepage-sections", "site-settings", "ai-config");
+            "homepage-sections", "site-settings", "ai-config", "resume-preferences");
 
     private final org.springframework.beans.factory.ObjectProvider<PortfolioScopeService> scopeService;
     private final ObjectMapper objectMapper = new ObjectMapper();

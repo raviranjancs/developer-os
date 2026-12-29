@@ -30,7 +30,9 @@ public class ArticleMapper {
             res.setRelatedProjectTitle(entity.getRelatedProject().getTitle());
         }
         if (entity.getTags() != null) {
-            res.setTags(entity.getTags().stream().map(ArticleTag::getName).collect(Collectors.toSet()));
+            res.setTags(entity.getTags().stream().map(ArticleTag::getName)
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .collect(Collectors.toCollection(java.util.LinkedHashSet::new)));
         }
         res.setCreatedAt(entity.getCreatedAt());
         res.setUpdatedAt(entity.getUpdatedAt());

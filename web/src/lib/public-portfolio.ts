@@ -6,7 +6,11 @@
  * to the browser bundle. Client components use the types and owner APIs
  * from "@/lib/api" instead.
  */
-import { API_BASE, type PublicPortfolio } from "@/lib/api";
+import {
+  API_BASE,
+  type PublicArticleDetail,
+  type PublicPortfolio,
+} from "@/lib/api";
 
 /** Canonical site origin for metadata, sitemap, and robots. */
 export const SITE_URL = (
@@ -71,6 +75,38 @@ export async function fetchPublicPortfolio(
     dsaProblems: data.dsaProblems ?? [],
     stories: data.stories ?? [],
   };
+}
+
+/**
+ * Phase 8A — fetch one published article live from
+ * GET /api/v1/public/u/{username}/articles/{slug}. Draft/archived,
+ * private-profile and unknown articles are all 404 -> null (the page
+ * calls notFound()). Short revalidate: publish/unpublish is live
+ * server-side, so this must not lag like the snapshot does.
+ */
+export async function fetchPublicArticle(
+  username: string,
+  slug: string,
+): Promise<PublicArticleDetail | null> {
+  const res = await fetch(
+    `${API_BASE}/api/v1/public/u/${encodeURIComponent(username)}/articles/${encodeURIComponent(slug)}`,
+    {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 30 },
+    },
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Public article request failed (${res.status}).`);
+  }
+  const body = (await res.json().catch(() => null)) as
+    | Envelope<PublicArticleDetail>
+    | null;
+  const data = body && "data" in body ? body.data : null;
+  if (!data || typeof data !== "object" || !data.title) {
+    throw new Error("Public article response was malformed.");
+  }
+  return { ...data, tags: data.tags ?? [] };
 }
 
 export interface SitemapUsername {

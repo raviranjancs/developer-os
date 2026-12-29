@@ -311,10 +311,20 @@ class MultiPortfolioContentPhase4Test {
     void reservedSlugsAndCreateUsesUserRowLock() {
         premiumUsers.add(alice.getId());
         service.publish(alice.getId());
-        for (String slug : List.of("resume", "posts")) {
+        // "articles" (Phase 8A public article route /u/{username}/articles/{slug})
+        // is reserved alongside the older resume/posts sub-routes, on
+        // create (explicit or name-derived slug) and on rename.
+        for (String slug : List.of("resume", "posts", "articles", "Articles")) {
             assertThrows(BadRequestException.class, () -> service.createPortfolio(alice.getId(),
                     new CreatePortfolioRequest("X", slug, null, null)));
         }
+        assertThrows(BadRequestException.class, () -> service.createPortfolio(alice.getId(),
+                new CreatePortfolioRequest("Articles", null, null, null)));
+        var design = service.createPortfolio(alice.getId(),
+                new CreatePortfolioRequest("Design", "design", null, null));
+        assertThrows(BadRequestException.class, () -> service.updatePortfolio(alice.getId(),
+                design.id(), new com.raviranjan.os.dto.showcase.PortfolioDtos
+                        .UpdatePortfolioRequest(null, "articles", null, null, null)));
         verify(userRepository, atLeastOnce()).findByIdForUpdate(alice.getId());
     }
 

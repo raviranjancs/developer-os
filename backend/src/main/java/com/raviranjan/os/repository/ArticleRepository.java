@@ -32,6 +32,14 @@ public interface ArticleRepository extends JpaRepository<Article, UUID>, JpaSpec
 
     Optional<Article> findByIdAndOwnerIdAndDeletedAtIsNull(UUID id, UUID ownerId);
 
+    // Phase 8A public article by owner + slug (status checked by caller
+    // query: only PUBLISHED is ever passed from the public service).
+    Optional<Article> findByOwnerIdAndSlugIgnoreCaseAndStatusAndDeletedAtIsNull(
+            UUID ownerId, String slug, ArticleStatus status);
+
+    // Snapshot query (Phase 8A: tags ride along for the writing cards;
+    // fetch them eagerly so the builder never lazy-loads per article).
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "tags")
     List<Article> findByOwnerIdAndStatusAndDeletedAtIsNullOrderByPublishedAtDescCreatedAtDesc(
             UUID ownerId, ArticleStatus status);
 

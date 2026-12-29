@@ -46,6 +46,12 @@ import java.util.stream.Collectors;
  * (explanation only, never solutionCode), all contribution stories, and
  * enabled GITHUB/LEETCODE/GFG integrations (provider + handle + derived
  * profile URL, never credentials).
+ *
+ * <p>Phase 8A: the payload also carries the portfolio's saved
+ * {@code resumePreferences} (template/order/hidden, defaults when unset)
+ * and each published article's {@code tags}, so the public resume and
+ * writing cards match the owner's layout/tags after a (re-)publish; the
+ * owner preview carries the same fields for the current draft.
  */
 @Component
 public class PortfolioSnapshotBuilder {
@@ -69,6 +75,8 @@ public class PortfolioSnapshotBuilder {
     /** Phase 20 avatar bytes; null in legacy test constructors. */
     private final UserAvatarRepository userAvatarRepository;
     private final AvatarUrlResolver avatarUrlResolver;
+    /** Phase 8A resume preferences; null in legacy test constructors. */
+    private final ResumePreferenceService resumePreferenceService;
 
     @Autowired
     public PortfolioSnapshotBuilder(ProjectRepository projectRepository,
@@ -88,7 +96,8 @@ public class PortfolioSnapshotBuilder {
                                     HomepageSectionRepository homepageSectionRepository,
                                     SiteSettingRepository siteSettingRepository,
                                     UserAvatarRepository userAvatarRepository,
-                                    AvatarUrlResolver avatarUrlResolver) {
+                                    AvatarUrlResolver avatarUrlResolver,
+                                    ResumePreferenceService resumePreferenceService) {
         this.projectRepository = projectRepository;
         this.experienceRepository = experienceRepository;
         this.educationRepository = educationRepository;
@@ -107,6 +116,34 @@ public class PortfolioSnapshotBuilder {
         this.siteSettingRepository = siteSettingRepository;
         this.userAvatarRepository = userAvatarRepository;
         this.avatarUrlResolver = avatarUrlResolver;
+        this.resumePreferenceService = resumePreferenceService;
+    }
+
+    /** Pre-Phase-8A constructor (tests); resume preferences = defaults. */
+    public PortfolioSnapshotBuilder(ProjectRepository projectRepository,
+                                    ExperienceRepository experienceRepository,
+                                    EducationRepository educationRepository,
+                                    SkillRepository skillRepository,
+                                    AchievementRepository achievementRepository,
+                                    CertificationRepository certificationRepository,
+                                    SocialLinkRepository socialLinkRepository,
+                                    ArticleRepository articleRepository,
+                                    LabExperimentRepository labRepository,
+                                    ResearchRepository researchRepository,
+                                    DsaProblemRepository dsaProblemRepository,
+                                    DsaNoteRepository dsaNoteRepository,
+                                    ContributionStoryRepository storyRepository,
+                                    IntegrationAccountRepository integrationRepository,
+                                    HomepageSectionRepository homepageSectionRepository,
+                                    SiteSettingRepository siteSettingRepository,
+                                    UserAvatarRepository userAvatarRepository,
+                                    AvatarUrlResolver avatarUrlResolver) {
+        this(projectRepository, experienceRepository, educationRepository, skillRepository,
+                achievementRepository, certificationRepository, socialLinkRepository,
+                articleRepository, labRepository, researchRepository, dsaProblemRepository,
+                dsaNoteRepository, storyRepository, integrationRepository,
+                homepageSectionRepository, siteSettingRepository, userAvatarRepository,
+                avatarUrlResolver, null);
     }
 
     /** Pre-Phase-20 constructor (tests); avatar from profile row only. */
@@ -130,7 +167,7 @@ public class PortfolioSnapshotBuilder {
                 achievementRepository, certificationRepository, socialLinkRepository,
                 articleRepository, labRepository, researchRepository, dsaProblemRepository,
                 dsaNoteRepository, storyRepository, integrationRepository,
-                homepageSectionRepository, siteSettingRepository, null, null);
+                homepageSectionRepository, siteSettingRepository, null, null, null);
     }
 
     /** Pre-Phase-13 constructor (tests); homepage sections omitted. */
@@ -168,7 +205,8 @@ public class PortfolioSnapshotBuilder {
                 base.education(), base.skills(), base.achievements(), base.certifications(),
                 base.socialLinks(), base.articles(), base.labExperiments(), base.research(),
                 base.dsaProblems(), base.stories(), base.integrations(),
-                portfolioSlug, portfolioName, base.homepageSections(), base.resume());
+                portfolioSlug, portfolioName, base.homepageSections(), base.resume(),
+                base.resumePreferences());
     }
 
     /** Phase 4: snapshot from one portfolio's content only. */
@@ -183,7 +221,8 @@ public class PortfolioSnapshotBuilder {
                 base.education(), base.skills(), base.achievements(), base.certifications(),
                 base.socialLinks(), base.articles(), base.labExperiments(), base.research(),
                 base.dsaProblems(), base.stories(), base.integrations(),
-                portfolioSlug, portfolioName, base.homepageSections(), base.resume());
+                portfolioSlug, portfolioName, base.homepageSections(), base.resume(),
+                base.resumePreferences());
     }
 
     public PublicPortfolioDto build(User user, Profile profile, String templateKey,
@@ -244,7 +283,8 @@ public class PortfolioSnapshotBuilder {
                 integrations(ownerId),
                 null, null,
                 homepageSections(ownerId, scope),
-                resumeOverrides(user, profile, scope)
+                resumeOverrides(user, profile, scope),
+                resumePreferences(ownerId, scope)
         );
     }
 
@@ -281,6 +321,27 @@ public class PortfolioSnapshotBuilder {
                 values.get("resumeSummary"), email);
     }
 
+    /**
+     * Phase 8A: saved resume template/order/hidden for this portfolio
+     * (defaults when unset, or in legacy test wiring without the
+     * service), captured into the snapshot/preview payload. Scoped like
+     * the content: a non-default portfolio gets its own preferences,
+     * never the default portfolio's.
+     */
+    private PublicPortfolioDto.ResumePreferences resumePreferences(
+            UUID ownerId, PortfolioContext.Scope scope) {
+        if (resumePreferenceService == null) {
+            return new PublicPortfolioDto.ResumePreferences(
+                    ResumePreferenceService.DEFAULT_TEMPLATE,
+                    ResumePreferenceService.SECTIONS, List.of());
+        }
+        var dto = resumePreferenceService.getForPortfolio(ownerId,
+                scope == null ? null : scope.portfolioId(),
+                scope == null || scope.isDefault());
+        return new PublicPortfolioDto.ResumePreferences(
+                dto.template(), dto.sectionOrder(), dto.hiddenSections());
+    }
+
     private List<PublicPortfolioDto.HomepageSection> homepageSections(UUID ownerId, PortfolioContext.Scope scope) {
         if (homepageSectionRepository == null) return List.of();
         return scoped(scope, homepageSectionRepository
@@ -298,7 +359,13 @@ public class PortfolioSnapshotBuilder {
                 .stream().map(a -> new PublicPortfolioDto.Article(
                         a.getSlug(), a.getTitle(), a.getSummary(), a.getContent(),
                         a.getCoverImageUrl(), a.getPublishedAt(),
-                        a.getReadingTimeMinutes())).toList();
+                        a.getReadingTimeMinutes(),
+                        a.getTags() == null ? List.of()
+                                : a.getTags().stream()
+                                        .map(com.raviranjan.os.domain.entity.ArticleTag::getName)
+                                        .filter(name -> name != null && !name.isBlank())
+                                        .sorted(String.CASE_INSENSITIVE_ORDER).toList()))
+                .toList();
     }
 
     private List<PublicPortfolioDto.LabExperiment> labExperiments(UUID ownerId, PortfolioContext.Scope scope) {

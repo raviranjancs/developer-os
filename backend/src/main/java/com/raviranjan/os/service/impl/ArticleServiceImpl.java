@@ -147,6 +147,7 @@ public class ArticleServiceImpl implements ArticleService {
     @Cacheable(value = "articles", key = "#slug")
     public ArticleResponse getArticleBySlug(String slug) {
         Article article = articleRepository.findBySlugAndDeletedAtIsNull(slug)
+                .filter(a -> a.getStatus() == ArticleStatus.PUBLISHED)
                 .orElseThrow(() -> new ResourceNotFoundException("Article", "slug", slug));
         return articleMapper.toResponse(article);
     }
@@ -163,6 +164,9 @@ public class ArticleServiceImpl implements ArticleService {
     @Transactional(readOnly = true)
     public PageResponse<ArticleResponse> getArticles(ArticleStatus status, String search, Pageable pageable) {
         Page<Article> page;
+        // Public list (only caller): drafts/archived are never public,
+        // whatever status a caller asks for.
+        final ArticleStatus publicStatus = ArticleStatus.PUBLISHED;
         boolean hasSearch = search != null && !search.trim().isEmpty();
 
         if (hasSearch) {
@@ -173,16 +177,11 @@ public class ArticleServiceImpl implements ArticleService {
                         cb.like(cb.lower(root.get("title")), "%" + q + "%"),
                         cb.like(cb.lower(root.get("summary")), "%" + q + "%")
                 );
-                if (status != null) {
-                    return cb.and(notDeleted, searchPredicate, cb.equal(root.get("status"), status));
-                } else {
-                    return cb.and(notDeleted, searchPredicate);
-                }
+                return cb.and(notDeleted, searchPredicate,
+                        cb.equal(root.get("status"), publicStatus));
             }, pageable);
-        } else if (status != null) {
-            page = articleRepository.findByStatusAndDeletedAtIsNull(status, pageable);
         } else {
-            page = articleRepository.findAllByDeletedAtIsNull(pageable);
+            page = articleRepository.findByStatusAndDeletedAtIsNull(publicStatus, pageable);
         }
 
         return PageResponse.from(page.map(articleMapper::toResponse));
