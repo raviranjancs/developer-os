@@ -34,6 +34,7 @@ const NON_CONTENT_SEGMENTS = new Set([
   "follows",
   "comments",
   "social",
+  "latex-documents", // account-level documents, not portfolio content
 ]);
 
 /**

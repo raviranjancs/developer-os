@@ -47,6 +47,8 @@ for (const path of [
   "/api/v1/me/follows/someone",
   "/api/v1/me/comments/abc",
   "/api/v1/me/social/autoshare",
+  "/api/v1/me/latex-documents",
+  "/api/v1/me/latex-documents/abc/compile",
   "/api/v1/auth/login",
   "/api/v1/auth/refresh",
   "/api/v1/public/u/someone/design",
