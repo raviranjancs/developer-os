@@ -54,5 +54,15 @@ export function normalizeBusiness(raw: unknown): Business | null {
     publishedAt: str(raw.publishedAt),
     services: arr(raw.services), products: arr(raw.products),
     gallery: arr(raw.gallery), testimonials: arr(raw.testimonials),
+    organizationId: str(raw.organizationId),
+    organizationName: str(raw.organizationName),
+    organizationSlug: str(raw.organizationSlug),
+    organization: isRecord(raw.organization) && str(raw.organization.name)
+      ? { name: str(raw.organization.name) as string,
+          slug: str(raw.organization.slug) ?? "" }
+      : null,
+    accessRole: str(raw.accessRole) ?? undefined,
+    canEdit: raw.canEdit !== false,
+    canPublish: raw.canPublish !== false,
   } as Business;
 }

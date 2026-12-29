@@ -6,5 +6,7 @@ public enum InquiryStatus {
     INTERVIEW,
     NEGOTIATION,
     COMPLETED,
+    /** Phase 10 business pipeline terminal state (New -> Contacted -> Closed). */
+    CLOSED,
     REJECTED
 }

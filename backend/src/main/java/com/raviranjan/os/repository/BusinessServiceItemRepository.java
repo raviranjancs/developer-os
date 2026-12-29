@@ -5,5 +5,6 @@ import java.util.*;
 public interface BusinessServiceItemRepository extends JpaRepository<BusinessServiceItem,UUID> {
  List<BusinessServiceItem> findByBusinessIdOrderBySortOrderAscCreatedAtAsc(UUID businessId);
  Optional<BusinessServiceItem> findByIdAndOwnerId(UUID id,UUID ownerId);
+ Optional<BusinessServiceItem> findByIdAndBusinessId(UUID id,UUID businessId);
  void deleteByBusinessId(UUID businessId);
 }

@@ -8,6 +8,8 @@ import java.time.Instant; import java.util.UUID;
  @UniqueConstraint(name="ux_business_slug",columnNames="slug")})
 public class BusinessPortfolio extends BaseEntity {
  @Column(name="owner_id",nullable=false) private UUID ownerId;
+ /** Phase 10: optional linked organization; team roles grant access. */
+ @Column(name="organization_id") private UUID organizationId;
  @Column(nullable=false,length=120) private String slug;
  @Column(nullable=false,length=200) private String name;
  @Column(length=300) private String tagline;
@@ -22,6 +24,7 @@ public class BusinessPortfolio extends BaseEntity {
  @Column(name="published_snapshot",columnDefinition="TEXT") private String publishedSnapshot;
  @Column(name="published_at") private Instant publishedAt;
  public UUID getOwnerId(){return ownerId;} public void setOwnerId(UUID v){ownerId=v;}
+ public UUID getOrganizationId(){return organizationId;} public void setOrganizationId(UUID v){organizationId=v;}
  public String getSlug(){return slug;} public void setSlug(String v){slug=v;}
  public String getName(){return name;} public void setName(String v){name=v;}
  public String getTagline(){return tagline;} public void setTagline(String v){tagline=v;}

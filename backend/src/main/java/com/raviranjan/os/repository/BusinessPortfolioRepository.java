@@ -7,4 +7,6 @@ public interface BusinessPortfolioRepository extends JpaRepository<BusinessPortf
  Optional<BusinessPortfolio> findBySlugIgnoreCase(String slug);
  boolean existsBySlugIgnoreCaseAndOwnerIdNot(String slug,UUID ownerId);
  List<BusinessPortfolio> findByPublishedAtIsNotNull();
+ Optional<BusinessPortfolio> findByOrganizationId(UUID organizationId);
+ List<BusinessPortfolio> findByOrganizationIdIn(Collection<UUID> organizationIds);
 }
