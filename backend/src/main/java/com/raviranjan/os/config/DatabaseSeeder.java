@@ -218,7 +218,43 @@ public class DatabaseSeeder implements CommandLineRunner {
             "ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS recovery_email VARCHAR(255)",
             "ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS mobile_number VARCHAR(30)",
             "ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS credentials_updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()",
-            "CREATE TABLE IF NOT EXISTS admin_credential_otps (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email VARCHAR(255) NOT NULL, mobile_number VARCHAR(30) NOT NULL, otp_code VARCHAR(10) NOT NULL, purpose VARCHAR(50) NOT NULL DEFAULT 'UPDATE_CREDENTIALS', is_used BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(), expires_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(), verified_at TIMESTAMP WITH TIME ZONE)"
+            "CREATE TABLE IF NOT EXISTS admin_credential_otps (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email VARCHAR(255) NOT NULL, mobile_number VARCHAR(30) NOT NULL, otp_code VARCHAR(10) NOT NULL, purpose VARCHAR(50) NOT NULL DEFAULT 'UPDATE_CREDENTIALS', is_used BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(), expires_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(), verified_at TIMESTAMP WITH TIME ZONE)",
+            // VEYRA V22-V32 added columns. Flyway is disabled and the
+            // manual migrations may not have run live; ddl-auto=update
+            // adds nullable columns but silently fails NOT NULL ones
+            // without a DB default on populated tables
+            // (profiles.profile_visibility was missing live for this
+            // reason). These idempotent ensures cover every column
+            // added to a pre-existing table in V22-V32.
+            "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS cover_image_url VARCHAR(1000)",
+            "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS profile_visibility VARCHAR(20) NOT NULL DEFAULT 'PUBLIC'",
+            "UPDATE profiles SET profile_visibility = 'PUBLIC' WHERE profile_visibility IS NULL",
+            "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE projects ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE skill_categories ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE skills ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE experiences ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE education ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE achievements ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE certifications ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE articles ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE lab_experiments ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE research ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE dsa_problems ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE contribution_stories ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE homepage_sections ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE ai_configurations ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE social_links ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE dsa_notes ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE user_avatars ADD COLUMN IF NOT EXISTS portfolio_id UUID",
+            "ALTER TABLE portfolios ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ",
+            "ALTER TABLE portfolios ADD COLUMN IF NOT EXISTS content_version BIGINT NOT NULL DEFAULT 0",
+            "UPDATE portfolios SET content_version = 0 WHERE content_version IS NULL",
+            "ALTER TABLE portfolios ADD COLUMN IF NOT EXISTS status_before_lock VARCHAR(20)",
+            "ALTER TABLE notifications ADD COLUMN IF NOT EXISTS actor_id UUID",
+            "ALTER TABLE business_portfolios ADD COLUMN IF NOT EXISTS organization_id UUID",
+            "ALTER TABLE contact_inquiries ADD COLUMN IF NOT EXISTS business_id UUID"
         };
         for (String sql : sqlStatements) {
             try {

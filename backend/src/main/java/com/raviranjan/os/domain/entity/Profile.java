@@ -57,7 +57,13 @@ public class Profile extends BaseEntity implements PortfolioScoped {
     /** VEYRA Phase 2: PRIVATE hides every public read of this user
      *  (portfolio/activity/Ask AI/contact/sitemap) behind a plain 404. */
     @Enumerated(EnumType.STRING)
-    @Column(name = "profile_visibility", nullable = false, length = 20)
+    // columnDefinition carries the DB default: without it Hibernate
+    // ddl-auto=update emits ADD COLUMN ... NOT NULL with no default,
+    // which Postgres rejects on a populated profiles table (logged
+    // and skipped), leaving the column missing live. With the
+    // default, ddl-auto backfills existing rows with PUBLIC.
+    @Column(name = "profile_visibility", nullable = false, length = 20,
+            columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'PUBLIC'")
     private ProfileVisibility profileVisibility = ProfileVisibility.PUBLIC;
 
     @Column(name = "system_status", length = 100)
