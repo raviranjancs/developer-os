@@ -14,7 +14,7 @@ import {
   type StoriesView,
 } from "@/components/module-crud";
 import { WritingStudio } from "@/components/writing-studio";
-import type { IntegrationProvider } from "@/lib/api";
+import { labApi, type IntegrationProvider, type LabExperiment } from "@/lib/api";
 
 /**
  * Phase 12: the legacy admin-panel module views as standalone dashboard
@@ -32,8 +32,20 @@ export function WritingPanel() {
 
 export function LabPanel() {
   const [view, setView] = useState<LabView>("experiments");
+  const [items, setItems] = useState<LabExperiment[] | null>(null);
+  useEffect(() => { labApi.list().then(setItems).catch(() => setItems([])); }, [view]);
+  const counts = { ACTIVE: 0, COMPLETED: 0, SHELVED: 0 } as Record<string, number>;
+  (items ?? []).forEach((i) => { const k = String(i.status ?? "ACTIVE"); counts[k] = (counts[k] ?? 0) + 1; });
+  const avg = items && items.length ? Math.round(items.reduce((a, i) => a + (i.progress ?? 0), 0) / items.length) : null;
   return (
     <div className="space-y-6">
+      {items !== null && (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Lab summary">
+          {[["Experiments", String(items.length)], ["Active", String(counts.ACTIVE ?? 0)], ["Completed", String(counts.COMPLETED ?? 0)], ["Average progress", avg === null ? "—" : `${avg}%`]].map(([k, v]) => (
+            <div key={k} className="card p-4"><dt className="text-[11px] uppercase tracking-wider text-faint">{k}</dt><dd className="mt-1 font-heading text-xl font-semibold">{v}</dd></div>
+          ))}
+        </dl>
+      )}
       <SubTabs
         label="Lab views"
         active={view}

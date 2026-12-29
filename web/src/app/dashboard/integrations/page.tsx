@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { PageHeading } from "@/components/ui";
 import { IntegrationsPanel } from "@/components/module-panels";
+import { GitHubStudio } from "@/components/github-studio";
 import type { IntegrationProvider } from "@/lib/api";
 
 /**
@@ -19,12 +20,13 @@ export default async function Page({
     <div className="space-y-8">
       <PageHeading
         eyebrow="Admin Panel"
-        title="Integration Hub"
-        description="Connect your GitHub, LeetCode and GeeksforGeeks usernames. They appear as connected profiles on your public page."
+        title="GitHub Studio"
+        description="Connect your GitHub, LeetCode and GeeksforGeeks usernames, sync real stats, and browse your repositories and activity."
       />
       <Suspense fallback={null}>
         <IntegrationsPanel initialProvider={initial} />
       </Suspense>
+      <GitHubStudio />
     </div>
   );
 }
