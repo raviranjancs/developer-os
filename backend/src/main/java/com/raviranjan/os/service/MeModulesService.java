@@ -1,6 +1,7 @@
 package com.raviranjan.os.service;
 
 import com.raviranjan.os.domain.entity.Article;
+import com.raviranjan.os.domain.entity.ArticleTag;
 import com.raviranjan.os.domain.entity.ContributionStory;
 import com.raviranjan.os.domain.entity.DsaNote;
 import com.raviranjan.os.domain.entity.DsaProblem;
@@ -21,12 +22,15 @@ import com.raviranjan.os.dto.me.MeStoryDto;
 import com.raviranjan.os.exception.BadRequestException;
 import com.raviranjan.os.exception.ResourceNotFoundException;
 import com.raviranjan.os.repository.ArticleRepository;
+import com.raviranjan.os.repository.ArticleTagRepository;
 import com.raviranjan.os.repository.ContributionStoryRepository;
 import com.raviranjan.os.repository.DsaNoteRepository;
 import com.raviranjan.os.repository.DsaProblemRepository;
 import com.raviranjan.os.repository.IntegrationAccountRepository;
 import com.raviranjan.os.repository.LabExperimentRepository;
 import com.raviranjan.os.repository.ResearchRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +61,7 @@ import java.util.function.Predicate;
 public class MeModulesService {
 
     private final ArticleRepository articleRepository;
+    private final ArticleTagRepository articleTagRepository;
     private final LabExperimentRepository labRepository;
     private final ResearchRepository researchRepository;
     private final DsaProblemRepository dsaProblemRepository;
@@ -64,7 +69,9 @@ public class MeModulesService {
     private final ContributionStoryRepository storyRepository;
     private final IntegrationAccountRepository integrationRepository;
 
+    @Autowired
     public MeModulesService(ArticleRepository articleRepository,
+                            ArticleTagRepository articleTagRepository,
                             LabExperimentRepository labRepository,
                             ResearchRepository researchRepository,
                             DsaProblemRepository dsaProblemRepository,
@@ -72,12 +79,26 @@ public class MeModulesService {
                             ContributionStoryRepository storyRepository,
                             IntegrationAccountRepository integrationRepository) {
         this.articleRepository = articleRepository;
+        this.articleTagRepository = articleTagRepository;
         this.labRepository = labRepository;
         this.researchRepository = researchRepository;
         this.dsaProblemRepository = dsaProblemRepository;
         this.dsaNoteRepository = dsaNoteRepository;
         this.storyRepository = storyRepository;
         this.integrationRepository = integrationRepository;
+    }
+
+    /** Pre-Phase-8A wiring (tests); article tags are read-only there. */
+    public MeModulesService(ArticleRepository articleRepository,
+                            LabExperimentRepository labRepository,
+                            ResearchRepository researchRepository,
+                            DsaProblemRepository dsaProblemRepository,
+                            DsaNoteRepository dsaNoteRepository,
+                            ContributionStoryRepository storyRepository,
+                            IntegrationAccountRepository integrationRepository) {
+        this(articleRepository, null, labRepository, researchRepository,
+                dsaProblemRepository, dsaNoteRepository, storyRepository,
+                integrationRepository);
     }
 
     // ------------------------------------------------------------------
@@ -93,6 +114,7 @@ public class MeModulesService {
         return toDto(ownedArticle(ownerId, id));
     }
 
+    @CacheEvict(value = "articles", allEntries = true)
     public MeArticleDto createArticle(UUID ownerId, MeArticleDto dto) {
         Article article = new Article();
         PortfolioContext.requireWritable(ownerId);
@@ -102,6 +124,7 @@ public class MeModulesService {
         return toDto(articleRepository.save(article));
     }
 
+    @CacheEvict(value = "articles", allEntries = true)
     public MeArticleDto updateArticle(UUID ownerId, UUID id, MeArticleDto dto) {
         PortfolioContext.requireWritable(ownerId);
         Article article = ownedArticle(ownerId, id);
@@ -109,6 +132,7 @@ public class MeModulesService {
         return toDto(articleRepository.save(article));
     }
 
+    @CacheEvict(value = "articles", allEntries = true)
     public void deleteArticle(UUID ownerId, UUID id) {
         PortfolioContext.requireWritable(ownerId);
         // Soft delete, like owner projects: the row (and its globally
@@ -144,13 +168,62 @@ public class MeModulesService {
         a.setReadingTimeMinutes(dto.readingTimeMinutes() != null
                 ? checkedNonNegative(dto.readingTimeMinutes(), "Reading time")
                 : estimateReadingTime(a.getContent()));
+        applyTags(dto, a);
+    }
+
+    /**
+     * Phase 8A tags via the article payload: null = unchanged (older
+     * clients cannot wipe tags), [] = clear, otherwise full replacement
+     * with get-or-create by slug. Tag rows are global (legacy schema);
+     * only the article->tag mapping is owner-scoped, via the article.
+     */
+    private void applyTags(MeArticleDto dto, Article a) {
+        if (dto.tags() == null) return;
+        java.util.Map<String, String> bySlug = new java.util.LinkedHashMap<>();
+        for (String raw : dto.tags()) {
+            String name = raw == null ? "" : raw.trim().replaceAll("\\s+", " ");
+            if (name.isEmpty()) continue;
+            if (name.length() > 50) {
+                throw new BadRequestException("Tag '" + name + "' is longer than 50 characters");
+            }
+            String slug = slugify(name, "");
+            if (slug.isEmpty()) {
+                throw new BadRequestException("Tag '" + name + "' must contain letters or digits");
+            }
+            bySlug.putIfAbsent(slug, name);
+        }
+        if (bySlug.size() > 10) {
+            throw new BadRequestException("An article can have at most 10 tags");
+        }
+        if (bySlug.isEmpty()) {
+            a.setTags(new java.util.HashSet<>());
+            return;
+        }
+        if (articleTagRepository == null) {
+            throw new BadRequestException("Article tags are unavailable");
+        }
+        java.util.Map<String, ArticleTag> existing = new java.util.HashMap<>();
+        for (ArticleTag tag : articleTagRepository.findBySlugIn(bySlug.keySet())) {
+            existing.put(tag.getSlug(), tag);
+        }
+        java.util.Set<ArticleTag> tags = new java.util.HashSet<>();
+        bySlug.forEach((slug, name) -> tags.add(existing.computeIfAbsent(slug, s -> {
+            ArticleTag tag = new ArticleTag();
+            tag.setName(name);
+            tag.setSlug(s);
+            return articleTagRepository.save(tag);
+        })));
+        a.setTags(tags);
     }
 
     private MeArticleDto toDto(Article a) {
         return new MeArticleDto(a.getId(), a.getSlug(), a.getTitle(), a.getSummary(),
                 a.getContent(), a.getCoverImageUrl(),
                 a.getStatus() != null ? a.getStatus().name() : null,
-                a.getPublishedAt(), a.getReadingTimeMinutes());
+                a.getPublishedAt(), a.getReadingTimeMinutes(),
+                a.getTags() == null ? List.of()
+                        : a.getTags().stream().map(ArticleTag::getName)
+                                .sorted(String.CASE_INSENSITIVE_ORDER).toList());
     }
 
     // ------------------------------------------------------------------

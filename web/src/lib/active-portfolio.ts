@@ -94,11 +94,12 @@ export function isLockedPortfolio(portfolio: {
 
 /**
  * Slugs that collide with real child routes under /u/{username}/ and can
- * never be portfolio slugs: `resume` (public resume) and `posts`
- * (social profile). The static routes win over /u/{username}/[slug], so
- * a portfolio with one of these slugs would be unreachable.
+ * never be portfolio slugs: `resume` (public resume), `posts`
+ * (social profile) and `articles` (Phase 8A public article pages).
+ * The static routes win over /u/{username}/[slug], so a portfolio
+ * with one of these slugs would be unreachable.
  */
-export const RESERVED_PORTFOLIO_SLUGS = ["resume", "posts"] as const;
+export const RESERVED_PORTFOLIO_SLUGS = ["resume", "posts", "articles"] as const;
 
 export function isReservedPortfolioSlug(slug: string): boolean {
   return (RESERVED_PORTFOLIO_SLUGS as readonly string[]).includes(

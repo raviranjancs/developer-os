@@ -7,6 +7,7 @@ import { SITE_URL, fetchPublicPortfolio, truncate } from "@/lib/public-portfolio
 import { ThemeToggle } from "@/components/theme";
 import { isNoindexUsername } from "@/lib/test-accounts";
 import { jsonLdScriptContent } from "@/lib/safe-url";
+import { normalizeResumePreferences } from "@/lib/resume-preferences";
 
 /**
  * Phase 17 — public auto-generated resume at /u/{username}/resume,
@@ -137,7 +138,20 @@ export default async function PublicResumePage({ params }: PageProps) {
             />
           </div>
         </div>
-        <ResumeSheet data={data} />
+        {/* Phase 8A: honour the saved template/layout captured in the
+            snapshot at publish time; snapshots published before Phase
+            8A carry none and render the classic default. */}
+        {(() => {
+          const prefs = normalizeResumePreferences(data.resumePreferences);
+          return (
+            <ResumeSheet
+              data={data}
+              template={prefs.template}
+              order={prefs.sectionOrder}
+              hidden={new Set(prefs.hiddenSections)}
+            />
+          );
+        })()}
         <p className="mt-6 break-words text-center text-xs text-faint print:hidden">
           Auto-generated from @{data.username}&rsquo;s published portfolio ·{" "}
           <a href="/" className="transition hover:text-accent">

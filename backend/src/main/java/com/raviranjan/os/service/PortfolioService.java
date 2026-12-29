@@ -81,10 +81,13 @@ public class PortfolioService {
     public static final String DEFAULT_SLUG = "main";
     private static final java.util.regex.Pattern SLUG_PATTERN =
             java.util.regex.Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
+    // "resume"/"posts"/"articles" are public sub-routes under
+    // /u/{username}/... (Phase 8A article pages), so no additional
+    // portfolio may claim them as its slug (create or rename).
     private static final java.util.Set<String> RESERVED_SLUGS = java.util.Set.of(
             "main", "admin", "api", "dashboard", "login", "signup", "settings",
             "templates", "billing", "workspace", "preview", "inbox", "analytics",
-            "activity", "contact", "ai", "resume", "posts");
+            "activity", "contact", "ai", "resume", "posts", "articles");
     private static final Duration VIEW_DEDUPE_WINDOW = Duration.ofMinutes(1);
 
     private record CacheEntry(UUID ownerId, UUID portfolioId, PublicPortfolioDto payload, Instant expiresAt) {}
@@ -1027,7 +1030,7 @@ public class PortfolioService {
                 payload.socialLinks(), payload.articles(), payload.labExperiments(),
                 payload.research(), payload.dsaProblems(), payload.stories(),
                 payload.integrations(), payload.portfolioSlug(), payload.portfolioName(),
-                payload.homepageSections(), payload.resume());
+                payload.homepageSections(), payload.resume(), payload.resumePreferences());
     }
 
     private PublicPortfolioDto deserialize(String payload) {

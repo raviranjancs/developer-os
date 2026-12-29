@@ -1,5 +1,6 @@
 import { safeHttpUrl } from "@/lib/safe-url";
-import type { PublicPortfolio } from "@/lib/api";
+import type { PublicPortfolio, ResumeSectionKey, ResumeTemplate } from "@/lib/api";
+import { DEFAULT_RESUME_ORDER } from "@/lib/resume-preferences";
 import { formatCategory } from "@/lib/category";
 import { SITE_URL } from "@/lib/public-portfolio";
 
@@ -17,13 +18,8 @@ import { SITE_URL } from "@/lib/public-portfolio";
  * fully empty resume says so honestly.
  */
 
-export type ResumeSectionKey =
-  | "summary"
-  | "skills"
-  | "experience"
-  | "projects"
-  | "education"
-  | "credentials";
+export type { ResumeSectionKey, ResumeTemplate };
+export { DEFAULT_RESUME_ORDER };
 
 export const RESUME_SECTIONS: { key: ResumeSectionKey; label: string }[] = [
   { key: "summary", label: "Executive Summary" },
@@ -34,9 +30,16 @@ export const RESUME_SECTIONS: { key: ResumeSectionKey; label: string }[] = [
   { key: "credentials", label: "Achievements & Certifications" },
 ];
 
-export const DEFAULT_RESUME_ORDER: ResumeSectionKey[] = RESUME_SECTIONS.map(
-  (s) => s.key,
-);
+/** Phase 8A template picker metadata (dashboard Resume tab). */
+export const RESUME_TEMPLATES: {
+  key: ResumeTemplate;
+  label: string;
+  description: string;
+}[] = [
+  { key: "classic", label: "Classic", description: "Clean teal headings, the original look" },
+  { key: "modern", label: "Modern", description: "Tinted headings and skill chips" },
+  { key: "minimal", label: "Minimal", description: "Black-and-white, ATS-safe" },
+];
 
 /** Per-section item counts from real data (dashboard toggles / empty state). */
 export function resumeSectionCounts(
@@ -83,18 +86,90 @@ function byDisplayOrder<T extends { displayOrder: number }>(items: T[]): T[] {
   return [...items].sort((a, b) => a.displayOrder - b.displayOrder);
 }
 
-const headingClass =
-  "border-b border-neutral-300 pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#007A74]";
+/**
+ * Phase 8A templates. Classic is the original Phase 17 look (default,
+ * back-compatible); Modern tints headings and chips skills; Minimal is
+ * black-and-white ATS-safe. All single-column so section order/hide
+ * semantics and print pagination stay identical across templates.
+ */
+interface TemplateStyles {
+  heading: string;
+  accent: string;
+  link: string;
+  badge: string;
+  header: string;
+  name: string;
+  headline: string;
+  contact: string;
+  socials: string;
+  sectionsGap: string;
+  body: string;
+}
+
+const TEMPLATE_STYLES: Record<ResumeTemplate, TemplateStyles> = {
+  classic: {
+    heading:
+      "border-b border-neutral-300 pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#007A74]",
+    accent: "text-[#007A74]",
+    link: "text-[#007A74] hover:underline",
+    badge:
+      "ml-2 rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-[#007A74]",
+    header:
+      "flex flex-col gap-3 border-b border-neutral-300 pb-4 sm:flex-row sm:items-start sm:justify-between",
+    name: "text-3xl font-bold tracking-tight",
+    headline: "mt-1 text-sm font-semibold text-[#007A74]",
+    contact: "shrink-0 space-y-0.5 text-sm text-neutral-600 sm:text-right",
+    socials: "flex flex-wrap gap-x-2 pt-0.5 font-semibold text-[#007A74] sm:justify-end",
+    sectionsGap: "mt-6 space-y-6",
+    body: "text-sm",
+  },
+  modern: {
+    heading:
+      "border-l-4 border-[#007A74] bg-[#E6F4F2] px-2 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#007A74]",
+    accent: "text-[#007A74]",
+    link: "text-[#007A74] hover:underline",
+    badge:
+      "ml-2 rounded-full bg-[#E6F4F2] px-2 py-0.5 text-[11px] font-semibold text-[#007A74]",
+    header: "border-b-2 border-[#007A74] pb-4",
+    name: "text-4xl font-bold tracking-tight",
+    headline:
+      "mt-2 inline-block rounded-full bg-[#E6F4F2] px-2.5 py-0.5 text-sm font-semibold text-[#007A74]",
+    contact:
+      "mt-3 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-neutral-600",
+    socials: "flex flex-wrap gap-x-2 font-semibold text-[#007A74]",
+    sectionsGap: "mt-7 space-y-7",
+    body: "text-sm",
+  },
+  minimal: {
+    heading:
+      "border-b-2 border-neutral-900 pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-900",
+    accent: "text-neutral-900",
+    link: "text-neutral-900 underline",
+    badge: "ml-2 text-[11px] font-semibold text-neutral-900",
+    header: "border-b border-neutral-900 pb-4 text-center",
+    name: "text-2xl font-bold uppercase tracking-wide",
+    headline: "mt-1 text-sm font-medium text-neutral-700",
+    contact:
+      "mt-2 flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-sm text-neutral-700",
+    socials: "flex flex-wrap justify-center gap-x-2 font-semibold text-neutral-900",
+    sectionsGap: "mt-5 space-y-5",
+    body: "text-[13px]",
+  },
+};
 
 export function ResumeSheet({
   data,
   order = DEFAULT_RESUME_ORDER,
   hidden,
+  template = "classic",
 }: {
   data: PublicPortfolio;
   order?: ResumeSectionKey[];
   hidden?: ReadonlySet<ResumeSectionKey>;
+  template?: ResumeTemplate;
 }) {
+  const styles = TEMPLATE_STYLES[template] ?? TEMPLATE_STYLES.classic;
+  const headingClass = styles.heading;
   const { profile } = data;
   // Legacy override chain: resume-builder settings win over profile fields.
   const name =
@@ -104,6 +179,9 @@ export function ResumeSheet({
   const socials = byDisplayOrder(data.socialLinks).filter((s) => safeUrl(s.url));
   const counts = resumeSectionCounts(data);
   const isEmpty = RESUME_SECTIONS.every((s) => counts[s.key] === 0);
+  const allHidden =
+    !isEmpty &&
+    RESUME_SECTIONS.every((s) => counts[s.key] === 0 || hidden?.has(s.key));
 
   const skillGroups = new Map<string, string[]>();
   for (const skill of byDisplayOrder(data.skills)) {
@@ -115,7 +193,7 @@ export function ResumeSheet({
     summary: summary ? (
       <section aria-label="Executive Summary">
         <h3 className={headingClass}>Executive Summary</h3>
-        <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-neutral-700">
+        <p className={`mt-2.5 whitespace-pre-line ${styles.body} leading-relaxed text-neutral-700`}>
           {summary}
         </p>
       </section>
@@ -125,14 +203,34 @@ export function ResumeSheet({
       skillGroups.size > 0 ? (
         <section aria-label="Technical Skills">
           <h3 className={headingClass}>Technical Skills</h3>
-          <div className="mt-2.5 space-y-1.5">
-            {[...skillGroups.entries()].map(([category, names]) => (
-              <p key={category} className="text-sm text-neutral-700">
-                <strong className="font-semibold text-neutral-900">{category}:</strong>{" "}
-                {names.join(", ")}
-              </p>
-            ))}
-          </div>
+          {template === "modern" ? (
+            <div className="mt-2.5 space-y-2">
+              {[...skillGroups.entries()].map(([category, names]) => (
+                <div key={category} className="flex flex-wrap items-center gap-1.5">
+                  <strong className="mr-1 text-sm font-semibold text-neutral-900">
+                    {category}:
+                  </strong>
+                  {names.map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-md bg-neutral-100 px-2 py-0.5 text-[13px] text-neutral-700"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-2.5 space-y-1.5">
+              {[...skillGroups.entries()].map(([category, names]) => (
+                <p key={category} className={`${styles.body} text-neutral-700`}>
+                  <strong className="font-semibold text-neutral-900">{category}:</strong>{" "}
+                  {names.join(", ")}
+                </p>
+              ))}
+            </div>
+          )}
         </section>
       ) : null,
 
@@ -148,10 +246,10 @@ export function ResumeSheet({
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <p className="text-sm font-bold text-neutral-900">
                       {job.role}{" "}
-                      <span className="font-semibold text-[#007A74]">@ {job.company}</span>
+                      <span className={`font-semibold ${styles.accent}`}>@ {job.company}</span>
                       {job.current && (
-                        <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-[#007A74]">
-                          Current
+                        <span className={styles.badge}>
+                          {template === "minimal" ? "(Current)" : "Current"}
                         </span>
                       )}
                     </p>
@@ -201,19 +299,19 @@ export function ResumeSheet({
                     <p className="text-sm font-bold text-neutral-900">
                       {project.title}
                       {project.category && (
-                        <span className="ml-2 text-xs font-semibold text-[#007A74]">
+                        <span className={`ml-2 text-xs font-semibold ${styles.accent}`}>
                           [{formatCategory(project.category)}]
                         </span>
                       )}
                     </p>
                     <span className="flex gap-3 text-xs font-semibold">
                       {live && (
-                        <a href={live} target="_blank" rel="noopener noreferrer" className="text-[#007A74] hover:underline">
+                        <a href={live} target="_blank" rel="noopener noreferrer" className={styles.link}>
                           Live ↗
                         </a>
                       )}
                       {repo && (
-                        <a href={repo} target="_blank" rel="noopener noreferrer" className="text-[#007A74] hover:underline">
+                        <a href={repo} target="_blank" rel="noopener noreferrer" className={styles.link}>
                           GitHub ↗
                         </a>
                       )}
@@ -248,7 +346,7 @@ export function ResumeSheet({
                       {[edu.degree, edu.field].filter(Boolean).join(", ") || edu.institution}
                     </p>
                     {(edu.degree || edu.field) && (
-                      <p className="text-sm font-medium text-[#007A74]">{edu.institution}</p>
+                      <p className={`text-sm font-medium ${styles.accent}`}>{edu.institution}</p>
                     )}
                     {edu.description && (
                       <p className="mt-0.5 text-sm text-neutral-600">{edu.description}</p>
@@ -292,16 +390,15 @@ export function ResumeSheet({
   return (
     <article
       aria-label={`Resume of ${name}`}
+      data-resume-template={template}
       className="resume-sheet mx-auto w-full max-w-3xl rounded-xl border border-neutral-200 bg-white p-6 font-sans text-neutral-900 shadow-card sm:p-10"
     >
-      <header className="flex flex-col gap-3 border-b border-neutral-300 pb-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className={styles.header}>
         <div className="min-w-0">
-          <h2 className="text-3xl font-bold tracking-tight">{name}</h2>
-          {headline && (
-            <p className="mt-1 text-sm font-semibold text-[#007A74]">{headline}</p>
-          )}
+          <h2 className={styles.name}>{name}</h2>
+          {headline && <p className={styles.headline}>{headline}</p>}
         </div>
-        <div className="shrink-0 space-y-0.5 text-sm text-neutral-600 sm:text-right">
+        <div className={styles.contact}>
           {data.resume?.email && (
             <p>
               <a href={`mailto:${data.resume.email}`} className="hover:underline">
@@ -312,7 +409,7 @@ export function ResumeSheet({
           {profile.location && <p>{profile.location}</p>}
           <p className="break-all font-mono text-xs text-neutral-500">{SITE_URL}/u/{data.username}</p>
           {socials.length > 0 && (
-            <p className="flex flex-wrap gap-x-2 pt-0.5 font-semibold text-[#007A74] sm:justify-end">
+            <p className={styles.socials}>
               {socials.map((link) => (
                 <a
                   key={`${link.platform}-${link.url}`}
@@ -329,7 +426,7 @@ export function ResumeSheet({
         </div>
       </header>
 
-      <div className="mt-6 space-y-6">
+      <div className={styles.sectionsGap}>
         {order
           .filter((key) => !hidden?.has(key))
           .map((key) => (
@@ -339,6 +436,12 @@ export function ResumeSheet({
           ))}
       </div>
 
+      {allHidden && (
+        <p className="mt-8 rounded-lg border border-dashed border-neutral-300 px-5 py-6 text-center text-sm text-neutral-500">
+          Every section with content is currently hidden. Turn a section back
+          on to show it here.
+        </p>
+      )}
       {isEmpty && (
         <p className="mt-8 rounded-lg border border-dashed border-neutral-300 px-5 py-6 text-center text-sm text-neutral-500">
           This resume is empty because no profile, skills, experience, projects,

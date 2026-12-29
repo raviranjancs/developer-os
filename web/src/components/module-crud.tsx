@@ -34,54 +34,6 @@ import {
 const statusIs = (...statuses: string[]) => (item: Record<string, unknown>) =>
   typeof item.status === "string" && statuses.includes(item.status.toUpperCase());
 
-export type WritingView = "articles" | "drafts" | "published";
-
-export function WritingSection({ view }: { view: WritingView }) {
-  return (
-    <CrudSection
-      key={view}
-      segment="articles"
-      title={view === "drafts" ? "Drafts" : view === "published" ? "Published articles" : "Articles"}
-      description="Long-form engineering notes. Only PUBLISHED articles can appear on your public page; drafts and archived pieces stay private."
-      addLabel="Add article"
-      emptyText={
-        view === "drafts"
-          ? "No drafts. Start one with Add article."
-          : view === "published"
-            ? "Nothing published yet. Set an article's status to PUBLISHED."
-            : "No articles yet. Write your first engineering note."
-      }
-      filter={
-        view === "drafts"
-          ? statusIs("DRAFT")
-          : view === "published"
-            ? statusIs("PUBLISHED")
-            : undefined
-      }
-      titleKeys={["title"]}
-      subtitleKeys={["status", "publishedAt", "readingTimeMinutes"]}
-      fields={[
-        { key: "title", label: "Title", required: true, placeholder: "How I cut p95 latency in half" },
-        { key: "slug", label: "Slug", half: true, placeholder: "cutting-p95-latency", hint: "Optional URL slug." },
-        {
-          key: "status",
-          label: "Status",
-          type: "select",
-          half: true,
-          required: true,
-          defaultValue: view === "published" ? "PUBLISHED" : "DRAFT",
-          options: ["DRAFT", "PUBLISHED", "ARCHIVED"],
-          hint: "Only PUBLISHED articles can appear on your public page.",
-        },
-        { key: "summary", label: "Summary", type: "textarea", rows: 3, placeholder: "One or two sentences shown in listings." },
-        { key: "content", label: "Content", type: "textarea", rows: 12, placeholder: "Write the full article here. Plain text — line breaks are preserved." },
-        { key: "coverImageUrl", label: "Cover image URL", type: "url", half: true, placeholder: "https://…" },
-        { key: "readingTimeMinutes", label: "Reading time (minutes)", type: "number", half: true, placeholder: "6" },
-      ]}
-    />
-  );
-}
-
 export type LabView = "experiments" | "backlog";
 
 export function LabSection({ view }: { view: LabView }) {

@@ -10,6 +10,7 @@ import type {
   PublicStory,
 } from "@/lib/api";
 import { formatMonthYear, safeUrl } from "./shared";
+import { Markdown } from "@/components/markdown";
 
 /**
  * Public module sections (legacy clone order) — Writing/Engineering Notes,
@@ -169,7 +170,15 @@ function Expandable({
 
 /* ---------------------------------------------------------------- sections */
 
-function Writing({ items, styles }: { items: PublicArticle[]; styles: Styles }) {
+function Writing({
+  items,
+  styles,
+  username,
+}: {
+  items: PublicArticle[];
+  styles: Styles;
+  username: string;
+}) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {items.map((article, i) => {
@@ -195,12 +204,39 @@ function Writing({ items, styles }: { items: PublicArticle[]; styles: Styles }) 
               />
             )}
             {meta && <p className={styles.meta}>{meta}</p>}
-            <h3 className={`mt-1.5 ${styles.title}`}>{article.title}</h3>
+            <h3 className={`mt-1.5 ${styles.title}`}>
+              {article.slug ? (
+                <a
+                  href={`/u/${encodeURIComponent(username)}/articles/${encodeURIComponent(article.slug)}`}
+                  className="hover:underline"
+                >
+                  {article.title}
+                </a>
+              ) : (
+                article.title
+              )}
+            </h3>
             {article.summary && <p className={`mt-2 ${styles.body}`}>{article.summary}</p>}
-            {article.content && (
-              <Expandable summary="Read article" styles={styles}>
-                <p className={`whitespace-pre-line ${styles.body}`}>{article.content}</p>
-              </Expandable>
+            {article.tags && article.tags.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Tags">
+                {article.tags.map((tag) => (
+                  <li key={tag} className={styles.chip}>{tag}</li>
+                ))}
+              </ul>
+            )}
+            {article.slug ? (
+              <a
+                href={`/u/${encodeURIComponent(username)}/articles/${encodeURIComponent(article.slug)}`}
+                className={`mt-4 inline-block ${styles.details}`}
+              >
+                Read article →
+              </a>
+            ) : (
+              article.content && (
+                <Expandable summary="Read article" styles={styles}>
+                  <Markdown text={article.content} className={styles.body} />
+                </Expandable>
+              )
             )}
           </li>
         );
@@ -529,7 +565,7 @@ export function ModuleSections({
   if (lab.length > 0 || alwaysRender)
     sections.push({ id: "lab", eyebrow: "Lab", title: "Engineering Lab", subtitle: "Rapid prototypes & technical experiments.", body: lab.length > 0 ? <Lab items={lab} styles={styles} /> : <EmptyState text="No engineering lab experiments yet." styles={styles} /> });
   if (articles.length > 0 || alwaysRender)
-    sections.push({ id: "writing", eyebrow: "Writing", title: "Engineering Notes & Writing", subtitle: "Concise essays on backend & system design.", body: articles.length > 0 ? <Writing items={articles} styles={styles} /> : <EmptyState text="No engineering articles yet." styles={styles} /> });
+    sections.push({ id: "writing", eyebrow: "Writing", title: "Engineering Notes & Writing", subtitle: "Concise essays on backend & system design.", body: articles.length > 0 ? <Writing items={articles} styles={styles} username={data.username} /> : <EmptyState text="No engineering articles yet." styles={styles} /> });
   if (integrations.length > 0)
     sections.push({ id: "profiles", eyebrow: "Connected Platforms", title: "Connected Profiles", body: <Integrations items={integrations} styles={styles} /> });
 

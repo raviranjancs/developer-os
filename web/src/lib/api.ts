@@ -28,6 +28,20 @@ import {
   getActivePortfolioId,
   isPortfolioContentPath,
 } from "./active-portfolio";
+import {
+  normalizeResumePreferences,
+  type ResumePreferences,
+} from "./resume-preferences";
+
+export {
+  DEFAULT_RESUME_ORDER,
+  DEFAULT_RESUME_PREFERENCES,
+  RESUME_SECTION_KEYS,
+  normalizeResumePreferences,
+  type ResumePreferences,
+  type ResumeSectionKey,
+  type ResumeTemplate,
+} from "./resume-preferences";
 
 export {
   ACTIVE_PORTFOLIO_EVENT,
@@ -386,6 +400,27 @@ export interface Article extends Entity {
   status?: ArticleStatus | string;
   publishedAt?: string | null;
   readingTimeMinutes?: number | null;
+  /** Phase 8A: tag display names (max 10, each max 50 chars). */
+  tags?: string[] | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+/**
+ * Phase 8A article write payload. PUT is a full replacement: send
+ * null for cleared optional fields. `tags: []` clears tags (null
+ * would leave them unchanged server-side). Slug blank/null =
+ * auto-generated from the title.
+ */
+export interface ArticleInput {
+  title: string;
+  slug?: string | null;
+  summary?: string | null;
+  content?: string | null;
+  coverImageUrl?: string | null;
+  status: ArticleStatus;
+  tags: string[];
+  readingTimeMinutes: number;
 }
 
 export type LabStatus = "ACTIVE" | "COMPLETED" | "SHELVED";
@@ -453,7 +488,34 @@ export interface ContributionStory extends Entity {
   issueUrl?: string | null;
 }
 
-export const articlesApi = collectionApi<Article>("articles");
+export const articlesApi = {
+  list: () => apiFetch<Article[]>("/api/v1/me/articles"),
+  get: (id: number | string) =>
+    apiFetch<Article>(`/api/v1/me/articles/${encodeURIComponent(id)}`),
+  create: (body: ArticleInput) =>
+    apiFetch<Article>("/api/v1/me/articles", json("POST", body)),
+  update: (id: number | string, body: ArticleInput) =>
+    apiFetch<Article>(`/api/v1/me/articles/${encodeURIComponent(id)}`, json("PUT", body)),
+  remove: (id: number | string) =>
+    apiFetch<unknown>(`/api/v1/me/articles/${encodeURIComponent(id)}`, json("DELETE")),
+};
+
+/**
+ * Phase 8A — resume template/layout preferences for the active
+ * portfolio (X-Portfolio-Id is added by apiFetch: `resume-preferences`
+ * is a content segment). GET returns defaults when unset; PUT is a
+ * full replacement. Responses are normalized defensively.
+ */
+export const resumePreferencesApi = {
+  get: async (): Promise<ResumePreferences> =>
+    normalizeResumePreferences(
+      await apiFetch<unknown>("/api/v1/me/resume-preferences"),
+    ),
+  put: async (prefs: ResumePreferences): Promise<ResumePreferences> =>
+    normalizeResumePreferences(
+      await apiFetch<unknown>("/api/v1/me/resume-preferences", json("PUT", prefs)),
+    ),
+};
 export const labApi = collectionApi<LabExperiment>("lab");
 export const researchApi = collectionApi<ResearchEntry>("research");
 export const dsaProblemsApi = collectionApi<DsaProblem>("dsa-problems");
@@ -645,6 +707,31 @@ export interface PublicArticle {
   status: string | null;
   publishedAt: string | null;
   readingTimeMinutes: number | null;
+  /** Phase 8A tag display names: on the live public-article endpoint
+      and on snapshot articles published after Phase 8A (older
+      snapshots lack them, so this stays optional). */
+  tags?: string[] | null;
+}
+
+/**
+ * Phase 8A live public article (GET /api/v1/public/u/{username}/
+ * articles/{slug}, PUBLISHED only — drafts/archived are 404). Unlike
+ * snapshot articles this is read live, so publish/unpublish applies
+ * immediately without a portfolio re-publish.
+ */
+export interface PublicArticleDetail {
+  slug: string;
+  title: string;
+  summary: string | null;
+  content: string | null;
+  coverImageUrl: string | null;
+  status: string | null;
+  publishedAt: string | null;
+  readingTimeMinutes: number | null;
+  tags?: string[] | null;
+  authorUsername?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface PublicLabExperiment {
@@ -755,6 +842,13 @@ export interface PublicPortfolio {
   /** Phase 17: legacy resume-builder header overrides; null/absent on
       snapshots published before Phase 17 (fall back to profile fields). */
   resume?: { fullName: string | null; headline: string | null; summary: string | null; email?: string | null } | null;
+  /**
+   * Phase 8A resume template/layout, captured from the owner's saved
+   * per-portfolio preferences into the snapshot/preview payload; the
+   * public resume page honours template/order/hidden. Null/absent on
+   * snapshots published before Phase 8A (classic default layout).
+   */
+  resumePreferences?: ResumePreferences | null;
 }
 
 export const portfolioApi = {

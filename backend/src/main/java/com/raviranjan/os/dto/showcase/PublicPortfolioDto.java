@@ -30,6 +30,14 @@ import java.util.Map;
  * {@code integrations}); the same null-to-empty normalization keeps
  * pre-Phase-10 snapshots serving. DSA {@code solutionCode} and integration
  * credentials are deliberately excluded.
+ *
+ * <p>Phase 8A adds {@code resumePreferences} (template / section order /
+ * hidden sections for the public resume, captured per portfolio at
+ * publish/preview time) and article {@code tags} on snapshot articles,
+ * so the public resume and writing cards match the owner's saved
+ * layout/tags. Snapshots stored before Phase 8A have neither field:
+ * {@code resumePreferences} deserializes as null (clients fall back to
+ * the classic default layout) and article {@code tags} as an empty list.
  */
 public record PublicPortfolioDto(
         String username,
@@ -53,7 +61,8 @@ public record PublicPortfolioDto(
         String portfolioSlug,
         String portfolioName,
         List<HomepageSection> homepageSections,
-        Resume resume
+        Resume resume,
+        ResumePreferences resumePreferences
 ) {
     /** Pre-Phase-11 constructor (default portfolio). */
     public PublicPortfolioDto(String username, String templateKey,
@@ -67,7 +76,7 @@ public record PublicPortfolioDto(
         this(username, templateKey, themeOptions, publishedAt, profile, projects,
                 experiences, education, skills, achievements, certifications,
                 socialLinks, articles, labExperiments, research, dsaProblems,
-                stories, integrations, null, null, List.of(), null);
+                stories, integrations, null, null, List.of(), null, null);
     }
 
     /** Pre-Phase-13 constructor (no homepage sections in snapshot). */
@@ -83,7 +92,7 @@ public record PublicPortfolioDto(
         this(username, templateKey, themeOptions, publishedAt, profile, projects,
                 experiences, education, skills, achievements, certifications,
                 socialLinks, articles, labExperiments, research, dsaProblems,
-                stories, integrations, portfolioSlug, portfolioName, List.of(), null);
+                stories, integrations, portfolioSlug, portfolioName, List.of(), null, null);
     }
 
     public PublicPortfolioDto {
@@ -123,7 +132,25 @@ public record PublicPortfolioDto(
                 experiences, education, skills, achievements, certifications,
                 socialLinks, articles, labExperiments, research, dsaProblems,
                 stories, integrations, portfolioSlug, portfolioName,
-                homepageSections, null);
+                homepageSections, null, null);
+    }
+
+    /** Pre-Phase-8A constructor (no resume preferences in snapshot). */
+    public PublicPortfolioDto(String username, String templateKey,
+            Map<String, String> themeOptions, Instant publishedAt, Profile profile,
+            List<Project> projects, List<Experience> experiences, List<Education> education,
+            List<Skill> skills, List<Achievement> achievements,
+            List<Certification> certifications, List<SocialLink> socialLinks,
+            List<Article> articles, List<LabExperiment> labExperiments,
+            List<Research> research, List<DsaProblem> dsaProblems,
+            List<ContributionStory> stories, List<Integration> integrations,
+            String portfolioSlug, String portfolioName,
+            List<HomepageSection> homepageSections, Resume resume) {
+        this(username, templateKey, themeOptions, publishedAt, profile, projects,
+                experiences, education, skills, achievements, certifications,
+                socialLinks, articles, labExperiments, research, dsaProblems,
+                stories, integrations, portfolioSlug, portfolioName,
+                homepageSections, resume, null);
     }
 
     /**
@@ -134,6 +161,26 @@ public record PublicPortfolioDto(
     public record Resume(String fullName, String headline, String summary, String email) {
         public Resume(String fullName, String headline, String summary) {
             this(fullName, headline, summary, null);
+        }
+    }
+
+    /**
+     * Phase 8A resume template/layout captured from the owner's saved
+     * per-portfolio preferences at publish/preview time, so the public
+     * /u/{username}/resume honours template, section order and hidden
+     * sections. Null on snapshots published before Phase 8A (classic
+     * default layout). Values are validated on write by
+     * ResumePreferenceService; clients still normalize defensively.
+     */
+    public record ResumePreferences(
+            String template,
+            List<String> sectionOrder,
+            List<String> hiddenSections
+    ) {
+        public ResumePreferences {
+            template = template == null || template.isBlank() ? "classic" : template;
+            sectionOrder = sectionOrder == null ? List.of() : List.copyOf(sectionOrder);
+            hiddenSections = hiddenSections == null ? List.of() : List.copyOf(hiddenSections);
         }
     }
 
@@ -252,7 +299,12 @@ public record PublicPortfolioDto(
             int displayOrder
     ) {}
 
-    /** Published articles only (status PUBLISHED, not soft-deleted). */
+    /**
+     * Published articles only (status PUBLISHED, not soft-deleted).
+     * {@code tags} are the Phase 8A tag display names (sorted,
+     * case-insensitive) for the writing cards; empty on snapshots
+     * published before Phase 8A.
+     */
     public record Article(
             String slug,
             String title,
@@ -260,8 +312,20 @@ public record PublicPortfolioDto(
             String content,
             String coverImageUrl,
             Instant publishedAt,
-            int readingTimeMinutes
-    ) {}
+            int readingTimeMinutes,
+            List<String> tags
+    ) {
+        public Article {
+            tags = tags == null ? List.of() : List.copyOf(tags);
+        }
+
+        /** Pre-Phase-8A constructor (no tags in snapshot). */
+        public Article(String slug, String title, String summary, String content,
+                String coverImageUrl, Instant publishedAt, int readingTimeMinutes) {
+            this(slug, title, summary, content, coverImageUrl, publishedAt,
+                    readingTimeMinutes, List.of());
+        }
+    }
 
     /** ACTIVE / COMPLETED lab experiments (SHELVED stays private). */
     public record LabExperiment(
