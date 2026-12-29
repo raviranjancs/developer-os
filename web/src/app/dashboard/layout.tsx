@@ -99,6 +99,7 @@ function navGroups(username: string): NavGroup[] {
     ]},
     { label: "Account", items: [
       { href: "/dashboard/billing", label: "Subscription", icon: Crown, badge: "₹199/mo" },
+      { href: "/dashboard/ai-studio", label: "AI Studio", icon: Bot },
       { href: "/dashboard/ai-config", label: "AI Assistant Config", icon: Bot },
       { href: "/dashboard/settings", label: "Site Settings", icon: Settings },
       { href: "/dashboard/account", label: "Account & Security", icon: CircleUserRound },
