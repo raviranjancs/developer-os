@@ -1,6 +1,7 @@
 package com.raviranjan.os.service.ai;
 
 import com.raviranjan.os.exception.BadRequestException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.net.InetAddress;
@@ -29,6 +30,7 @@ public class SsrfGuard {
 
     private final Function<String, InetAddress[]> resolver;
 
+    @Autowired
     public SsrfGuard() {
         this(host -> {
             try {
