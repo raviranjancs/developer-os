@@ -90,6 +90,7 @@ export function CommandPalette({
       { label: "Build Resume", group: "Create", href: "/dashboard/resume", icon: ScrollText, keywords: "resume cv builder" },
       { label: "LaTeX Editor", group: "Create", href: "/dashboard/latex", icon: Sigma, keywords: "latex tex pdf document compile resume paper" },
       { label: "Code Snippets", group: "Developer", href: "/dashboard/snippets", icon: Sigma, keywords: "snippet code share gist" },
+      { label: "Code Playground", group: "Developer", href: "/dashboard/playground", icon: Code2, keywords: "playground run code java python javascript sandbox editor" },
       { label: "Search / Explore", group: "Workspace", href: "/search", icon: Compass, keywords: "search explore discover people businesses organizations" },
       { label: "Overview", group: "Workspace", href: "/dashboard", icon: LayoutDashboard, keywords: "home dashboard" },
       { label: "My Posts", group: "Workspace", href: "/social", icon: PenLine, keywords: "posts saved social" },

@@ -1939,3 +1939,41 @@ export const snippetsApi = {
   remove: (id: number | string) =>
     apiFetch<unknown>(`/api/v1/me/snippets/${encodeURIComponent(String(id))}`, json("DELETE")),
 };
+
+/* ------------------------------------------ Code Playground (Phase 9B) */
+/**
+ * Owner-scoped playgrounds (account-level — `playgrounds` excluded from
+ * X-Portfolio-Id). Run is honest: until the isolated sandbox is
+ * configured on the backend (SANDBOX_RUN_URL), run answers
+ * `configured: false` and the UI shows Coming Soon — code never
+ * executes in the main app and no output is fabricated.
+ */
+export interface CodePlayground {
+  id: number | string; title: string; language: string; code: string;
+  stdin?: string | null; visibility: "PUBLIC" | "PRIVATE" | string;
+  shareSlug: string; createdAt?: string | null; updatedAt?: string | null;
+}
+export interface CodePlaygroundInput {
+  title: string; language: string; code: string;
+  stdin?: string | null; visibility: "PUBLIC" | "PRIVATE";
+}
+export interface PlaygroundLanguage { id: string; name: string; starterCode: string }
+export interface PlaygroundRunResult {
+  status: string; configured: boolean; message?: string | null;
+  stdout?: string | null; stderr?: string | null;
+  exitCode?: number | null; durationMs?: number | null;
+}
+export const playgroundsApi = {
+  list: () => apiFetch<CodePlayground[]>("/api/v1/me/playgrounds"),
+  languages: () => apiFetch<PlaygroundLanguage[]>("/api/v1/me/playgrounds/languages"),
+  create: (body: CodePlaygroundInput) =>
+    apiFetch<CodePlayground>("/api/v1/me/playgrounds", json("POST", body)),
+  update: (id: number | string, body: CodePlaygroundInput) =>
+    apiFetch<CodePlayground>(`/api/v1/me/playgrounds/${encodeURIComponent(String(id))}`, json("PUT", body)),
+  remove: (id: number | string) =>
+    apiFetch<unknown>(`/api/v1/me/playgrounds/${encodeURIComponent(String(id))}`, json("DELETE")),
+  /** Run the SAVED playground (editor saves/flushes first). */
+  run: (id: number | string) =>
+    apiFetch<PlaygroundRunResult>(
+      `/api/v1/me/playgrounds/${encodeURIComponent(String(id))}/run`, json("POST")),
+};
