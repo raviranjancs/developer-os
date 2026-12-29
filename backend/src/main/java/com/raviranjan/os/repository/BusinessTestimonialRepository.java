@@ -5,5 +5,6 @@ import java.util.*;
 public interface BusinessTestimonialRepository extends JpaRepository<BusinessTestimonial,UUID> {
  List<BusinessTestimonial> findByBusinessIdOrderBySortOrderAscCreatedAtAsc(UUID businessId);
  Optional<BusinessTestimonial> findByIdAndOwnerId(UUID id,UUID ownerId);
+ Optional<BusinessTestimonial> findByIdAndBusinessId(UUID id,UUID businessId);
  void deleteByBusinessId(UUID businessId);
 }

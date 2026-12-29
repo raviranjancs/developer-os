@@ -14,4 +14,8 @@ public interface AnalyticsEventRepository extends JpaRepository<AnalyticsEvent, 
 
     List<AnalyticsEvent> findByOwnerIdAndEventTypeAndCreatedAtGreaterThanEqualOrderByCreatedAtAsc(
             UUID ownerId, String eventType, Instant since);
+
+    // Phase 10 business analytics: beacon rows for /b/{slug}.
+    List<AnalyticsEvent> findByPageSlugAndEventTypeAndCreatedAtGreaterThanEqualOrderByCreatedAtAsc(
+            String pageSlug, String eventType, Instant since);
 }

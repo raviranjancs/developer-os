@@ -29,4 +29,12 @@ public interface ContactInquiryRepository extends JpaRepository<ContactInquiry, 
     Page<ContactInquiry> findByOwnerIdAndStatusAndSourceAndDeletedAtIsNull(UUID ownerId, InquiryStatus status, String source, Pageable pageable);
     Optional<ContactInquiry> findByIdAndOwnerIdAndDeletedAtIsNull(UUID id, UUID ownerId);
     long countByOwnerIdAndMessageHashAndDeletedAtIsNull(UUID ownerId, String messageHash);
+    // Phase 10 business enquiry pipeline (incl. legacy rows not yet backfilled).
+    @org.springframework.data.jpa.repository.Query(
+        "select c from ContactInquiry c where c.deletedAt is null and c.source = 'BUSINESS' " +
+        "and (c.businessId = :businessId or (c.businessId is null and c.ownerId = :ownerId)) " +
+        "order by c.createdAt desc")
+    List<ContactInquiry> findBusinessEnquiries(
+        @org.springframework.data.repository.query.Param("businessId") UUID businessId,
+        @org.springframework.data.repository.query.Param("ownerId") UUID ownerId);
 }

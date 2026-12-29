@@ -1018,6 +1018,7 @@ export const previewWithTemplate = templatesApi.previewWith;
 export const INBOX_STATUSES = [
   "NEW",
   "CONTACTED",
+  "CLOSED",
   "INTERVIEW",
   "NEGOTIATION",
   "COMPLETED",
@@ -1598,12 +1599,44 @@ export interface Business {
   sections: BusinessSection[]; published: boolean; publishedAt: string | null;
   services: BusinessService[]; products: BusinessProduct[]; gallery: BusinessGallery[];
   testimonials: BusinessTestimonial[];
+  // Phase 10 organization link + caller access.
+  organizationId?: string | null; organizationName?: string | null;
+  organizationSlug?: string | null;
+  organization?: { name: string; slug: string } | null;
+  accessRole?: string; canEdit?: boolean; canPublish?: boolean;
 }
-export type BusinessInput = Omit<Business, "id"|"published"|"publishedAt"|"services"|"products"|"gallery"|"testimonials">;
+export type BusinessInput = Omit<Business, "id"|"published"|"publishedAt"|"services"|"products"|"gallery"|"testimonials"|"organizationId"|"organizationName"|"organizationSlug"|"organization"|"accessRole"|"canEdit"|"canPublish">;
+export interface BusinessSummary {
+  id: string; slug: string; name: string; published: boolean;
+  organizationId: string | null; organizationName: string | null;
+  accessRole: string; canEdit: boolean;
+}
+export interface BusinessEnquiry {
+  id: string; name: string; email: string; subject: string | null;
+  message: string; status: string; notes: string | null;
+  createdAt: string; updatedAt: string;
+}
+export interface BusinessAnalytics {
+  days: number; totalViews: number;
+  series: { date: string; views: number }[];
+  topReferrers: { referrer: string; views: number }[];
+  enquiriesInWindow: number; enquiriesByStatus: Record<string, number>;
+  conversionRate: number | null; services: number; products: number;
+  published: boolean;
+}
 const bizCrud = <T,>(kind: string) => ({
   add: (body: Record<string, unknown>) => apiFetch<T>(`/api/v1/me/business/${kind}`, json("POST", body)),
   update: (id: string, body: Record<string, unknown>) => apiFetch<T>(`/api/v1/me/business/${kind}/${id}`, json("PUT", body)),
   remove: (id: string) => apiFetch<unknown>(`/api/v1/me/business/${kind}/${id}`, json("DELETE")),
+});
+/** Phase 10 team variants scoped to one business id. */
+const bizCrudById = <T,>(businessId: string, kind: string) => ({
+  add: (body: Record<string, unknown>) =>
+    apiFetch<T>(`/api/v1/me/business/${businessId}/${kind}`, json("POST", body)),
+  update: (id: string, body: Record<string, unknown>) =>
+    apiFetch<T>(`/api/v1/me/business/${businessId}/${kind}/${id}`, json("PUT", body)),
+  remove: (id: string) =>
+    apiFetch<unknown>(`/api/v1/me/business/${businessId}/${kind}/${id}`, json("DELETE")),
 });
 export const businessApi = {
   // normalizeBusiness: no business yet (null/omitted data) -> null,
@@ -1619,6 +1652,39 @@ export const businessApi = {
   unpublish: async () =>
     normalizeBusiness(await apiFetch<unknown>("/api/v1/me/business/unpublish", json("POST"))),
   reorder: (kind: string, ids: string[]) => apiFetch<unknown>(`/api/v1/me/business/reorder/${kind}`, json("PUT", ids)),
+  // Phase 10: accessible businesses (own + organization-linked team).
+  list: () => apiFetch<BusinessSummary[]>("/api/v1/me/businesses"),
+  getById: async (id: string) =>
+    normalizeBusiness(await apiFetch<unknown>(`/api/v1/me/business/${id}`)),
+  updateById: async (id: string, body: BusinessInput) =>
+    normalizeBusiness(await apiFetch<unknown>(`/api/v1/me/business/${id}`, json("PUT", body))),
+  publishById: async (id: string) =>
+    normalizeBusiness(await apiFetch<unknown>(`/api/v1/me/business/${id}/publish`, json("POST"))),
+  unpublishById: async (id: string) =>
+    normalizeBusiness(await apiFetch<unknown>(`/api/v1/me/business/${id}/unpublish`, json("POST"))),
+  linkOrganization: async (id: string, organizationId: string) =>
+    normalizeBusiness(await apiFetch<unknown>(
+      `/api/v1/me/business/${id}/link-organization`, json("POST", { organizationId }))),
+  unlinkOrganization: async (id: string) =>
+    normalizeBusiness(await apiFetch<unknown>(
+      `/api/v1/me/business/${id}/link-organization`, json("DELETE"))),
+  reorderById: (id: string, kind: string, ids: string[]) =>
+    apiFetch<unknown>(`/api/v1/me/business/${id}/reorder/${kind}`, json("PUT", ids)),
+  children: (businessId: string) => ({
+    services: bizCrudById<BusinessService>(businessId, "services"),
+    products: bizCrudById<BusinessProduct>(businessId, "products"),
+    gallery: bizCrudById<BusinessGallery>(businessId, "gallery"),
+    testimonials: bizCrudById<BusinessTestimonial>(businessId, "testimonials"),
+  }),
+  enquiries: (id: string, status?: string) =>
+    apiFetch<BusinessEnquiry[]>(
+      `/api/v1/me/business/${id}/enquiries${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+  updateEnquiryStatus: (id: string, enquiryId: string, status: string, notes?: string) =>
+    apiFetch<BusinessEnquiry>(
+      `/api/v1/me/business/${id}/enquiries/${enquiryId}/status`,
+      json("PUT", { status, ...(notes !== undefined ? { notes } : {}) })),
+  analytics: (id: string, days = 30) =>
+    apiFetch<BusinessAnalytics>(`/api/v1/me/business/${id}/analytics?days=${days}`),
   services: bizCrud<BusinessService>("services"),
   products: bizCrud<BusinessProduct>("products"),
   gallery: bizCrud<BusinessGallery>("gallery"),

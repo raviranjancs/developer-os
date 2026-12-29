@@ -7,7 +7,7 @@ import { SITE_URL } from "@/lib/public-portfolio";
 import { ThemeToggle } from "@/components/theme";
 import { EnquiryForm } from "./enquiry-form";
 import { AnalyticsBeacon } from "@/components/analytics-beacon";
-import { safeImageUrl, safeMapEmbedUrl } from "@/lib/safe-url";
+import { jsonLdScriptContent, safeImageUrl, safeMapEmbedUrl } from "@/lib/safe-url";
 
 export const revalidate = 60;
 type PublicBusiness = Omit<Business, "id" | "published" | "publishedAt">;
@@ -30,10 +30,22 @@ export async function generateMetadata(
   const b = await fetchBusiness(slug).catch(() => null);
   if (!b) return { title: `Business not found — ${brand.name}`, robots: { index: false } };
   const desc = b.tagline || b.about?.slice(0, 160) || `${b.name} on ${brand.name}`;
+  const image = safeImageUrl(b.products?.find((p) => p.imageUrl)?.imageUrl)
+    ?? safeImageUrl(b.gallery?.[0]?.imageUrl);
   return {
     title: `${b.name} — ${brand.name}`, description: desc,
     alternates: { canonical: `${SITE_URL}/b/${b.slug}` },
-    openGraph: { title: b.name, description: desc, url: `${SITE_URL}/b/${b.slug}`, type: "website" },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: b.name, description: desc, url: `${SITE_URL}/b/${b.slug}`,
+      type: "website", siteName: brand.name,
+      ...(image ? { images: [{ url: image, alt: b.name }] } : {}),
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: b.name, description: desc,
+      ...(image ? { images: [image] } : {}),
+    },
   };
 }
 
@@ -50,6 +62,36 @@ export default async function BusinessPublicPage(
   const { slug } = await params;
   const b = await fetchBusiness(slug);
   if (!b) notFound();
+  const url = `${SITE_URL}/b/${b.slug}`;
+  const ratings = (b.testimonials ?? []).filter((t) => t.rating != null);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: b.name, url,
+    ...(b.tagline || b.about ? { description: b.tagline || b.about } : {}),
+    ...(b.email ? { email: b.email } : {}),
+    ...(b.phone ? { telephone: b.phone } : {}),
+    ...(b.address ? { address: b.address } : {}),
+    ...(b.organization?.slug
+      ? { parentOrganization: {
+          "@type": "Organization", name: b.organization.name,
+          url: `${SITE_URL}/org/${b.organization.slug}` } }
+      : {}),
+    ...(b.services?.length
+      ? { makesOffer: b.services.map((sv) => ({
+          "@type": "Offer",
+          itemOffered: { "@type": "Service", name: sv.title,
+            ...(sv.description ? { description: sv.description } : {}) },
+        })) }
+      : {}),
+    ...(ratings.length
+      ? { aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: (ratings.reduce((n, t) => n + (t.rating ?? 0), 0)
+            / ratings.length).toFixed(1),
+          reviewCount: ratings.length } }
+      : {}),
+  };
   const visible = new Map((b.sections ?? []).map((s) => [s.key, s.visible]));
   const order = (b.sections ?? []).map((s) => s.key);
   const show = (key: string, hasData: boolean) => visible.get(key) !== false && hasData;
@@ -127,6 +169,8 @@ export default async function BusinessPublicPage(
 
   return (
     <main id="main-content" tabIndex={-1} className="min-h-screen w-full overflow-x-clip bg-bg text-ink">
+      <script type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScriptContent(jsonLd) }} />
       <AnalyticsBeacon pageType="BUSINESS" slug={b.slug} />
       <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
         <div className="flex w-full items-center justify-between gap-4 px-6 py-4 lg:px-12">
@@ -143,6 +187,13 @@ export default async function BusinessPublicPage(
         <p className="eyebrow">/b/{b.slug}</p>
         <h1 className="mt-3 break-words text-4xl font-bold tracking-tight sm:text-5xl">{b.name}</h1>
         {b.tagline && <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted">{b.tagline}</p>}
+        {b.organization?.slug && (
+          <p className="mt-3 text-sm text-muted">
+            Part of{" "}
+            <a href={`/org/${b.organization.slug}`}
+              className="font-medium text-[#007A74] hover:underline">
+              {b.organization.name}</a>
+          </p>)}
         <div className="mt-6 flex flex-wrap gap-3 text-sm">
           {b.whatsapp && <a href={`https://wa.me/${b.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 font-semibold text-white">

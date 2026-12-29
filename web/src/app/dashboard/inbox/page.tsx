@@ -23,6 +23,7 @@ const PAGE_SIZE = 20;
 const STATUS_LABELS: Record<string, string> = {
   NEW: "New",
   CONTACTED: "Contacted",
+  CLOSED: "Closed",
   INTERVIEW: "Interview",
   NEGOTIATION: "Negotiation",
   COMPLETED: "Completed",

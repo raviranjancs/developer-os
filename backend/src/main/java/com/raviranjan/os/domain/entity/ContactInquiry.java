@@ -13,6 +13,10 @@ public class ContactInquiry extends BaseEntity {
     @Column(name = "owner_id")
     private java.util.UUID ownerId;
 
+    /** Phase 10: business this enquiry belongs to (source=BUSINESS). */
+    @Column(name = "business_id")
+    private java.util.UUID businessId;
+
     @Column(nullable = false, length = 150)
     private String name;
 
@@ -172,4 +176,6 @@ public class ContactInquiry extends BaseEntity {
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
     public java.util.UUID getOwnerId() { return ownerId; }
     public void setOwnerId(java.util.UUID ownerId) { this.ownerId = ownerId; }
+    public java.util.UUID getBusinessId() { return businessId; }
+    public void setBusinessId(java.util.UUID businessId) { this.businessId = businessId; }
 }

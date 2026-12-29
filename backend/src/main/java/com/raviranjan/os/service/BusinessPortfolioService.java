@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.raviranjan.os.domain.entity.*;
 import com.raviranjan.os.domain.enums.InquiryStatus;
+import com.raviranjan.os.domain.enums.OrganizationEnums.OrganizationRole;
+import com.raviranjan.os.domain.enums.OrganizationEnums.OrganizationVisibility;
 import com.raviranjan.os.dto.business.BusinessDtos.*;
 import com.raviranjan.os.dto.crm.ContactInquiryRequest;
 import com.raviranjan.os.exception.BadRequestException;
@@ -49,6 +51,30 @@ public class BusinessPortfolioService {
     private final OwnerNotificationService notifications;
     /** Phase E product cap by owner plan; null in legacy tests = free. */
     private EntitlementService entitlements;
+    /** Phase 10 org link/team access; null in legacy unit tests. */
+    private OrganizationRepository organizations;
+    private OrganizationMemberRepository orgMembers;
+    private AnalyticsEventRepository analyticsEvents;
+
+    @Autowired(required = false)
+    public void setOrganizations(OrganizationRepository organizations) {
+        this.organizations = organizations;
+    }
+    @Autowired(required = false)
+    public void setOrgMembers(OrganizationMemberRepository orgMembers) {
+        this.orgMembers = orgMembers;
+    }
+    @Autowired(required = false)
+    public void setAnalyticsEvents(AnalyticsEventRepository analyticsEvents) {
+        this.analyticsEvents = analyticsEvents;
+    }
+
+    /** Caller access to a business. rank mirrors OrganizationRole;
+     *  the business owner outranks every org role. */
+    record Access(BusinessPortfolio business, String role, int rank, boolean owner) {
+        boolean canEdit() { return owner || rank >= OrganizationRole.EDITOR.rank(); }
+        boolean canPublish() { return owner || rank >= OrganizationRole.ADMIN.rank(); }
+    }
 
     @Autowired(required = false)
     public void setEntitlements(EntitlementService entitlements) {
@@ -71,7 +97,45 @@ public class BusinessPortfolioService {
     // ---- owner CRUD ----
     @Transactional(readOnly = true)
     public Optional<BusinessDto> getOwn(UUID ownerId) {
-        return businesses.findByOwnerId(ownerId).map(this::toDto);
+        return businesses.findByOwnerId(ownerId)
+            .map(b -> toDto(b, new Access(b, "OWNER", 99, true)));
+    }
+
+    /** Own business plus businesses of organizations the caller belongs to. */
+    @Transactional(readOnly = true)
+    public List<BusinessSummaryDto> listAccessible(UUID actorId) {
+        Map<UUID, BusinessSummaryDto> out = new LinkedHashMap<>();
+        businesses.findByOwnerId(actorId).ifPresent(b -> out.put(b.getId(),
+            summary(b, new Access(b, "OWNER", 99, true))));
+        if (orgMembers != null) {
+            List<OrganizationMember> memberships =
+                orgMembers.findByUserIdOrderByCreatedAtAsc(actorId);
+            if (!memberships.isEmpty()) {
+                Map<UUID, OrganizationRole> roleByOrg = new HashMap<>();
+                memberships.forEach(m -> roleByOrg.put(m.getOrganizationId(), m.getRole()));
+                for (BusinessPortfolio b : businesses
+                        .findByOrganizationIdIn(roleByOrg.keySet())) {
+                    OrganizationRole role = roleByOrg.get(b.getOrganizationId());
+                    if (role != null && !out.containsKey(b.getId()))
+                        out.put(b.getId(), summary(b,
+                            new Access(b, role.name(), role.rank(), false)));
+                }
+            }
+        }
+        return List.copyOf(out.values());
+    }
+
+    @Transactional(readOnly = true)
+    public BusinessDto getAccessible(UUID actorId, UUID businessId) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.VIEWER.rank());
+        return toDto(a.business(), a);
+    }
+
+    private BusinessSummaryDto summary(BusinessPortfolio b, Access a) {
+        Organization org = orgOf(b);
+        return new BusinessSummaryDto(b.getId(), b.getSlug(), b.getName(),
+            b.getPublishedAt() != null, b.getOrganizationId(),
+            org == null ? null : org.getName(), a.role(), a.canEdit());
     }
 
     @Transactional
@@ -81,14 +145,63 @@ public class BusinessPortfolioService {
         BusinessPortfolio b = new BusinessPortfolio();
         b.setOwnerId(ownerId);
         apply(b, req, ownerId);
-        return toDto(businesses.save(b));
+        return toDto(businesses.save(b), new Access(b, "OWNER", 99, true));
     }
 
     @Transactional
     public BusinessDto update(UUID ownerId, BusinessRequest req) {
         BusinessPortfolio b = requireOwn(ownerId);
-        apply(b, req, ownerId);
-        return toDto(businesses.save(b));
+        apply(b, req, b.getOwnerId());
+        return toDto(businesses.save(b), new Access(b, "OWNER", 99, true));
+    }
+
+    /** Team edit: org EDITOR+ (or the owner). Slug changes need ADMIN+. */
+    @Transactional
+    public BusinessDto updateAccessible(UUID actorId, UUID businessId, BusinessRequest req) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.EDITOR.rank());
+        BusinessPortfolio b = a.business();
+        String newSlug = req == null ? null
+            : slugify(req.slug() != null && !req.slug().isBlank() ? req.slug()
+                : req.name() == null ? "" : req.name());
+        if (!a.canPublish() && newSlug != null && !newSlug.equals(b.getSlug()))
+            throw new BadRequestException(
+                "Only the business owner or an organization admin can change the public URL");
+        apply(b, req, b.getOwnerId());
+        return toDto(businesses.save(b), a);
+    }
+
+    /** Link to an organization. Caller must manage this business AND be
+     *  OWNER/ADMIN of the target org. One business per organization. */
+    @Transactional
+    public BusinessDto linkOrganization(UUID actorId, UUID businessId, UUID organizationId) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.ADMIN.rank());
+        if (organizationId == null)
+            throw new BadRequestException("organizationId is required");
+        if (organizations == null || orgMembers == null)
+            throw new BadRequestException("Organizations are unavailable");
+        Organization org = organizations.findById(organizationId)
+            .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+        OrganizationMember m = orgMembers
+            .findByOrganizationIdAndUserId(organizationId, actorId)
+            .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+        if (!m.getRole().atLeast(OrganizationRole.ADMIN))
+            throw new BadRequestException(
+                "Only an organization owner or admin can link a business to it");
+        businesses.findByOrganizationId(organizationId)
+            .filter(other -> !other.getId().equals(businessId))
+            .ifPresent(other -> { throw new BadRequestException(
+                "That organization already has a linked business"); });
+        BusinessPortfolio b = a.business();
+        b.setOrganizationId(org.getId());
+        return toDto(businesses.save(b), a);
+    }
+
+    @Transactional
+    public BusinessDto unlinkOrganization(UUID actorId, UUID businessId) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.ADMIN.rank());
+        BusinessPortfolio b = a.business();
+        b.setOrganizationId(null);
+        return toDto(businesses.save(b), a);
     }
 
     @Transactional
@@ -102,86 +215,171 @@ public class BusinessPortfolioService {
     @Transactional
     public BusinessDto publish(UUID ownerId) {
         BusinessPortfolio b = requireOwn(ownerId);
+        return publishBusiness(b, new Access(b, "OWNER", 99, true));
+    }
+
+    @Transactional
+    public BusinessDto publishAccessible(UUID actorId, UUID businessId) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.ADMIN.rank());
+        return publishBusiness(a.business(), a);
+    }
+
+    private BusinessDto publishBusiness(BusinessPortfolio b, Access a) {
         try { b.setPublishedSnapshot(mapper.writeValueAsString(snapshotNode(b))); }
         catch (Exception e) { throw new BadRequestException("Could not publish. Try again."); }
         b.setPublishedAt(Instant.now());
-        return toDto(businesses.save(b));
+        return toDto(businesses.save(b), a);
     }
 
     @Transactional
     public BusinessDto unpublish(UUID ownerId) {
         BusinessPortfolio b = requireOwn(ownerId);
         b.setPublishedSnapshot(null); b.setPublishedAt(null);
-        return toDto(businesses.save(b));
+        return toDto(businesses.save(b), new Access(b, "OWNER", 99, true));
     }
 
-    // child CRUD (generic helpers keep owner isolation in one place)
+    @Transactional
+    public BusinessDto unpublishAccessible(UUID actorId, UUID businessId) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.ADMIN.rank());
+        BusinessPortfolio b = a.business();
+        b.setPublishedSnapshot(null); b.setPublishedAt(null);
+        return toDto(businesses.save(b), a);
+    }
+
+    // Child CRUD. Owner shortcuts and team (EDITOR+) variants share
+    // business-scoped cores; children are always looked up inside the
+    // resolved business, so a foreign child id is a plain 404.
     @Transactional public ServiceItem addService(UUID o, ServiceRequest r) {
-        BusinessPortfolio b = requireOwn(o); BusinessServiceItem e = new BusinessServiceItem();
-        e.setBusinessId(b.getId()); e.setOwnerId(o);
+        return addServiceTo(requireOwn(o), r); }
+    @Transactional public ServiceItem addService(UUID actor, UUID businessId, ServiceRequest r) {
+        return addServiceTo(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), r); }
+    private ServiceItem addServiceTo(BusinessPortfolio b, ServiceRequest r) {
+        BusinessServiceItem e = new BusinessServiceItem();
+        e.setBusinessId(b.getId()); e.setOwnerId(b.getOwnerId());
         e.setSortOrder(services.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).size());
         applyService(e, r); return toService(services.save(e)); }
     @Transactional public ServiceItem updateService(UUID o, UUID id, ServiceRequest r) {
-        BusinessServiceItem e = services.findByIdAndOwnerId(id, o)
+        return updateServiceIn(requireOwn(o), id, r); }
+    @Transactional public ServiceItem updateService(UUID actor, UUID businessId, UUID id, ServiceRequest r) {
+        return updateServiceIn(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), id, r); }
+    private ServiceItem updateServiceIn(BusinessPortfolio b, UUID id, ServiceRequest r) {
+        BusinessServiceItem e = services.findByIdAndBusinessId(id, b.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Service not found"));
         applyService(e, r); return toService(services.save(e)); }
-    @Transactional public void deleteService(UUID o, UUID id) {
-        services.delete(services.findByIdAndOwnerId(id, o)
+    @Transactional public void deleteService(UUID o, UUID id) { deleteServiceIn(requireOwn(o), id); }
+    @Transactional public void deleteService(UUID actor, UUID businessId, UUID id) {
+        deleteServiceIn(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), id); }
+    private void deleteServiceIn(BusinessPortfolio b, UUID id) {
+        services.delete(services.findByIdAndBusinessId(id, b.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Service not found"))); }
 
     @Transactional public Product addProduct(UUID o, ProductRequest r) {
-        BusinessPortfolio b = requireOwn(o);
+        return addProductTo(requireOwn(o), r); }
+    @Transactional public Product addProduct(UUID actor, UUID businessId, ProductRequest r) {
+        return addProductTo(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), r); }
+    private Product addProductTo(BusinessPortfolio b, ProductRequest r) {
         int existing = products.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).size();
+        // Cap follows the business owner's plan, not the editor's.
         int limit = entitlements == null
                 ? EntitlementService.FREE_BUSINESS_PRODUCT_LIMIT
-                : entitlements.businessProductLimit(o);
+                : entitlements.businessProductLimit(b.getOwnerId());
         if (existing >= limit)
             throw new PlanLimitException("BUSINESS_PRODUCT_LIMIT_REACHED",
                 "You have reached your product limit (" + limit
                 + "). Upgrade to Premium for up to "
                 + EntitlementService.PREMIUM_BUSINESS_PRODUCT_LIMIT + " products.");
         BusinessProduct e = new BusinessProduct();
-        e.setBusinessId(b.getId()); e.setOwnerId(o);
+        e.setBusinessId(b.getId()); e.setOwnerId(b.getOwnerId());
         e.setSortOrder(existing);
         applyProduct(e, r); return toProduct(products.save(e)); }
     @Transactional public Product updateProduct(UUID o, UUID id, ProductRequest r) {
-        BusinessProduct e = products.findByIdAndOwnerId(id, o)
+        return updateProductIn(requireOwn(o), id, r); }
+    @Transactional public Product updateProduct(UUID actor, UUID businessId, UUID id, ProductRequest r) {
+        return updateProductIn(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), id, r); }
+    private Product updateProductIn(BusinessPortfolio b, UUID id, ProductRequest r) {
+        BusinessProduct e = products.findByIdAndBusinessId(id, b.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
         applyProduct(e, r); return toProduct(products.save(e)); }
-    @Transactional public void deleteProduct(UUID o, UUID id) {
-        products.delete(products.findByIdAndOwnerId(id, o)
+    @Transactional public void deleteProduct(UUID o, UUID id) { deleteProductIn(requireOwn(o), id); }
+    @Transactional public void deleteProduct(UUID actor, UUID businessId, UUID id) {
+        deleteProductIn(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), id); }
+    private void deleteProductIn(BusinessPortfolio b, UUID id) {
+        products.delete(products.findByIdAndBusinessId(id, b.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Product not found"))); }
 
     @Transactional public GalleryItem addGallery(UUID o, GalleryRequest r) {
-        BusinessPortfolio b = requireOwn(o); BusinessGalleryItem e = new BusinessGalleryItem();
-        e.setBusinessId(b.getId()); e.setOwnerId(o);
+        return addGalleryTo(requireOwn(o), r); }
+    @Transactional public GalleryItem addGallery(UUID actor, UUID businessId, GalleryRequest r) {
+        return addGalleryTo(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), r); }
+    private GalleryItem addGalleryTo(BusinessPortfolio b, GalleryRequest r) {
+        BusinessGalleryItem e = new BusinessGalleryItem();
+        e.setBusinessId(b.getId()); e.setOwnerId(b.getOwnerId());
         e.setSortOrder(gallery.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).size());
         applyGallery(e, r); return toGallery(gallery.save(e)); }
     @Transactional public GalleryItem updateGallery(UUID o, UUID id, GalleryRequest r) {
-        BusinessGalleryItem e = gallery.findByIdAndOwnerId(id, o)
+        return updateGalleryIn(requireOwn(o), id, r); }
+    @Transactional public GalleryItem updateGallery(UUID actor, UUID businessId, UUID id, GalleryRequest r) {
+        return updateGalleryIn(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), id, r); }
+    private GalleryItem updateGalleryIn(BusinessPortfolio b, UUID id, GalleryRequest r) {
+        BusinessGalleryItem e = gallery.findByIdAndBusinessId(id, b.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Gallery item not found"));
         applyGallery(e, r); return toGallery(gallery.save(e)); }
-    @Transactional public void deleteGallery(UUID o, UUID id) {
-        gallery.delete(gallery.findByIdAndOwnerId(id, o)
+    @Transactional public void deleteGallery(UUID o, UUID id) { deleteGalleryIn(requireOwn(o), id); }
+    @Transactional public void deleteGallery(UUID actor, UUID businessId, UUID id) {
+        deleteGalleryIn(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), id); }
+    private void deleteGalleryIn(BusinessPortfolio b, UUID id) {
+        gallery.delete(gallery.findByIdAndBusinessId(id, b.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Gallery item not found"))); }
 
     @Transactional public Testimonial addTestimonial(UUID o, TestimonialRequest r) {
-        BusinessPortfolio b = requireOwn(o); BusinessTestimonial e = new BusinessTestimonial();
-        e.setBusinessId(b.getId()); e.setOwnerId(o);
+        return addTestimonialTo(requireOwn(o), r); }
+    @Transactional public Testimonial addTestimonial(UUID actor, UUID businessId, TestimonialRequest r) {
+        return addTestimonialTo(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), r); }
+    private Testimonial addTestimonialTo(BusinessPortfolio b, TestimonialRequest r) {
+        BusinessTestimonial e = new BusinessTestimonial();
+        e.setBusinessId(b.getId()); e.setOwnerId(b.getOwnerId());
         e.setSortOrder(testimonials.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).size());
         applyTestimonial(e, r); return toTestimonial(testimonials.save(e)); }
     @Transactional public Testimonial updateTestimonial(UUID o, UUID id, TestimonialRequest r) {
-        BusinessTestimonial e = testimonials.findByIdAndOwnerId(id, o)
+        return updateTestimonialIn(requireOwn(o), id, r); }
+    @Transactional public Testimonial updateTestimonial(UUID actor, UUID businessId, UUID id, TestimonialRequest r) {
+        return updateTestimonialIn(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), id, r); }
+    private Testimonial updateTestimonialIn(BusinessPortfolio b, UUID id, TestimonialRequest r) {
+        BusinessTestimonial e = testimonials.findByIdAndBusinessId(id, b.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Testimonial not found"));
         applyTestimonial(e, r); return toTestimonial(testimonials.save(e)); }
-    @Transactional public void deleteTestimonial(UUID o, UUID id) {
-        testimonials.delete(testimonials.findByIdAndOwnerId(id, o)
+    @Transactional public void deleteTestimonial(UUID o, UUID id) { deleteTestimonialIn(requireOwn(o), id); }
+    @Transactional public void deleteTestimonial(UUID actor, UUID businessId, UUID id) {
+        deleteTestimonialIn(requireAccess(actor, businessId,
+            OrganizationRole.EDITOR.rank()).business(), id); }
+    private void deleteTestimonialIn(BusinessPortfolio b, UUID id) {
+        testimonials.delete(testimonials.findByIdAndBusinessId(id, b.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Testimonial not found"))); }
 
     /** Reorder one child collection by id list; foreign ids are ignored (404-safe). */
     @Transactional
     public void reorder(UUID ownerId, String kind, List<UUID> ids) {
-        BusinessPortfolio b = requireOwn(ownerId);
+        reorderIn(requireOwn(ownerId), kind, ids);
+    }
+
+    @Transactional
+    public void reorder(UUID actorId, UUID businessId, String kind, List<UUID> ids) {
+        reorderIn(requireAccess(actorId, businessId,
+            OrganizationRole.EDITOR.rank()).business(), kind, ids);
+    }
+
+    private void reorderIn(BusinessPortfolio b, String kind, List<UUID> ids) {
         if (ids == null) return;
         switch (kind) {
             case "services" -> reorderList(services.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()), ids,
@@ -237,6 +435,7 @@ public class BusinessPortfolioService {
         rateLimiter.checkAndIncrement(clientIp, "b:" + b.getSlug());
         ContactInquiry inq = new ContactInquiry();
         inq.setOwnerId(b.getOwnerId());
+        inq.setBusinessId(b.getId());
         inq.setSource("BUSINESS");
         inq.setName(v.normalizedName()); inq.setEmail(v.normalizedEmail());
         inq.setSubject(v.sanitizedSubject()); inq.setMessage(v.originalMessage());
@@ -247,6 +446,132 @@ public class BusinessPortfolioService {
             "New business enquiry", "From " + saved.getName() + " via /b/" + b.getSlug(),
             "INFO", "HIGH", "CONTACT", "/dashboard/inbox");
         return new EnquiryResponse(saved.getId(), saved.getStatus().name(), saved.getCreatedAt());
+    }
+
+    // ---- Phase 10 enquiry pipeline + analytics ----
+
+    private static final Set<String> PIPELINE_STATUSES =
+        Set.of("NEW", "CONTACTED", "CLOSED", "REJECTED");
+
+    /** Enquiries contain sender PII: business owner or org EDITOR+ only. */
+    @Transactional(readOnly = true)
+    public List<BusinessEnquiryDto> listEnquiries(UUID actorId, UUID businessId,
+                                                  String status) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.EDITOR.rank());
+        String wanted = status == null || status.isBlank() ? null
+            : status.trim().toUpperCase(Locale.ROOT);
+        if (wanted != null && !PIPELINE_STATUSES.contains(wanted)
+                && Arrays.stream(InquiryStatus.values())
+                    .noneMatch(v -> v.name().equals(wanted)))
+            throw new BadRequestException("Unknown enquiry status: " + status);
+        return businessEnquiries(a.business()).stream()
+            .filter(c -> wanted == null || c.getStatus().name().equals(wanted))
+            .map(this::toEnquiry).toList();
+    }
+
+    @Transactional
+    public BusinessEnquiryDto updateEnquiryStatus(UUID actorId, UUID businessId,
+                                                  UUID enquiryId,
+                                                  EnquiryStatusRequest req) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.EDITOR.rank());
+        String wanted = req == null || req.status() == null ? ""
+            : req.status().trim().toUpperCase(Locale.ROOT);
+        if (!PIPELINE_STATUSES.contains(wanted))
+            throw new BadRequestException(
+                "Status must be one of NEW, CONTACTED, CLOSED, REJECTED");
+        ContactInquiry c = inquiries.findByIdAndDeletedAtIsNull(enquiryId)
+            .filter(x -> belongsToBusiness(x, a.business()))
+            .orElseThrow(() -> new ResourceNotFoundException("Enquiry not found"));
+        c.setStatus(InquiryStatus.valueOf(wanted));
+        if (c.getBusinessId() == null) c.setBusinessId(a.business().getId());
+        if (req.notes() != null)
+            c.setNotes(req.notes().isBlank() ? null : req.notes().trim());
+        return toEnquiry(inquiries.save(c));
+    }
+
+    private boolean belongsToBusiness(ContactInquiry c, BusinessPortfolio b) {
+        return "BUSINESS".equals(c.getSource())
+            && (b.getId().equals(c.getBusinessId())
+                || (c.getBusinessId() == null && b.getOwnerId().equals(c.getOwnerId())));
+    }
+
+    private List<ContactInquiry> businessEnquiries(BusinessPortfolio b) {
+        return inquiries.findBusinessEnquiries(b.getId(), b.getOwnerId());
+    }
+
+    private BusinessEnquiryDto toEnquiry(ContactInquiry c) {
+        return new BusinessEnquiryDto(c.getId(), c.getName(), c.getEmail(),
+            c.getSubject(), c.getMessage(), c.getStatus().name(), c.getNotes(),
+            c.getCreatedAt(), c.getUpdatedAt());
+    }
+
+    /** Aggregate only (no PII): any org member may view. Views are real
+     *  Phase 5 beacon rows for /b/{slug}; enquiries are real pipeline rows. */
+    @Transactional(readOnly = true)
+    public BusinessAnalyticsDto analytics(UUID actorId, UUID businessId, int days) {
+        Access a = requireAccess(actorId, businessId, OrganizationRole.VIEWER.rank());
+        BusinessPortfolio b = a.business();
+        int window = Math.max(1, Math.min(365, days));
+        Instant since = Instant.now().minus(java.time.Duration.ofDays(window));
+        List<AnalyticsEvent> views = analyticsEvents == null ? List.of()
+            : analyticsEvents
+                .findByPageSlugAndEventTypeAndCreatedAtGreaterThanEqualOrderByCreatedAtAsc(
+                    "/b/" + b.getSlug(), "PAGE_VIEW", since);
+        Map<String, Long> byDay = new LinkedHashMap<>();
+        java.time.LocalDate first = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+            .minusDays(window - 1L);
+        for (int i = 0; i < window; i++) byDay.put(first.plusDays(i).toString(), 0L);
+        Map<String, Long> referrers = new HashMap<>();
+        for (AnalyticsEvent e : views) {
+            String day = java.time.LocalDate.ofInstant(e.getCreatedAt(),
+                java.time.ZoneOffset.UTC).toString();
+            byDay.computeIfPresent(day, (k, v) -> v + 1);
+            if (e.getReferrer() != null && !e.getReferrer().isBlank())
+                referrers.merge(e.getReferrer(), 1L, Long::sum);
+        }
+        List<ContactInquiry> enquiries = businessEnquiries(b).stream()
+            .filter(c -> !c.getCreatedAt().isBefore(since)).toList();
+        Map<String, Long> byStatus = new LinkedHashMap<>();
+        for (String st : List.of("NEW", "CONTACTED", "CLOSED", "REJECTED"))
+            byStatus.put(st, 0L);
+        enquiries.forEach(c -> byStatus.merge(c.getStatus().name(), 1L, Long::sum));
+        long totalViews = views.size();
+        return new BusinessAnalyticsDto(window, totalViews,
+            byDay.entrySet().stream()
+                .map(e -> new DayViews(e.getKey(), e.getValue())).toList(),
+            referrers.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .limit(5).map(e -> new ReferrerViews(e.getKey(), e.getValue())).toList(),
+            enquiries.size(), byStatus,
+            totalViews == 0 ? null : (double) enquiries.size() / totalViews,
+            services.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).size(),
+            products.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).size(),
+            b.getPublishedAt() != null);
+    }
+
+    /**
+     * Tenant isolation: unknown business, unlinked business, non-member,
+     * and insufficient role are all the same 404 — nothing leaks.
+     */
+    Access requireAccess(UUID actorId, UUID businessId, int minRank) {
+        BusinessPortfolio b = businessId == null ? null
+            : businesses.findById(businessId).orElse(null);
+        if (b == null) throw new ResourceNotFoundException("Business not found");
+        if (b.getOwnerId().equals(actorId))
+            return new Access(b, "OWNER", 99, true);
+        if (b.getOrganizationId() == null || orgMembers == null)
+            throw new ResourceNotFoundException("Business not found");
+        OrganizationMember m = orgMembers
+            .findByOrganizationIdAndUserId(b.getOrganizationId(), actorId)
+            .orElseThrow(() -> new ResourceNotFoundException("Business not found"));
+        if (m.getRole().rank() < minRank)
+            throw new ResourceNotFoundException("Business not found");
+        return new Access(b, m.getRole().name(), m.getRole().rank(), false);
+    }
+
+    private Organization orgOf(BusinessPortfolio b) {
+        if (b.getOrganizationId() == null || organizations == null) return null;
+        return organizations.findById(b.getOrganizationId()).orElse(null);
     }
 
     // ---- helpers ----
@@ -342,6 +667,10 @@ public class BusinessPortfolioService {
         return new Testimonial(e.getId(), e.getAuthor(), e.getRole(), e.getQuote(), e.getRating(), e.getSortOrder()); }
 
     private BusinessDto toDto(BusinessPortfolio b) {
+        return toDto(b, new Access(b, "OWNER", 99, true));
+    }
+    private BusinessDto toDto(BusinessPortfolio b, Access a) {
+        Organization org = orgOf(b);
         return new BusinessDto(b.getId(), b.getSlug(), b.getName(), b.getTagline(), b.getAbout(),
             b.getEmail(), b.getPhone(), b.getWhatsapp(), b.getAddress(), b.getMapEmbedUrl(),
             readJson(b.getHoursJson()), readSections(b.getSectionsJson()),
@@ -349,7 +678,9 @@ public class BusinessPortfolioService {
             services.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).stream().map(this::toService).toList(),
             products.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).stream().map(this::toProduct).toList(),
             gallery.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).stream().map(this::toGallery).toList(),
-            testimonials.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).stream().map(this::toTestimonial).toList());
+            testimonials.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).stream().map(this::toTestimonial).toList(),
+            b.getOrganizationId(), org == null ? null : org.getName(),
+            org == null ? null : org.getSlug(), a.role(), a.canEdit(), a.canPublish());
     }
     private ObjectNode snapshotNode(BusinessPortfolio b) {
         BusinessDto d = toDto(b);
@@ -364,6 +695,11 @@ public class BusinessPortfolioService {
         n.set("products", mapper.valueToTree(d.products()));
         n.set("gallery", mapper.valueToTree(d.gallery()));
         n.set("testimonials", mapper.valueToTree(d.testimonials()));
+        Organization org = orgOf(b);
+        if (org != null && org.getVisibility() == OrganizationVisibility.PUBLIC) {
+            ObjectNode o = n.putObject("organization");
+            o.put("name", org.getName()); o.put("slug", org.getSlug());
+        }
         n.put("publishedAt", Instant.now().toString());
         return n;
     }
