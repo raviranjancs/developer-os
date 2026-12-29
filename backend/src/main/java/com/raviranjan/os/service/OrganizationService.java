@@ -10,6 +10,7 @@ import com.raviranjan.os.domain.enums.OrganizationEnums.OrganizationVisibility;
 import com.raviranjan.os.dto.organization.OrganizationDtos.*;
 import com.raviranjan.os.exception.BadRequestException;
 import com.raviranjan.os.exception.OrganizationException;
+import com.raviranjan.os.exception.PlanLimitException;
 import com.raviranjan.os.exception.ResourceNotFoundException;
 import com.raviranjan.os.repository.OrganizationInviteRepository;
 import com.raviranjan.os.repository.OrganizationMemberRepository;
@@ -83,7 +84,31 @@ public class OrganizationService {
     private final UserRepository users;
     /** Phase 13 notifications; null in unit tests using the legacy constructor. */
     private final OwnerNotificationService notifications;
+    /** Phase E member cap by owner plan; null in legacy tests = free. */
+    private EntitlementService entitlements;
     private final SecureRandom random = new SecureRandom();
+
+    @Autowired(required = false)
+    public void setEntitlements(EntitlementService entitlements) {
+        this.entitlements = entitlements;
+    }
+
+    private int memberLimit(Organization org) {
+        return entitlements == null
+                ? EntitlementService.FREE_ORG_MEMBER_LIMIT
+                : entitlements.orgMemberLimit(org.getCreatedById());
+    }
+
+    /** Actual members only: pending invites may exceed the cap, but
+     *  accepting past it is blocked, so membership never exceeds it. */
+    private void requireMemberCapacity(Organization org) {
+        int limit = memberLimit(org);
+        if (members.countByOrganizationId(org.getId()) >= limit)
+            throw new PlanLimitException("ORG_MEMBER_LIMIT_REACHED",
+                "This organization has reached its member limit (" + limit
+                + "). The owner can upgrade to Premium for up to "
+                + EntitlementService.PREMIUM_ORG_MEMBER_LIMIT + " members.");
+    }
 
     @Autowired
     public OrganizationService(OrganizationRepository organizations,
@@ -336,6 +361,7 @@ public class OrganizationService {
             throw OrganizationException.conflict("ORG_INVITE_ALREADY_PENDING",
                     "That user already has a pending invite to this organization");
         }
+        requireMemberCapacity(requireOrg(orgId));
         byte[] raw = new byte[32];
         random.nextBytes(raw);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
@@ -439,6 +465,8 @@ public class OrganizationService {
                     "This invite is no longer pending");
         }
         Organization org = requireOrg(invite.getOrganizationId());
+        if (members.findByOrganizationIdAndUserId(org.getId(), callerId).isEmpty())
+            requireMemberCapacity(org);
         OrganizationMember membership = members
                 .findByOrganizationIdAndUserId(org.getId(), callerId)
                 .orElseGet(() -> {

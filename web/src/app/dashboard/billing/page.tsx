@@ -67,13 +67,19 @@ function loadRazorpayScript(): Promise<boolean> {
 const FREE_FEATURES = [
   "Full portfolio admin panel (clone)",
   "Public page at /u/username",
+  "Text posts — always free, unlimited",
+  "1 portfolio · AI 100/month",
+  "Organization up to 5 members · 10 business products",
   "Notifications, contact inbox, analytics",
   "Ask AI agent on your public page",
+  "Image upload — Coming soon",
 ];
 
 const PREMIUM_FEATURES = [
   "Everything in Free",
-  "Higher AI generation limits (1,000/month vs 100)",
+  "GIF posts",
+  "5 portfolios · AI 1,000/month",
+  "Organization up to 50 members · 100 business products",
   "Growth, Customers and Tasks modules — Coming soon",
   `Support ${brand.name} development`,
 ];

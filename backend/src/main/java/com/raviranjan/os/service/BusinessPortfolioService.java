@@ -9,6 +9,7 @@ import com.raviranjan.os.domain.enums.InquiryStatus;
 import com.raviranjan.os.dto.business.BusinessDtos.*;
 import com.raviranjan.os.dto.crm.ContactInquiryRequest;
 import com.raviranjan.os.exception.BadRequestException;
+import com.raviranjan.os.exception.PlanLimitException;
 import com.raviranjan.os.exception.ResourceNotFoundException;
 import com.raviranjan.os.repository.*;
 import com.raviranjan.os.service.OwnerNotificationService;
@@ -46,6 +47,13 @@ public class BusinessPortfolioService {
     private final ContactValidator validator;
     private final PublicContactRateLimiter rateLimiter;
     private final OwnerNotificationService notifications;
+    /** Phase E product cap by owner plan; null in legacy tests = free. */
+    private EntitlementService entitlements;
+
+    @Autowired(required = false)
+    public void setEntitlements(EntitlementService entitlements) {
+        this.entitlements = entitlements;
+    }
 
     @Autowired
     public BusinessPortfolioService(BusinessPortfolioRepository businesses,
@@ -122,9 +130,19 @@ public class BusinessPortfolioService {
             .orElseThrow(() -> new ResourceNotFoundException("Service not found"))); }
 
     @Transactional public Product addProduct(UUID o, ProductRequest r) {
-        BusinessPortfolio b = requireOwn(o); BusinessProduct e = new BusinessProduct();
+        BusinessPortfolio b = requireOwn(o);
+        int existing = products.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).size();
+        int limit = entitlements == null
+                ? EntitlementService.FREE_BUSINESS_PRODUCT_LIMIT
+                : entitlements.businessProductLimit(o);
+        if (existing >= limit)
+            throw new PlanLimitException("BUSINESS_PRODUCT_LIMIT_REACHED",
+                "You have reached your product limit (" + limit
+                + "). Upgrade to Premium for up to "
+                + EntitlementService.PREMIUM_BUSINESS_PRODUCT_LIMIT + " products.");
+        BusinessProduct e = new BusinessProduct();
         e.setBusinessId(b.getId()); e.setOwnerId(o);
-        e.setSortOrder(products.findByBusinessIdOrderBySortOrderAscCreatedAtAsc(b.getId()).size());
+        e.setSortOrder(existing);
         applyProduct(e, r); return toProduct(products.save(e)); }
     @Transactional public Product updateProduct(UUID o, UUID id, ProductRequest r) {
         BusinessProduct e = products.findByIdAndOwnerId(id, o)

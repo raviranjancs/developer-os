@@ -7,7 +7,8 @@ import java.util.List;
 public final class EntitlementDtos {
     private EntitlementDtos() {}
 
-    public record LimitsDto(int portfolios, long aiDaily, long aiMonthly) {}
+    public record LimitsDto(int portfolios, long aiDaily, long aiMonthly,
+                            int orgMembers, int businessProducts) {}
 
     public record UsageDto(long portfolios, long portfoliosRemaining) {}
 
