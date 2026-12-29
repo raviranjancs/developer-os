@@ -1840,3 +1840,82 @@ export function sendAnalyticsBeacon(payload: AnalyticsBeaconPayload): void {
     /* analytics is best-effort only */
   }
 }
+
+/* ------------------------------------------ VEYRA Phase 8: LaTeX editor */
+
+/**
+ * Owner-scoped LaTeX documents (account-level, NOT per-portfolio
+ * content — `latex-documents` is excluded from the X-Portfolio-Id
+ * header in active-portfolio.ts). Design/security contract:
+ * docs/VEYRA_LATEX.md.
+ *
+ * Compile is honest about availability: until the isolated compile
+ * service is configured on the backend (LATEX_COMPILE_URL), compile
+ * answers `configured: false` and the UI shows Coming Soon — it never
+ * fabricates a PDF.
+ */
+export interface LatexDocument {
+  id: number | string;
+  title: string;
+  /** Template id the document was created from; null = blank document. */
+  template?: string | null;
+  content: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface LatexTemplate {
+  id: string;
+  name: string;
+  description?: string | null;
+  content: string;
+}
+
+/** Create/update payload. PUT is a full replacement (collectionApi pattern). */
+export interface LatexDocumentInput {
+  title: string;
+  template?: string | null;
+  content: string;
+}
+
+export interface LatexCompileResult {
+  /** e.g. SUCCESS | FAILED | NOT_CONFIGURED (free-form, server-decided). */
+  status: string;
+  /** False until LATEX_COMPILE_URL points at the isolated compile service. */
+  configured: boolean;
+  message?: string | null;
+  /** Base64 PDF bytes; null/absent when compilation did not produce one. */
+  pdfBase64?: string | null;
+  /** Compiler log (truncated server-side); shown verbatim in the log panel. */
+  log?: string | null;
+}
+
+export const latexApi = {
+  list: () => apiFetch<LatexDocument[]>("/api/v1/me/latex-documents"),
+  get: (id: number | string) =>
+    apiFetch<LatexDocument>(`/api/v1/me/latex-documents/${encodeURIComponent(String(id))}`),
+  create: (body: LatexDocumentInput) =>
+    apiFetch<LatexDocument>("/api/v1/me/latex-documents", json("POST", body)),
+  update: (id: number | string, body: LatexDocumentInput) =>
+    apiFetch<LatexDocument>(
+      `/api/v1/me/latex-documents/${encodeURIComponent(String(id))}`,
+      json("PUT", body),
+    ),
+  remove: (id: number | string) =>
+    apiFetch<unknown>(
+      `/api/v1/me/latex-documents/${encodeURIComponent(String(id))}`,
+      json("DELETE"),
+    ),
+  templates: () => apiFetch<LatexTemplate[]>("/api/v1/me/latex-documents/templates"),
+  /**
+   * Compile the SAVED document server-side (the editor autosaves /
+   * flushes first, so what compiles is what is on screen). Answers
+   * 200 with `configured: false` while the compile service is not
+   * configured — that is Coming Soon, not an error.
+   */
+  compile: (id: number | string) =>
+    apiFetch<LatexCompileResult>(
+      `/api/v1/me/latex-documents/${encodeURIComponent(String(id))}/compile`,
+      json("POST"),
+    ),
+};

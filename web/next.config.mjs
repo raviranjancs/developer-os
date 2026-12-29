@@ -39,11 +39,12 @@ function contentSecurityPolicy(frameAncestors) {
     "font-src 'self' data:",
     `connect-src 'self' ${apiOrigin()}${isDev ? " ws: wss:" : ""}`,
     "object-src 'none'",
-    // Only same-origin (Live Preview) and Google Maps embeds may be
-    // iframed; matches safeMapEmbedUrl in src/lib/safe-url.ts. Without
+    // Only same-origin (Live Preview), Google Maps embeds, and blob:
+    // URLs created by this origin (LaTeX PDF preview) may be iframed;
+    // matches safeMapEmbedUrl in src/lib/safe-url.ts. Without
     // frame-src this fell back to default-src 'self' and the business
     // map embed was silently blocked.
-    "frame-src 'self' https://www.google.com https://maps.google.com",
+    "frame-src 'self' blob: https://www.google.com https://maps.google.com",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "base-uri 'self'",

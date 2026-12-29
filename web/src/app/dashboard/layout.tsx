@@ -17,7 +17,7 @@ import {
   Building2, ChevronLeft, ChevronRight, CircleUserRound, Code, Compass,
   Crown, Eye, FileCode2, FileText, FlaskConical, FolderKanban, GitFork, Layers,
   Github, Globe, GraduationCap, Inbox, LayoutDashboard, LayoutTemplate,
-  LogOut, Menu, Network, PenTool, Plus, ScrollText, Search, Settings,
+  LogOut, Menu, Network, PenTool, Plus, ScrollText, Search, Settings, Sigma,
   ShieldCheck, Trophy, User, Users, X, type LucideIcon,
 } from "lucide-react";
 import { brand } from "@/lib/brand";
@@ -68,6 +68,7 @@ function navGroups(username: string): NavGroup[] {
       { href: "/dashboard/showcase#project-editor", label: "Project Editor", icon: FileCode2 },
       { href: "/dashboard/resume", label: "Resume Studio", icon: FileText },
       { href: "/dashboard/writing", label: "Writing Studio", icon: PenTool },
+      { href: "/dashboard/latex", label: "LaTeX Editor", icon: Sigma },
       soon("Media Studio", LayoutTemplate),
     ]},
     { label: "Developer", items: [
@@ -254,6 +255,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     { href: "/social/create", label: "New post" },
     { href: "/dashboard/showcase#projects", label: "New project" },
     { href: "/dashboard/writing", label: "New article" },
+    { href: "/dashboard/latex", label: "New LaTeX document" },
     { href: "/dashboard/organizations", label: "New organization" },
     { href: "/dashboard/business", label: "Business portfolio" },
   ];
