@@ -1919,3 +1919,23 @@ export const latexApi = {
       json("POST"),
     ),
 };
+
+/* --------------------------------------- Phase 9A: code snippets */
+export interface CodeSnippet {
+  id: number | string; title: string; language: string;
+  description?: string | null; code: string;
+  visibility: "PUBLIC" | "PRIVATE" | string; shareSlug: string;
+  tags?: string[] | null; createdAt?: string | null; updatedAt?: string | null;
+}
+export interface CodeSnippetInput {
+  title: string; language: string; description?: string | null;
+  code: string; visibility: "PUBLIC" | "PRIVATE"; tags?: string[];
+}
+export const snippetsApi = {
+  list: () => apiFetch<CodeSnippet[]>("/api/v1/me/snippets"),
+  create: (body: CodeSnippetInput) => apiFetch<CodeSnippet>("/api/v1/me/snippets", json("POST", body)),
+  update: (id: number | string, body: CodeSnippetInput) =>
+    apiFetch<CodeSnippet>(`/api/v1/me/snippets/${encodeURIComponent(String(id))}`, json("PUT", body)),
+  remove: (id: number | string) =>
+    apiFetch<unknown>(`/api/v1/me/snippets/${encodeURIComponent(String(id))}`, json("DELETE")),
+};

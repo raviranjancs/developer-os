@@ -73,6 +73,7 @@ function navGroups(username: string): NavGroup[] {
     ]},
     { label: "Developer", items: [
       { href: "/dashboard/integrations", label: "GitHub Studio", icon: Github },
+      { href: "/dashboard/snippets", label: "Code Snippets", icon: Code },
       { href: "/dashboard/activity", label: "Activity Stream", icon: Activity },
       { href: "/dashboard/dsa", label: "DSA Notes", icon: Binary },
       { href: "/dashboard/lab", label: "Technical Lab", icon: FlaskConical },
@@ -256,6 +257,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     { href: "/dashboard/showcase#projects", label: "New project" },
     { href: "/dashboard/writing", label: "New article" },
     { href: "/dashboard/latex", label: "New LaTeX document" },
+    { href: "/dashboard/snippets", label: "New code snippet" },
     { href: "/dashboard/organizations", label: "New organization" },
     { href: "/dashboard/business", label: "Business portfolio" },
   ];

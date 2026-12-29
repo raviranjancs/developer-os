@@ -5,7 +5,7 @@ import { LabPanel } from "@/components/module-panels";
 export default function Page() {
   return (
     <div className="space-y-8">
-      <PageHeading eyebrow="Admin Panel" title="Engineering Lab" description="Experimental builds & prototypes for your public page." />
+      <PageHeading eyebrow="Developer" title="Technical Lab" description="Experiments and prototypes: objective, progress, results and lessons — published experiments appear on your public page." />
       <LabPanel />
     </div>
   );
