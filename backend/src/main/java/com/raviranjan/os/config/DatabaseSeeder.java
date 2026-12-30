@@ -40,6 +40,25 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseSeeder.class);
 
+    /**
+     * Analytics beacon privacy fix (V34): V1 created
+     * {@code analytics_events.ip_hash} NOT NULL and V24 was supposed to
+     * drop that, but Flyway is disabled and the manual migration never
+     * ran live, while the Phase 5 beacon (and legacy /api/analytics/track)
+     * deliberately insert {@code ip_hash = NULL} — no IP, not even hashed.
+     * ddl-auto=update never relaxes an existing column's nullability, so
+     * every beacon insert failed live. These idempotent statements are
+     * run at startup (see ensureSchemaColumnsAligned) so the fix applies
+     * on deploy without a manual migration. Exposed as constants so the
+     * regression test executes the exact production SQL.
+     */
+    static final String ANALYTICS_IP_HASH_ADD_COLUMN =
+            "ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS ip_hash VARCHAR(64)";
+    static final String ANALYTICS_IP_HASH_DROP_NOT_NULL =
+            "ALTER TABLE analytics_events ALTER COLUMN ip_hash DROP NOT NULL";
+    static final String ANALYTICS_OWNER_ID_ADD_COLUMN =
+            "ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS owner_id UUID";
+
     private final RoleRepository roleRepository;
     private final AdminUserRepository adminUserRepository;
     private final PasswordEncoder passwordEncoder;
@@ -254,7 +273,14 @@ public class DatabaseSeeder implements CommandLineRunner {
             "ALTER TABLE portfolios ADD COLUMN IF NOT EXISTS status_before_lock VARCHAR(20)",
             "ALTER TABLE notifications ADD COLUMN IF NOT EXISTS actor_id UUID",
             "ALTER TABLE business_portfolios ADD COLUMN IF NOT EXISTS organization_id UUID",
-            "ALTER TABLE contact_inquiries ADD COLUMN IF NOT EXISTS business_id UUID"
+            "ALTER TABLE contact_inquiries ADD COLUMN IF NOT EXISTS business_id UUID",
+            // V34 analytics beacon: ip_hash must accept NULL (beacon
+            // stores no IP, not even hashed). V1 made it NOT NULL,
+            // V24's DROP NOT NULL never ran live (Flyway disabled),
+            // and ddl-auto never relaxes existing nullability.
+            ANALYTICS_IP_HASH_ADD_COLUMN,
+            ANALYTICS_IP_HASH_DROP_NOT_NULL,
+            ANALYTICS_OWNER_ID_ADD_COLUMN
         };
         for (String sql : sqlStatements) {
             try {
