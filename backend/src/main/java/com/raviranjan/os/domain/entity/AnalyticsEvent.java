@@ -24,8 +24,13 @@ public class AnalyticsEvent {
     @Column(length = 500)
     private String referrer;
 
-    /** Legacy page-view dedupe hash; null for beacon events (no IP stored). */
-    @Column(name = "ip_hash", length = 64)
+    /**
+     * Legacy page-view dedupe hash; null for beacon events (no IP
+     * stored, not even hashed). Must stay nullable: V1 created the
+     * column NOT NULL, V24/V34 drop that, and DatabaseSeeder ensures
+     * it at startup because Flyway is disabled.
+     */
+    @Column(name = "ip_hash", nullable = true, length = 64)
     private String ipHash;
 
     @Column(name = "country_code", length = 10)
