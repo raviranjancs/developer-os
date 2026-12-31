@@ -17,6 +17,7 @@ import { searchTypeLabel } from "@/lib/api";
 const TYPE_ICONS: Record<string, LucideIcon> = {
   PEOPLE: User,
   ORGANIZATIONS: Building2,
+  BUSINESSES: Briefcase,
   PROJECTS: FolderKanban,
   POSTS: PenLine,
   ARTICLES: FileText,

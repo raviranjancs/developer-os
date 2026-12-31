@@ -9,8 +9,9 @@ public final class SearchDtos {
 
     /**
      * One unified result. {@code type} is PEOPLE, ORGANIZATIONS,
-     * PROJECTS, POSTS or ARTICLES. {@code url} is the public web path
-     * (people /u/{username}, orgs /org/{slug}, projects
+     * BUSINESSES, PROJECTS, POSTS or ARTICLES. {@code url} is the public
+     * web path (people /u/{username}, orgs /org/{slug}, businesses
+     * /b/{slug}, projects
      * /projects/{slug}, articles /articles/{slug}, posts /posts/{id}).
      * No email/phone or other private profile fields are ever included.
      */

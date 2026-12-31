@@ -66,6 +66,7 @@ export const SEARCH_FILTERS: { value: string; label: string }[] = [
   { value: "", label: "All" },
   { value: "PEOPLE", label: "People" },
   { value: "ORGANIZATIONS", label: "Organizations" },
+  { value: "BUSINESSES", label: "Businesses" },
   { value: "PROJECTS", label: "Projects" },
   { value: "POSTS", label: "Posts" },
   { value: "ARTICLES", label: "Articles" },
@@ -74,6 +75,7 @@ export const SEARCH_FILTERS: { value: string; label: string }[] = [
 const TYPE_LABELS: Record<string, string> = {
   PEOPLE: "Person",
   ORGANIZATIONS: "Organization",
+  BUSINESSES: "Business",
   PROJECTS: "Project",
   POSTS: "Post",
   ARTICLES: "Article",

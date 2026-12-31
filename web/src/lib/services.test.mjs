@@ -2,12 +2,14 @@
 // Run: node src/lib/services.test.mjs   (Node >= 22 strips TS types)
 import assert from "node:assert/strict";
 import {
+  SEARCH_FILTERS,
   collectPreferenceToggles,
   normalizeEntitlements,
   normalizeNotificationPreferences,
   normalizeSearchPage,
   normalizeSuggestions,
   safeSearchUrl,
+  searchTypeLabel,
   setPreferenceValue,
 } from "./services.ts";
 
@@ -39,6 +41,16 @@ assert.equal(safeSearchUrl("javascript:alert(1)"), "");
 assert.equal(safeSearchUrl("//evil.example/x"), "");
 assert.equal(safeSearchUrl("https://example.com/x"), "https://example.com/x");
 assert.equal(safeSearchUrl("/u/ada"), "/u/ada");
+
+/* search: businesses filter + result linking to /b/{slug} */
+assert.ok(SEARCH_FILTERS.some((f) => f.value === "BUSINESSES" && f.label === "Businesses"));
+assert.equal(searchTypeLabel("BUSINESSES"), "Business");
+const bizPage = normalizeSearchPage(
+  { items: [{ type: "BUSINESSES", id: "9", title: "Studio", subtitle: "@studio", url: "/b/studio" }], total: 1 },
+  { page: 0, size: 20 },
+);
+assert.equal(bizPage.items[0].type, "BUSINESSES");
+assert.equal(bizPage.items[0].url, "/b/studio");
 
 /* suggestions: every plausible shape, deduped */
 assert.deepEqual(normalizeSuggestions(["ada", "Ada", "studio"]), ["ada", "studio"]);

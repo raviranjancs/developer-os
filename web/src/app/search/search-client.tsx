@@ -175,7 +175,7 @@ export function SearchClient() {
         Search
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Find people, organizations, projects, posts and articles across
+        Find people, organizations, businesses, projects, posts and articles across
         the platform.
       </p>
 
@@ -198,7 +198,7 @@ export function SearchClient() {
               onKeyDown={onInputKeyDown}
               onFocus={() => suggestions.length > 0 && setSuggestionsOpen(true)}
               onBlur={() => window.setTimeout(() => setSuggestionsOpen(false), 120)}
-              placeholder="Search people, organizations, projects…"
+              placeholder="Search people, organizations, businesses, projects…"
               autoComplete="off"
               role="combobox"
               aria-expanded={suggestionsOpen && suggestions.length > 0}
