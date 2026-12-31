@@ -283,7 +283,7 @@ export function CommandPalette({
           {query.trim().length >= 2 && globalLoading && globalItems.length === 0 && (
             <li className="flex items-center gap-2 px-3 py-3 text-sm text-faint" role="status">
               <Loader2 size={14} className="animate-spin" aria-hidden />
-              Searching people, organizations and projects…
+              Searching people, organizations, businesses and projects…
             </li>
           )}
           {query.trim().length >= 2 && globalError && (

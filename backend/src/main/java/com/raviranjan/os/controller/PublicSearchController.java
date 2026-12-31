@@ -25,7 +25,7 @@ import java.util.UUID;
  * public-only. See SearchService for the visibility rules.
  */
 @RestController
-@Tag(name = "Public Search", description = "Search people, organizations, projects, posts and articles")
+@Tag(name = "Public Search", description = "Search people, organizations, businesses, projects, posts and articles")
 public class PublicSearchController {
 
     private final SearchService searchService;
@@ -35,8 +35,8 @@ public class PublicSearchController {
     }
 
     @GetMapping("/api/v1/public/search")
-    @Operation(summary = "Search public people/orgs/projects/posts/articles "
-            + "(type=all|people|organizations|projects|posts|articles, paginated)")
+    @Operation(summary = "Search public people/orgs/businesses/projects/posts/articles "
+            + "(type=all|people|organizations|businesses|projects|posts|articles, paginated)")
     public ResponseEntity<ApiResponse<PageResponse<SearchResultDto>>> search(
             @RequestParam(required = false, defaultValue = "") String q,
             @RequestParam(required = false, defaultValue = "all") String type,

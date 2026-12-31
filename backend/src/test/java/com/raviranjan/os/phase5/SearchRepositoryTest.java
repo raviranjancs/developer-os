@@ -2,6 +2,7 @@ package com.raviranjan.os.phase5;
 
 import com.raviranjan.os.common.PageResponse;
 import com.raviranjan.os.domain.entity.Article;
+import com.raviranjan.os.domain.entity.BusinessPortfolio;
 import com.raviranjan.os.domain.entity.Organization;
 import com.raviranjan.os.domain.entity.Profile;
 import com.raviranjan.os.domain.entity.Project;
@@ -17,6 +18,7 @@ import com.raviranjan.os.domain.enums.SocialEnums.SocialVisibility;
 import com.raviranjan.os.domain.enums.UserStatus;
 import com.raviranjan.os.dto.search.SearchDtos.SearchResultDto;
 import com.raviranjan.os.repository.ArticleRepository;
+import com.raviranjan.os.repository.BusinessPortfolioRepository;
 import com.raviranjan.os.repository.OrganizationRepository;
 import com.raviranjan.os.repository.ProfileRepository;
 import com.raviranjan.os.repository.ProjectRepository;
@@ -31,6 +33,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.TestPropertySource;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -58,6 +61,7 @@ class SearchRepositoryTest {
     @Autowired UserRepository users;
     @Autowired ProfileRepository profiles;
     @Autowired OrganizationRepository organizations;
+    @Autowired BusinessPortfolioRepository businesses;
     @Autowired ProjectRepository projects;
     @Autowired SocialPostRepository posts;
     @Autowired ArticleRepository articles;
@@ -109,6 +113,19 @@ class SearchRepositoryTest {
         em.persist(a);
     }
 
+    private void business(UUID ownerId, String slug, String name,
+                          boolean published, boolean snapshot) {
+        BusinessPortfolio b = new BusinessPortfolio();
+        b.setOwnerId(ownerId);
+        b.setSlug(slug);
+        b.setName(name);
+        b.setTagline("Search services studio");
+        b.setAbout("About " + name);
+        if (published) b.setPublishedAt(Instant.now());
+        if (snapshot) b.setPublishedSnapshot("{}");
+        em.persist(b);
+    }
+
     private SocialPost post(UUID authorId, String body, SocialVisibility visibility) {
         SocialPost p = new SocialPost();
         p.setAuthorId(authorId);
@@ -121,7 +138,7 @@ class SearchRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        search = new SearchService(users, profiles, organizations, projects, posts, articles);
+        search = new SearchService(users, profiles, organizations, businesses, projects, posts, articles);
 
         User alice = user("alice", "Alice Dev", UserStatus.ACTIVE);
         User bob = user("bob", "Bob Builder", UserStatus.ACTIVE);
@@ -141,6 +158,11 @@ class SearchRepositoryTest {
         hidden.setSlug("search-secret"); hidden.setName("Search Secret");
         hidden.setVisibility(OrganizationVisibility.PRIVATE);
         hidden.setCreatedById(aliceId); em.persist(hidden);
+
+        // one business per owner (unique owner constraint)
+        business(aliceId, "search-studio", "Search Studio", true, true);
+        business(bobId, "search-draft-biz", "Search Draft Business", false, false);
+        business(privateId, "search-half-biz", "Search Half Business", true, false);
 
         project(aliceId, "search-engine", "Search Engine", ProjectStatus.PUBLISHED);
         project(aliceId, "search-draft", "Search Draft", ProjectStatus.DRAFT);
@@ -188,6 +210,25 @@ class SearchRepositoryTest {
     }
 
     @Test
+    void businessSearchPublishedOnly() {
+        PageResponse<SearchResultDto> page =
+                search.search(null, "search", "businesses", 0, 20);
+        // published+snapshot only: draft and publishedAt-without-snapshot excluded
+        assertEquals(List.of("Search Studio"), titles(page));
+        SearchResultDto hit = page.getContent().get(0);
+        assertEquals("BUSINESSES", hit.type());
+        assertEquals("/b/search-studio", hit.url());
+        assertTrue(hit.subtitle().contains("Search services studio"));
+        // alias + exact slug, and it joins the merged "all" results/suggestions
+        assertEquals(List.of("Search Studio"),
+                titles(search.search(null, "search-studio", "business", 0, 20)));
+        assertTrue(titles(search.search(null, "search", "all", 0, 20))
+                .contains("Search Studio"));
+        assertTrue(search.suggestions(null, "search studio", 8).stream()
+                .anyMatch(s -> "/b/search-studio".equals(s.url())));
+    }
+
+    @Test
     void projectAndArticleSearchPublishedAndOwnerVisibility() {
         List<String> projectTitles = titles(search.search(null, "search", "projects", 0, 20));
         assertTrue(projectTitles.contains("Search Engine"));
@@ -220,8 +261,8 @@ class SearchRepositoryTest {
     void mergedSearchPaginationAndSuggestions() {
         PageResponse<SearchResultDto> first = search.search(null, "search", "all", 0, 3);
         PageResponse<SearchResultDto> second = search.search(null, "search", "all", 1, 3);
-        // 2 people + searchly + 2 projects + 1 post + 1 article = 7
-        assertEquals(7, first.getTotalElements());
+        // 2 people + searchly + search studio + 2 projects + 1 post + 1 article = 8
+        assertEquals(8, first.getTotalElements());
         assertEquals(3, first.getContent().size());
         assertEquals(3, second.getContent().size());
         assertEquals(3, first.getTotalPages());

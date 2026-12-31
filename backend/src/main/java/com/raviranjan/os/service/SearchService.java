@@ -2,6 +2,7 @@ package com.raviranjan.os.service;
 
 import com.raviranjan.os.common.PageResponse;
 import com.raviranjan.os.domain.entity.Article;
+import com.raviranjan.os.domain.entity.BusinessPortfolio;
 import com.raviranjan.os.domain.entity.Organization;
 import com.raviranjan.os.domain.entity.Profile;
 import com.raviranjan.os.domain.entity.Project;
@@ -17,6 +18,7 @@ import com.raviranjan.os.dto.search.SearchDtos.SearchResultDto;
 import com.raviranjan.os.dto.search.SearchDtos.SearchSuggestionDto;
 import com.raviranjan.os.exception.BadRequestException;
 import com.raviranjan.os.repository.ArticleRepository;
+import com.raviranjan.os.repository.BusinessPortfolioRepository;
 import com.raviranjan.os.repository.OrganizationRepository;
 import com.raviranjan.os.repository.ProfileRepository;
 import com.raviranjan.os.repository.ProjectRepository;
@@ -38,8 +40,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * VEYRA Phase 5 public search across people, organizations, projects,
- * posts and articles.
+ * VEYRA Phase 5 public search across people, organizations, businesses,
+ * projects, posts and articles.
  *
  * <p>Visibility is enforced in the repository queries, never by
  * filtering after the fact:
@@ -47,6 +49,9 @@ import java.util.UUID;
  *   <li>People: ACTIVE users with a PUBLIC profile and no PRIVATE
  *       profile. Private profiles are undiscoverable here.</li>
  *   <li>Organizations: PUBLIC only.</li>
+ *   <li>Businesses: published only (publishedAt + snapshot, the same
+ *       gate as the public /b/{slug} page); contact fields are not
+ *       searchable and never included in results.</li>
  *   <li>Projects/articles: PUBLISHED + non-deleted; owner ACTIVE with
  *       no PRIVATE profile (legacy owner-null rows included, matching
  *       the legacy public APIs).</li>
@@ -72,25 +77,28 @@ public class SearchService {
     /** Deep-paging guard for the merged (type=all) fetch. */
     static final int MAX_MERGED_OFFSET = 5000;
 
-    public enum SearchType { ALL, PEOPLE, ORGANIZATIONS, PROJECTS, POSTS, ARTICLES }
+    public enum SearchType { ALL, PEOPLE, ORGANIZATIONS, BUSINESSES, PROJECTS, POSTS, ARTICLES }
 
     private record Ranked(int rank, SearchResultDto dto) {}
 
     private final UserRepository users;
     private final ProfileRepository profiles;
     private final OrganizationRepository organizations;
+    private final BusinessPortfolioRepository businesses;
     private final ProjectRepository projects;
     private final SocialPostRepository posts;
     private final ArticleRepository articles;
 
     public SearchService(UserRepository users, ProfileRepository profiles,
                          OrganizationRepository organizations,
+                         BusinessPortfolioRepository businesses,
                          ProjectRepository projects,
                          SocialPostRepository posts,
                          ArticleRepository articles) {
         this.users = users;
         this.profiles = profiles;
         this.organizations = organizations;
+        this.businesses = businesses;
         this.projects = projects;
         this.posts = posts;
         this.articles = articles;
@@ -102,11 +110,12 @@ public class SearchService {
             case "ALL" -> SearchType.ALL;
             case "PEOPLE", "PERSON", "USERS", "USER" -> SearchType.PEOPLE;
             case "ORGANIZATIONS", "ORGANISATIONS", "ORGS", "ORG" -> SearchType.ORGANIZATIONS;
+            case "BUSINESSES", "BUSINESS" -> SearchType.BUSINESSES;
             case "PROJECTS", "PROJECT" -> SearchType.PROJECTS;
             case "POSTS", "POST" -> SearchType.POSTS;
             case "ARTICLES", "ARTICLE" -> SearchType.ARTICLES;
             default -> throw new BadRequestException(
-                    "type must be one of all, people, organizations, projects, posts, articles.");
+                    "type must be one of all, people, organizations, businesses, projects, posts, articles.");
         };
     }
 
@@ -134,7 +143,8 @@ public class SearchService {
         List<Ranked> merged = new ArrayList<>();
         long total = 0;
         for (SearchType category : List.of(SearchType.PEOPLE, SearchType.ORGANIZATIONS,
-                SearchType.PROJECTS, SearchType.POSTS, SearchType.ARTICLES)) {
+                SearchType.BUSINESSES, SearchType.PROJECTS, SearchType.POSTS,
+                SearchType.ARTICLES)) {
             Page<Ranked> part = fetch(category, viewerId, query,
                     PageRequest.of(0, fetchSize));
             merged.addAll(part.getContent());
@@ -171,6 +181,7 @@ public class SearchService {
         return switch (type) {
             case PEOPLE -> people(viewerId, pattern, prefix, query, pageable);
             case ORGANIZATIONS -> organizations(pattern, prefix, query, pageable);
+            case BUSINESSES -> businesses(pattern, prefix, query, pageable);
             case PROJECTS -> projects(pattern, prefix, query, pageable);
             case POSTS -> posts(viewerId, pattern, prefix, query, pageable);
             case ARTICLES -> articles(pattern, prefix, query, pageable);
@@ -221,6 +232,20 @@ public class SearchService {
                                 truncate(o.getDescription(), 200),
                                 "/org/" + o.getSlug(), httpOnly(o.getLogoUrl()),
                                 o.getCreatedAt())));
+    }
+
+    private Page<Ranked> businesses(String pattern, String prefix, String query,
+                                    PageRequest pageable) {
+        return businesses.searchPublicBusinesses(pattern, prefix, query, pageable)
+                .map(b -> new Ranked(rank(query, b.getSlug(), b.getName()),
+                        new SearchResultDto("BUSINESSES", b.getId(), b.getName(),
+                                "@" + b.getSlug()
+                                        + (isBlank(b.getTagline())
+                                                ? "" : " · " + b.getTagline().trim()),
+                                truncate(b.getAbout(), 200),
+                                "/b/" + b.getSlug(), null,
+                                b.getPublishedAt() != null
+                                        ? b.getPublishedAt() : b.getCreatedAt())));
     }
 
     private Page<Ranked> projects(String pattern, String prefix, String query,
